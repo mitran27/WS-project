@@ -8,6 +8,8 @@ Our main experiment is a **Jev-style System One passage reranker with a new rele
 
 ## Model
 
+![Jev-style pointwise and candidate-aware passage reranker architecture](docs/architecture.svg)
+
 BM25 retrieves candidates. A pretrained System One checkpoint encodes each query–passage pair. The pointwise model sends each pair representation directly to a new shared relevance head. The candidate-aware model first passes the representations through self-attention across the candidate set, masking padding and omitting candidate position embeddings.
 
 The head outputs a separate relevance distribution for each passage, allowing several passages or none to be relevant. Rank by the predicted probability of relevance for binary labels or by expected relevance grade if graded supervision is available. A trainable Jev-inspired checkpoint such as [Together AI's tev1](https://github.com/togethercomputer/tev1) is a starting candidate. Confirm hidden-state access and hardware fit before choosing the checkpoint. [TypeSafe AI's Jev announcement](https://typesafe.ai/blog/introducing-system-one-models-and-jev)
