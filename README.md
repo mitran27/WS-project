@@ -12,7 +12,7 @@ Our main experiment is a **Jev-style System One passage reranker with a new rele
 
 BM25 retrieves candidates. A pretrained System One checkpoint encodes each query–passage pair. The pointwise model sends each pair representation directly to a new shared relevance head. The candidate-aware model first passes the representations through self-attention across the candidate set, masking padding and omitting candidate position embeddings.
 
-The head outputs a separate relevance distribution for each passage, allowing several passages or none to be relevant. Rank by the predicted probability of relevance for binary labels or by expected relevance grade if graded supervision is available. A trainable Jev-inspired checkpoint such as [Together AI's tev1](https://github.com/togethercomputer/tev1) is a starting candidate. Confirm hidden-state access and hardware fit before choosing the checkpoint. [TypeSafe AI's Jev announcement](https://typesafe.ai/blog/introducing-system-one-models-and-jev)
+The head outputs a separate relevance distribution for each passage, allowing several passages or none to be relevant. Rank by the predicted probability of relevance for binary labels or by expected relevance grade if graded supervision is available. Start with the decision-trained ModernBERT backbone from [Laya English](https://huggingface.co/convaiinnovations/laya). Verify hidden-state access and hardware fit in the pilot. Tev1-0.8B is an optional causal-backbone comparison. [TypeSafe AI's Jev announcement](https://typesafe.ai/blog/introducing-system-one-models-and-jev)
 
 ### Transformer and relevance head
 
@@ -22,11 +22,11 @@ The diagram shows the proposed binary implementation. Each tokenized query–pas
 
 ## Training
 
-The [implementation plan](docs/training-plan.md) specifies the dataset splits, Tev1 checkpoint, transformer and head settings, and RLCD-inspired experiment.
+The [implementation plan](docs/training-plan.md) specifies the dataset splits, Laya checkpoint, transformer and head settings, and supervised and reinforcement learning objectives.
 
 1. Use the course-provided one-million-passage MS MARCO corpus. Cache BM25 candidates by query and build training groups from judged positives and retrieved hard negatives. Track positive passages missing from the corpus or candidate pool. Document how unjudged candidates are sampled as negatives and keep them out of calibration targets.
 2. Train the pointwise and candidate-aware versions from the same checkpoint with the same examples, relevance head, and encoder freeze or fine-tuning schedule. Start with a frozen encoder and binary cross-entropy on MS MARCO labels. If the initial runs justify tuning the encoder, use a matched schedule for both versions.
-3. Keep training, validation, and final evaluation queries disjoint. Select checkpoints on validation queries and fit any post-hoc calibration there. Record model revisions, seeds, and configurations. Consider RLCD-style training after the supervised comparison is complete.
+3. Keep training, validation, and final evaluation queries disjoint. Select checkpoints on validation queries and fit any post-hoc calibration there. Record model revisions, seeds, and configurations. Test a supervised pairwise ranking loss next. Run the optional ranking-reward RL comparison after the supervised runs.
 
 ## Testing
 
