@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="890" viewBox="0 0 960 890" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Transformer backbone and passage relevance head</title>
+<desc id="desc">Each tokenized query and passage runs through a pretrained transformer stack to produce one pooled vector. Candidate attention optionally mixes those vectors. A shared linear head and sigmoid assign one relevance probability per passage.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#526b88"/></marker></defs>
+<rect width="960" height="890" rx="24" fill="#f1f5fa"/>
+<text x="480" y="49" text-anchor="middle" font-size="30" font-weight="700" fill="#14263d">Transformer backbone and relevance head</text>
+<rect x="200" y="75" width="560" height="70" rx="14" fill="#fff" stroke="#b8c9db" stroke-width="2"/>
+<text x="480.0" y="104" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">Tokenized query–passage pairs</text>
+<text x="480.0" y="129" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">One sequence per BM25 candidate</text>
+<path d="M480 145V172" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="130" y="173" width="700" height="250" rx="14" fill="#e4edfb" stroke="#b8c9db" stroke-width="2"/>
+<text x="480" y="206" text-anchor="middle" font-size="23" font-weight="700" fill="#14263d">Pretrained System One transformer</text>
+<rect x="200" y="220" width="560" height="70" rx="14" fill="#fff" stroke="#b8c9db" stroke-width="2"/>
+<text x="480.0" y="249" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">Token embeddings</text>
+<text x="480.0" y="274" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">Use the checkpoint’s token position handling and attention mask</text>
+<path d="M480 290V317" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="200" y="318" width="560" height="70" rx="14" fill="#fff" stroke="#b8c9db" stroke-width="2"/>
+<text x="480.0" y="347" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">Transformer blocks × L</text>
+<text x="480.0" y="372" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">Token self-attention and feed-forward layers with residuals and norms</text>
+<path d="M480 423V448" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="200" y="449" width="560" height="70" rx="14" fill="#fff" stroke="#b8c9db" stroke-width="2"/>
+<text x="480.0" y="478" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">Pool final token states</text>
+<text x="480.0" y="503" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">One vector per passage · candidate matrix N × d</text>
+<path d="M480 519V541H235V566" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M480 541H725V566" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="35" y="567" width="400" height="70" rx="14" fill="#fff" stroke="#b8c9db" stroke-width="2"/>
+<text x="235.0" y="596" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">Pointwise path</text>
+<text x="235.0" y="621" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">Each passage vector goes straight to the head</text>
+<rect x="525" y="567" width="400" height="70" rx="14" fill="#e3efff" stroke="#b8c9db" stroke-width="2"/>
+<text x="725.0" y="596" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">Candidate-aware path</text>
+<text x="725.0" y="621" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">Self-attention over N vectors · mask padding</text>
+<path d="M235 637V658H480V683" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M725 637V658H480V683" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="170" y="684" width="620" height="70" rx="14" fill="#e8f6ef" stroke="#b8c9db" stroke-width="2"/>
+<text x="480.0" y="713" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">New binary relevance head</text>
+<text x="480.0" y="738" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">Shared linear projection d → 1, applied to each passage vector</text>
+<path d="M480 754V778" fill="none" stroke="#526b88" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="170" y="779" width="620" height="70" rx="14" fill="#fff" stroke="#b8c9db" stroke-width="2"/>
+<text x="480.0" y="808" text-anchor="middle" font-size="21" font-weight="650" fill="#14263d">Sigmoid and ranking</text>
+<text x="480.0" y="833" text-anchor="middle" font-size="16" font-weight="500" fill="#14263d">Convert each logit to P(relevant), then sort the N passages</text>
+</svg>

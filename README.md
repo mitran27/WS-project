@@ -14,6 +14,12 @@ BM25 retrieves candidates. A pretrained System One checkpoint encodes each query
 
 The head outputs a separate relevance distribution for each passage, allowing several passages or none to be relevant. Rank by the predicted probability of relevance for binary labels or by expected relevance grade if graded supervision is available. A trainable Jev-inspired checkpoint such as [Together AI's tev1](https://github.com/togethercomputer/tev1) is a starting candidate. Confirm hidden-state access and hardware fit before choosing the checkpoint. [TypeSafe AI's Jev announcement](https://typesafe.ai/blog/introducing-system-one-models-and-jev)
 
+### Transformer and relevance head
+
+![Transformer blocks, candidate attention, and per-passage relevance head](docs/transformer-head.svg)
+
+The diagram shows the proposed binary implementation. Each tokenized query–passage pair runs through the checkpoint's transformer stack and is pooled into one vector. Use the checkpoint's token attention mask and choose a compatible pooling rule once the checkpoint is selected. Candidate attention operates on the pooled vectors, with padding masked and no candidate position embeddings. In both variants, a new linear projection produces one logit per passage and a sigmoid gives its relevance probability. Train on the logits with binary cross-entropy. The head shares parameters across passages within each model, and both variants use the same head design.
+
 ## Training
 
 1. Use the course-provided one-million-passage MS MARCO corpus. Cache BM25 candidates by query and build training groups from judged positives and retrieved hard negatives. Track positive passages missing from the corpus or candidate pool. Document how unjudged candidates are sampled as negatives and keep them out of calibration targets.
