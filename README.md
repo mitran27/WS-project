@@ -22,6 +22,8 @@ The diagram shows the proposed binary implementation. Each tokenized query–pas
 
 ## Training
 
+The [implementation plan](docs/training-plan.md) specifies the dataset splits, Tev1 checkpoint, transformer and head settings, and RLCD-inspired experiment.
+
 1. Use the course-provided one-million-passage MS MARCO corpus. Cache BM25 candidates by query and build training groups from judged positives and retrieved hard negatives. Track positive passages missing from the corpus or candidate pool. Document how unjudged candidates are sampled as negatives and keep them out of calibration targets.
 2. Train the pointwise and candidate-aware versions from the same checkpoint with the same examples, relevance head, and encoder freeze or fine-tuning schedule. Start with a frozen encoder and binary cross-entropy on MS MARCO labels. If the initial runs justify tuning the encoder, use a matched schedule for both versions.
 3. Keep training, validation, and final evaluation queries disjoint. Select checkpoints on validation queries and fit any post-hoc calibration there. Record model revisions, seeds, and configurations. Consider RLCD-style training after the supervised comparison is complete.
