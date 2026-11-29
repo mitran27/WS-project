@@ -1,0 +1,14 @@
+# Data, model weights, generated runs and environments stay out of version control.
+data/*
+!data/external/
+data/external/*
+!data/external/MANIFEST.json
+work/
+experiments/
+.venv/
+.venv-kaggle/
+__pycache__/
+*.egg-info/
+.DS_Store
+*.zip
+kaggletoken

@@ -1,0 +1,29 @@
+[project]
+name = "rerank"
+version = "0.1.0"
+description = "Candidate-aware passage reranking on a Laya ModernBERT backbone"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "torch>=2.4",
+    "transformers>=4.48",
+    "safetensors>=0.4",
+    "huggingface_hub>=0.25",
+]
+
+[project.optional-dependencies]
+baseline = ["pyarrow>=15", "freshstack>=0.0.6", "pytrec-eval-terrier>=0.5"]
+
+[project.scripts]
+rerank = "rerank.cli:main"
+baseline = "baseline.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["rerank*", "baseline*"]
+

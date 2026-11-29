@@ -1,0 +1,72 @@
+{
+  "BeIR/scifact": {
+    "revision": "b3b5335604bf5ee3c4447671af975ea25143d4f5",
+    "path": "data/external/beir/scifact/data",
+    "mb": 4.5
+  },
+  "BeIR/scifact-qrels": {
+    "revision": "2938d17dc3b09882fdb8c12bbbe2e2dc0e75a029",
+    "path": "data/external/beir/scifact/qrels",
+    "mb": 0.0
+  },
+  "BeIR/nfcorpus": {
+    "revision": "b5026a0e96e8a7ac4f95f482a596389289d46269",
+    "path": "data/external/beir/nfcorpus/data",
+    "mb": 3.3
+  },
+  "BeIR/nfcorpus-qrels": {
+    "revision": "a451b3b26d3ae1358f259c1a3a4dd61fcea35a65",
+    "path": "data/external/beir/nfcorpus/qrels",
+    "mb": 3.1
+  },
+  "BeIR/trec-covid": {
+    "revision": "7e16fde3016c639c7f856e803f4bab92645562c4",
+    "path": "data/external/beir/trec-covid/data",
+    "mb": 110.6
+  },
+  "BeIR/trec-covid-qrels": {
+    "revision": "532ac68ee6756ac22c9346eebf65bd3c6a042e10",
+    "path": "data/external/beir/trec-covid/qrels",
+    "mb": 1.0
+  },
+  "BeIR/webis-touche2020": {
+    "revision": "7ebed360c2743a0024cb96a404eb89e27c931ebc",
+    "path": "data/external/beir/webis-touche2020/data",
+    "mb": 356.8
+  },
+  "BeIR/webis-touche2020-qrels": {
+    "revision": "dea3c4c7339f61c3e1abc42b9bdbf337b115aa97",
+    "path": "data/external/beir/webis-touche2020/qrels",
+    "mb": 0.1
+  },
+  "BeIR/dbpedia-entity": {
+    "revision": "6029bd92b4a912ce92b2b0972999e297f76dbcbc",
+    "path": "data/external/beir/dbpedia-entity/data",
+    "mb": 984.2
+  },
+  "BeIR/dbpedia-entity-qrels": {
+    "revision": "c81f61ac54bbd5f162f9dc6ad36e236e2aeb8d82",
+    "path": "data/external/beir/dbpedia-entity/qrels",
+    "mb": 2.4
+  },
+  "orionweller/NevIR": {
+    "revision": "6263585072ce3b435ed09658613553fbf4e74184",
+    "path": "data/external/nevir",
+    "mb": 4.2
+  },
+  "freshstack/queries-oct-2024": {
+    "revision": "023ac3a14caf9d6ebb13d01adcfb8fa05e5a9630",
+    "path": "data/external/freshstack/queries",
+    "mb": 1.9
+  },
+  "freshstack/corpus-oct-2024": {
+    "revision": "069f66dc323e163b48b10d08408d282733d4393b",
+    "path": "data/external/freshstack/corpus",
+    "mb": 257.9
+  },
+  "xlangai/BRIGHT": {
+    "revision": "8c3fa985016abc6b0e914d82dd01950e0669c0b7",
+    "path": "data/external/bright",
+    "mb": 574.8
+  }
+}
