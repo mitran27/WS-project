@@ -1,5 +1,5 @@
 {
- "name": "CARE (Candidate-Aware Relevance Estimation)",
+ "name": "DecisionRanker",
  "formerly": "LayaRanker-Q (the proposal's name; Laya ended up a teacher only, not the backbone)",
  "version": "1.0 (18 Dec 2026)",
  "backbone": {
@@ -35,7 +35,7 @@
   "sd": 2.5794966220855713,
   "logit": "A r_i + B + offset + head",
   "domain": "TREC DL 2022-23 judged BM25 top-100 pools (MS MARCO v2 passages); Platt A, B from MS MARCO calib queries",
-  "note": "refit the offset on labelled pools of a new domain: CARE.recalibrate"
+  "note": "refit the offset on labelled pools of a new domain: DecisionRanker.recalibrate"
  },
  "decision": {
   "kmax": 10,

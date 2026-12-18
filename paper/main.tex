@@ -16,10 +16,10 @@
 
 \setlength{\emergencystretch}{2em}
 \newcommand{\todo}[1]{\textcolor{red!70!black}{[\textbf{TODO:} #1]}}
-\newcommand{\care}{CARE}
+\newcommand{\dranker}{DecisionRanker}
 \newcommand{\dl}[1]{DL#1}
 
-\title{Bi-Encoders vs.\ Cross-Encoders, and \care{}:\\Teaching a Frozen Reranker How Many Results to Return}
+\title{Bi-Encoders vs.\ Cross-Encoders, and \dranker{}:\\Teaching a Frozen Reranker How Many Results to Return}
 \author{Mitran Ramesh Kumar \and Sanchusri Kavitha Babu\\[2pt]
 \small CS-GY 6913 Web Search Engines (Prof.\ Torsten Suel), Project 16 --- Final Report\\
 \small NYU Tandon School of Engineering}
@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Project~16 asks how transformer cross-encoders and bi-encoders compare in retrieval quality, and how robust encoders trained on MS~MARCO are on other collections. In Part~I we rerank identical candidates with eleven published encoders (4M--0.6B parameters) and with bi- and cross-encoders we trained ourselves on identical data, on TREC Deep Learning 2019/2020, 13 BEIR collections, BRIGHT, FreshStack and NevIR. Cross-encoders win in domain (best vs.\ best: +0.031 MRR@10 on MS~MARCO dev, +0.036 nDCG@10 on full-collection TREC DL) and on BEIR and negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack, and models trained only on MS~MARCO transfer worst for both architectures. In Part~II we ask whether a strong reranker can also decide \emph{how many} results to return, and when to return none, without changing its ranking. \care{} (Candidate-Aware Relevance Estimation) keeps the Ettin-400m cross-encoder frozen and trains a 51M-parameter self-attention head over the pair vectors of all candidates. It outputs a calibrated relevance probability per passage, the probability that any candidate is relevant, the expected number of relevant candidates, and an expected-F1-optimal return count, where zero means abstain. Probabilities calibrated on sparse MS~MARCO labels transfer poorly to TREC DL (expected calibration error 0.21), and heads trained on MS~MARCO, with or without teacher distillation, did not fix this. Trained on dense TREC DL 2022--23 judgments, selected on 2021 and tested once on 2019--20, \care{} reaches an ECE of 0.08--0.09 and a count error within noise of a one-parameter recalibration (MAE 9.05 vs.\ 8.79, $p=0.43$), which remains the strongest baseline. LLM decision teachers significantly improve a small count student over its label-trained twin ($-1.46$ MAE, Holm $p<0.001$), but not beyond that baseline. We release \care{} as one model with a live interface.
+Project~16 asks how transformer cross-encoders and bi-encoders compare in retrieval quality, and how robust encoders trained on MS~MARCO are on other collections. In Part~I we rerank identical candidates with eleven published encoders (4M--0.6B parameters) and with bi- and cross-encoders we trained ourselves on identical data, on TREC Deep Learning 2019/2020, 13 BEIR collections, BRIGHT, FreshStack and NevIR. Cross-encoders win in domain (best vs.\ best: +0.031 MRR@10 on MS~MARCO dev, +0.036 nDCG@10 on full-collection TREC DL) and on BEIR and negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack, and models trained only on MS~MARCO transfer worst for both architectures. In Part~II we ask whether a strong reranker can also decide \emph{how many} results to return, and when to return none, without changing its ranking. \dranker{} (Candidate-Aware Relevance Estimation) keeps the Ettin-400m cross-encoder frozen and trains a 51M-parameter self-attention head over the pair vectors of all candidates. It outputs a calibrated relevance probability per passage, the probability that any candidate is relevant, the expected number of relevant candidates, and an expected-F1-optimal return count, where zero means abstain. Probabilities calibrated on sparse MS~MARCO labels transfer poorly to TREC DL (expected calibration error 0.21), and heads trained on MS~MARCO, with or without teacher distillation, did not fix this. Trained on dense TREC DL 2022--23 judgments, selected on 2021 and tested once on 2019--20, \dranker{} reaches an ECE of 0.08--0.09 and a count error within noise of a one-parameter recalibration (MAE 9.05 vs.\ 8.79, $p=0.43$), which remains the strongest baseline. LLM decision teachers significantly improve a small count student over its label-trained twin ($-1.46$ MAE, Holm $p<0.001$), but not beyond that baseline. We release \dranker{} as one model with a live interface.
 \end{abstract}
 
 % =====================================================================================================
@@ -42,11 +42,11 @@ Project~16, as set by the course, asks us to ``compare the retrieval quality of 
 \paragraph{Contributions.}
 \begin{itemize}\setlength\itemsep{1pt}
 \item A controlled comparison of eleven published bi- and cross-encoders and of our own encoders trained on identical data, on identical candidates, in domain and on BEIR, BRIGHT (passages and long documents), FreshStack and NevIR, with robustness (transfer ratio, rank agreement, typos, negation) and cost (Section~\ref{sec:part1}).
-\item \care{}, a candidate-aware head on a frozen reranker that keeps the ranking and outputs calibrated relevance probabilities, answerability, an expected relevant count and a return count including abstention, packaged as one model with a live interface (Sections~\ref{sec:care}--\ref{sec:app}).
+\item \dranker{}, a candidate-aware head on a frozen reranker that keeps the ranking and outputs calibrated relevance probabilities, answerability, an expected relevant count and a return count including abstention, packaged as one model with a live interface (Sections~\ref{sec:care}--\ref{sec:app}).
 \item Evidence that label density, not model capacity, decides calibration transfer: heads trained on MS~MARCO (about 0.8 judged positives per query) fail on TREC DL (7--22 relevant passages per top 100), dense TREC DL labels fix calibration, and a single logit offset is as good as the learned head on held-out years (Section~\ref{sec:results}).
 \item LLM decision teachers as count teachers: they help small students significantly, but not the final model (Section~\ref{sec:teachers}).
 \end{itemize}
-Our proposal called the Part~II system \emph{LayaRanker-Q}. We renamed it because Laya, first planned as the backbone, ended up only as one of the teachers.
+Our proposal called the Part~II system \emph{LayaRanker-Q}. We renamed it \dranker{} because Laya, first planned as the backbone, ended up only as one of the teachers, and because the system's job is to decide how many of the ranked results to return.
 
 % =====================================================================================================
 \section{Background and Related Work}
@@ -177,11 +177,11 @@ NevIR pairwise accuracy & 0.104 & 0.272 & $+0.168$ & 0.155 & 0.338 & $+0.182$ \\
 With backbone, data and negatives fixed, the cross-encoder beats the bi-encoder in domain by $+0.089$ MRR@10 on ModernBERT and $+0.018$ on Qwen3 (Table~\ref{tab:own}). Over three ModernBERT seeds the gap is $+0.078 \pm 0.015$ (bi-encoder $0.515 \pm 0.005$, cross-encoder $0.593 \pm 0.011$), far larger than the seed-to-seed spread. Out of domain, our models repeat the pattern of the published ones on both backbones. The cross-encoder keeps its lead on BEIR and NevIR, but on BRIGHT, FreshStack and BRIGHT's long documents the bi-encoder is ahead. The pattern therefore belongs to the architectures, not to particular checkpoints. The LLM backbone shrinks the in-domain architecture gap and gives the better bi-encoder on every collection. Our models stay below the best published ones (0.599 vs.\ 0.636 MRR@10), which had much stronger supervision: the MiniLM cross-encoders were distilled from a teacher ensemble on all 500k MS~MARCO training queries, and BGE and E5 were trained contrastively on broad data with large batches. The same difference in supervision explains why training five published models further on our 15{,}761 queries lowered dev MRR@10 for all five ($-0.003$ to $-0.013$). Their small validation gains (at most $+0.021$ on 200 queries) were selection noise, and the weaker labels moved them away from their original optimum.
 
 % =====================================================================================================
-\section{Part II: \care{}}
+\section{Part II: \dranker{}}
 \label{sec:care}
 
 \subsection{The decision problem}
-For a query $q$ and its candidate pool $d_1,\dots,d_n$ ($n \leq 100$), \care{} must return: the frozen reranker's ranking, unchanged; a probability $p_i$ that $d_i$ is relevant; the probability that the pool holds any relevant passage; the expected number of relevant passages; and a return count $k \in \{0,\dots,10\}$, where $k=0$ abstains. These are the reusable outputs promised in our proposal. Every response also records the backbone revision and the domain the probabilities were calibrated on, because, as Part~II shows, a probability is only as good as the match between that domain and the application's.
+For a query $q$ and its candidate pool $d_1,\dots,d_n$ ($n \leq 100$), \dranker{} must return: the frozen reranker's ranking, unchanged; a probability $p_i$ that $d_i$ is relevant; the probability that the pool holds any relevant passage; the expected number of relevant passages; and a return count $k \in \{0,\dots,10\}$, where $k=0$ abstains. These are the reusable outputs promised in our proposal. Every response also records the backbone revision and the domain the probabilities were calibrated on, because, as Part~II shows, a probability is only as good as the match between that domain and the application's.
 
 \subsection{Architecture}
 
@@ -196,7 +196,7 @@ For a query $q$ and its candidate pool $d_1,\dots,d_n$ ($n \leq 100$), \care{} m
 \node[box=gray!12, right=of in, text width=2.7cm] (rr) {frozen Ettin-400m cross-encoder};
 \node[box, right=13mm of rr, text width=2.5cm] (rank) {sort by $r_i$\\(ties: passage id)};
 \node[box, right=of rank, text width=2.9cm] (out) {ranked list, unchanged:\\return its top $k^\ast$};
-\node[box=blue!8, below=10mm of rr, xshift=4mm, text width=4.3cm] (head) {\textbf{CARE head} (51.4M parameters)\\$[h_i; z_i] \to$ Linear + GELU\\$\to$ 4 self-attention layers over\\all candidates (no positions)\\$\to \delta_i$ and pool shift $s$};
+\node[box=blue!8, below=10mm of rr, xshift=4mm, text width=4.3cm] (head) {\textbf{DecisionRanker head} (51.4M parameters)\\$[h_i; z_i] \to$ Linear + GELU\\$\to$ 4 self-attention layers over\\all candidates (no positions)\\$\to \delta_i$ and pool shift $s$};
 \node[box=blue!8, right=4mm of head, text width=3.3cm] (cal) {$\ell_i = A r_i + B + c + \delta_i + s$\\[2pt]$p_i = \sigma(\ell_i)$};
 \node[box=orange!10, right=4mm of cal, text width=4.0cm] (dec) {$P(\text{any}) = 1-\prod_i(1-p_i)$\\$\mathbb{E}[K] = \sum_i p_i$\\$k^\ast = \arg\max_{k \le 10} \mathbb{E}[\mathrm{F1}(k)]$\\($k^\ast = 0$: abstain)};
 \draw[arr] (in) -- (rr);
@@ -207,7 +207,7 @@ For a query $q$ and its candidate pool $d_1,\dots,d_n$ ($n \leq 100$), \care{} m
 \draw[arr] (cal) -- (dec);
 \draw[arr, dashed] (dec.north) -- (dec.north |- out.south) node[pos=0.5, right] {$k^\ast$};
 \end{tikzpicture}
-\caption{\care{}. The frozen reranker fixes the ranking. The head reads every candidate's pair vector $h_i$ and standardised score $z_i$ at once, adjusts each calibrated logit, and the decisions follow from the resulting probabilities. The returned list is always a prefix of the reranker's ranking.}
+\caption{\dranker{}. The frozen reranker fixes the ranking. The head reads every candidate's pair vector $h_i$ and standardised score $z_i$ at once, adjusts each calibrated logit, and the decisions follow from the resulting probabilities. The returned list is always a prefix of the reranker's ranking.}
 \label{fig:arch}
 \end{figure}
 
@@ -221,7 +221,7 @@ Treating relevance as independent given $p$, the number of relevant candidates $
 \begin{equation}
 \mathbb{E}[\mathrm{F1}(k)] = \sum_{t,u} P(\mathrm{TP}_k = t)\,P(\mathrm{R}_k = u)\,\frac{2t}{k+t+u},
 \end{equation}
-is exact~\citep{dembczynski2011f}; the empty list has utility $\prod_i(1-p_i)$, the probability that nothing is relevant. \care{} returns $k^\ast = \arg\max_k \mathbb{E}[\mathrm{F1}(k)]$ over $k \in \{0,\dots,10\}$. The head can change the probabilities, the counts and the cut, but never the order.
+is exact~\citep{dembczynski2011f}; the empty list has utility $\prod_i(1-p_i)$, the probability that nothing is relevant. \dranker{} returns $k^\ast = \arg\max_k \mathbb{E}[\mathrm{F1}(k)]$ over $k \in \{0,\dots,10\}$. The head can change the probabilities, the counts and the cut, but never the order.
 
 \subsection{Choosing the backbone}
 Following the proposal, we screened six rerankers on identical BM25 top-100 pools of \emph{seldev} and picked the best raw MRR@10 whose cost fit our budget (Table~\ref{tab:screen}). Ettin-400m was both the most accurate and faster than every larger model. All six were cached once (scores and pair vectors), so every head in Part~II trains in seconds to minutes on cached features.
@@ -277,11 +277,11 @@ The cause is the label density in Table~\ref{tab:density}: trained on pools with
 \label{sec:dense}
 We therefore trained on dense judgments with a strict split: TREC DL 2022+2023 (158 queries) to fit, DL21 (53 queries) to select, and DL19+DL20 (97 queries) as the single test. Three baselines without a learned head bound what a head must beat: \emph{Platt} (fitted on \emph{calib}); \emph{offset}, Platt plus one logit offset $c = 2.514$ fitted by binary cross-entropy on judged DL22/23 passages; and \emph{shift3}, one offset fitted with all three of the heads' losses.
 
-Every head minimises, per pool, the binary cross-entropy on judged passages, the squared error between $\log(1+\sum_i p_i)$ and $\log(1+K)$ for the judged count $K$, and the negative log-likelihood of answerability, computed in log space for stability. \care{}'s head is first pretrained on the 11{,}991 eligible \emph{qtrain} pools to classify the capped count of judged positives (0 to 9+; 750 updates of 32 pools, AdamW, learning rate $10^{-4}$), after which that classifier is discarded. On DL22/23 the zero-initialised outputs train alone for 50 steps (learning rate $3\cdot10^{-5}$, batches of 8 pools), then the rest of the head joins at $3\cdot10^{-6}$ while the outputs keep $3\cdot10^{-5}$; checkpoints at steps 50, 100 and 300.
+Every head minimises, per pool, the binary cross-entropy on judged passages, the squared error between $\log(1+\sum_i p_i)$ and $\log(1+K)$ for the judged count $K$, and the negative log-likelihood of answerability, computed in log space for stability. \dranker{}'s head is first pretrained on the 11{,}991 eligible \emph{qtrain} pools to classify the capped count of judged positives (0 to 9+; 750 updates of 32 pools, AdamW, learning rate $10^{-4}$), after which that classifier is discarded. On DL22/23 the zero-initialised outputs train alone for 50 steps (learning rate $3\cdot10^{-5}$, batches of 8 pools), then the rest of the head joins at $3\cdot10^{-6}$ while the outputs keep $3\cdot10^{-5}$; checkpoints at steps 50, 100 and 300.
 
 \paragraph{Selection rule.} Fixed before the candidates were scored: a row is eligible if its DL21 passage Brier is at most $1.02\times$ the offset's, its answerability Brier at most the offset's $+0.005$, and its \emph{seldev} weak-label Brier at most $1.02\times$ the offset's; the winner has the lowest eligible DL21 count MAE, strictly below both offset and shift3, averaged over seeds 13--15. We scored dense attention heads (widths 256 and 512, with and without teacher targets), the 1024-wide pretrained heads (labels, teacher mixture, no pretraining) and the count students of Section~\ref{sec:teachers}. Appendix~\ref{app:dl21} lists every candidate.
 
-\paragraph{Outcome.} The 1024-wide head pretrained on MS~MARCO counts and adapted for 100 steps had the lowest eligible DL21 count MAE (8.583 vs.\ 9.393 for offset); at step 300 its MAE was lower still (8.203) but its passage Brier broke the guard. This model is \care{}. Because the training run had saved only final-step weights, we recovered the step-100 weights by replaying the run with the same seeds, sampler and precision; the replay matched the archived validation predictions exactly. We then froze the comparisons and the handling of unavailable models in a manifest of SHA-256 hashes and ran one reporting pass on DL19+20.
+\paragraph{Outcome.} The 1024-wide head pretrained on MS~MARCO counts and adapted for 100 steps had the lowest eligible DL21 count MAE (8.583 vs.\ 9.393 for offset); at step 300 its MAE was lower still (8.203) but its passage Brier broke the guard. This model is \dranker{}. Because the training run had saved only final-step weights, we recovered the step-100 weights by replaying the run with the same seeds, sampler and precision; the replay matched the archived validation predictions exactly. We then froze the comparisons and the handling of unavailable models in a manifest of SHA-256 hashes and ran one reporting pass on DL19+20.
 
 \subsection{Results}
 \label{sec:results}
@@ -304,17 +304,17 @@ Attention 512$\times$2, step 300 & 8.637 & 9.18 & 0.508 & 0.135 & \textbf{0.020}
 G2 count student (teacher mix) & 8.844 & 9.51 & 0.500 & 0.137 & 0.022 & -- & 1.0\% \\
 G2 count student (labels) & 9.735$^\dagger$ & 10.98 & 0.480 & 0.152 & 0.027 & -- & 5.2\% \\
 \midrule
-\textbf{\care{}} (1024$\times$4, step 100) & \textbf{8.583} & 9.05 & 0.499 & 0.134 & 0.022 & 0.091 & 2.4\% \\
+\textbf{\dranker{}} (step 100) & \textbf{8.583} & 9.05 & 0.499 & 0.134 & 0.022 & 0.091 & 2.4\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:locked} gives the locked test. Against the declared fallback, \care{}'s count MAE differs by $+0.26$ [$-0.38$, $+0.90$] ($p=0.43$) and its F1 by $-0.008$ [$-0.022$, $+0.005$] ($p=0.24$): the learned head is as good as a single calibration shift, not better. Both are far better calibrated than the MS~MARCO-calibrated starting point. Figure~\ref{fig:rel} shows where the remaining error lies: both models are under-confident between $p=0.1$ and $0.5$, and both under-predict the count of queries with many relevant passages, the DL19 queries whose density exceeds anything in the training years (Table~\ref{tab:density}). On DL21 the picture was the same at a smaller scale: the offset captured most of the count improvement over Platt, and the best learned row improved on it by 0.8 relevant passages per query.
+Table~\ref{tab:locked} gives the locked test. Against the declared fallback, \dranker{}'s count MAE differs by $+0.26$ [$-0.38$, $+0.90$] ($p=0.43$) and its F1 by $-0.008$ [$-0.022$, $+0.005$] ($p=0.24$): the learned head is as good as a single calibration shift, not better. Both are far better calibrated than the MS~MARCO-calibrated starting point. Figure~\ref{fig:rel} shows where the remaining error lies: both models are under-confident between $p=0.1$ and $0.5$, and both under-predict the count of queries with many relevant passages, the DL19 queries whose density exceeds anything in the training years (Table~\ref{tab:density}). On DL21 the picture was the same at a smaller scale: the offset captured most of the count improvement over Platt, and the best learned row improved on it by 0.8 relevant passages per query.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/reliability_dl19_dl20.pdf}
-\caption{Left: reliability of passage probabilities on DL19+DL20 judged passages (bins with $\geq 20$ passages). Right: expected count $\sum_i p_i$ against the judged relevant count per query. The \care{} head pools seeds 13--15; the application ships seed 13 (ECE 0.080).}
+\caption{Left: reliability of passage probabilities on DL19+DL20 judged passages (bins with $\geq 20$ passages). Right: expected count $\sum_i p_i$ against the judged relevant count per query. The \dranker{} head pools seeds 13--15; the application ships seed 13 (ECE 0.080).}
 \label{fig:rel}
 \end{figure}
 
@@ -324,15 +324,15 @@ To give the heads more decision signal than 158 training queries, two LLM decisi
 
 Teachers were used in two ways. As extra targets for the dense heads (matching the student's $P(K \geq t)$, $t=1,\dots,9$, on the teacher's 32 candidates) they made no difference: the mixture-taught heads either kept their initialisation or failed the guards, and the one promoted row (Gemini, step 300) was no better on test than its untaught twin ($+0.40$ MAE, n.s.). As targets for small count students they worked. A 64-wide attention student (G2) trained on the teachers' mixed count distribution imitated it closely (\emph{seldev} squared error 0.028, against 0.227 for the same student trained on labels and 0.120 on shuffled teacher targets), and feeding its predicted count $S$ into every logit as $w\,[\log(1+S) - \log(1+R)]$, with $R$ the count implied by the shift3 probabilities on the same 32 candidates (both capped at 9) and one weight $w$ per seed fitted on DL22/23, changed the test MAE by $-1.46$ [$-2.07$, $-0.85$] relative to the label-trained student (Holm $p<0.001$). A score-only student (G0) did just as well ($-0.001$, n.s.), so the gain comes from the teachers' counts, not from attention over candidates; and no student beat the offset.
 
-\subsection{\care{} as an application}
+\subsection{\dranker{} as an application}
 \label{sec:app}
-\care{} is one model: the frozen Ettin-400m (revision \texttt{5dca362}) and one head (seed 13, the first of the predeclared seeds), with the calibration constants, the training record and the calibration domain stored beside it (\texttt{rerank.q.serve.CARE}; \texttt{rerank qfinal ask <query>} runs BM25, the reranker and the head). We checked three things.
+\dranker{} is one model: the frozen Ettin-400m (revision \texttt{5dca362}) and one head (seed 13, the first of the predeclared seeds), with the calibration constants, the training record and the calibration domain stored beside it (\texttt{rerank.q.serve.DecisionRanker}; \texttt{rerank qfinal ask <query>} runs BM25, the reranker and the head). We checked three things.
 \begin{itemize}\setlength\itemsep{1pt}
 \item \textbf{Exactness.} On all 53 DL21 pools the packaged model reproduces the locked evaluation path (largest probability difference $1.2\cdot10^{-7}$; identical rankings and return counts).
 \item \textbf{Live scoring.} Recomputing the reranker from raw text on an Apple M5 CPU in float32, against the cached bfloat16 GPU features used for training, the return count matched on all 10 DL21 queries checked; the returned set matched on 7 and differed by one passage at the cut on 3 (mean Jaccard 0.95); probabilities moved by at most 0.019 and near-tied neighbours could swap (Kendall $\tau \geq 0.97$).
 \item \textbf{Cost.} The head adds 27\,ms per query on CPU. The reranker dominates: 9.3\,s per query of 100 candidates on an Apple M5 CPU (4 threads) and 168\,ms on an A100 in bfloat16 (34\,ms for 20 candidates).
 \end{itemize}
-Asked ``how many moons does neptune have'', \care{} returns 8 passages (top probability 0.92, answerability 1.00); asked for the warranty period of a fictional product, it abstains (answerability 0.013). A \texttt{recalibrate} method refits the offset $c$ on a small labelled sample of a new domain, the step our results say any new application needs.
+Asked ``how many moons does neptune have'', \dranker{} returns 8 passages (top probability 0.92, answerability 1.00); asked for the warranty period of a fictional product, it abstains (answerability 0.013). A \texttt{recalibrate} method refits the offset $c$ on a small labelled sample of a new domain, the step our results say any new application needs.
 
 % =====================================================================================================
 \section{Discussion}
@@ -342,24 +342,24 @@ Asked ``how many moons does neptune have'', \care{} returns 8 passages (top prob
 
 \paragraph{Alternatives we tried and did not keep.} Laya as the backbone (replaced by the stronger Ettin-400m); the hurdle factorisation (never trained); the query as a head input (no better than a shuffled query); ranking by a vote of rerankers (no gain on \emph{seldev} MRR@10) or by a learned head on dense DL labels (a head on Ettin-400m alone did not move; one reading a second reranker's features gained only $+0.011$ nDCG@10 [0.001, 0.021], so we kept the ranking guarantee); wider or deeper Phase-1 heads (worse F1); stacking a second reranker's features into the head (Qwen3-Reranker-4B added almost nothing); and seed ensembles, conformal return sets and Venn--Abers intervals, which we built but left out of the final model to keep one model with one set of outputs. In Part~I we did not use ClueWeb09, which the project description mentions, because it requires a paid licence; BEIR, BRIGHT and FreshStack cover other domains instead. We evaluated the 0.6B models only as rerankers, not as first-stage retrievers over whole corpora of up to 5.4M documents, and capped eight BEIR collections at 500 seeded queries, both to stay within our T4 budget. Training published models further on our data was tried and dropped (Section~\ref{sec:own}).
 
-\paragraph{Threats to validity and test exposure.} During development we viewed DL19/20 results from earlier cluster tables, the first Ettin student run before the passage-window correction, and the Ettin dense v2 run. These included the offset baseline's lead on count error among the inspected rows and a higher F1 for an unselected mixture checkpoint. We subsequently hid the test columns in the reporting tables. The CPU pipelines still computed test metrics. We used DL22/23 for dense fitting, DL21 for checkpoint selection and \emph{seldev} for the weak-label guard. We did not retune in response to the displayed test results. The GPU validation scorer used no DL19/20 inputs. We treat the extended analysis as exploratory because related test outcomes were already known. We fixed the final comparisons and handling of unavailable checkpoints before displaying further DL19/20 results. Beyond exposure: the test has 97 queries, so intervals are wide; the count metric treats unjudged passages as not relevant; all of Part~II uses one backbone; and selection on 53 DL21 queries is noisy (the seed standard deviation of \care{}'s test MAE is 0.27).
+\paragraph{Threats to validity and test exposure.} During development we viewed DL19/20 results from earlier cluster tables, the first Ettin student run before the passage-window correction, and the Ettin dense v2 run. These included the offset baseline's lead on count error among the inspected rows and a higher F1 for an unselected mixture checkpoint. We subsequently hid the test columns in the reporting tables. The CPU pipelines still computed test metrics. We used DL22/23 for dense fitting, DL21 for checkpoint selection and \emph{seldev} for the weak-label guard. We did not retune in response to the displayed test results. The GPU validation scorer used no DL19/20 inputs. We treat the extended analysis as exploratory because related test outcomes were already known. We fixed the final comparisons and handling of unavailable checkpoints before displaying further DL19/20 results. Beyond exposure: the test has 97 queries, so intervals are wide; the count metric treats unjudged passages as not relevant; all of Part~II uses one backbone; and selection on 53 DL21 queries is noisy (the seed standard deviation of \dranker{}'s test MAE is 0.27).
 
 \paragraph{Part I limitations.} Our BM25 is the course implementation (no stemming or stopwords). It matches BEIR's published BM25 on FiQA, ArguAna, SCIDOCS and Quora but is lower on FEVER, NQ, HotpotQA and Climate-FEVER, so absolute BEIR numbers there are not leaderboard-comparable. Every model reranks the same pools, so comparisons between models are unaffected, but every reranker is capped by its pool's recall. MS~MARCO dev judges about one passage per query, which makes TREC DL the more reliable in-domain measure. Most Part~I inference used fp16 on T4 GPUs; rescoring one clean run in fp32 changed nDCG@10 by only 0.0008 per query on average.
 
 % =====================================================================================================
 \section{Conclusion}
-Cross-encoders are the better rerankers in domain, and training both architectures ourselves on identical data shows that the gap is real ($+0.078 \pm 0.015$ MRR@10 over three seeds). Their lead does not survive every shift. Broadly trained bi-encoders tie or win on reasoning-heavy and technical queries, cross-encoders keep their lead on BEIR and negation, and training data predicts transfer and typo robustness better than architecture does. For Part~II, \care{} turns a frozen cross-encoder into a calibrated decision model that keeps the ranking and decides how many results to return, including none. Its calibration matches a strong one-parameter recalibration on held-out TREC years, and its main lesson is practical: decision probabilities must be fitted on labels as dense as the deployment's. Future work should train the candidate-aware head on more densely judged queries, where Phase~1 showed that candidate attention helps.
+Cross-encoders are the better rerankers in domain, and training both architectures ourselves on identical data shows that the gap is real ($+0.078 \pm 0.015$ MRR@10 over three seeds). Their lead does not survive every shift. Broadly trained bi-encoders tie or win on reasoning-heavy and technical queries, cross-encoders keep their lead on BEIR and negation, and training data predicts transfer and typo robustness better than architecture does. For Part~II, \dranker{} turns a frozen cross-encoder into a calibrated decision model that keeps the ranking and decides how many results to return, including none. Its calibration matches a strong one-parameter recalibration on held-out TREC years, and its main lesson is practical: decision probabilities must be fitted on labels as dense as the deployment's. Future work should train the candidate-aware head on more densely judged queries, where Phase~1 showed that candidate attention helps.
 
 % =====================================================================================================
 \section*{Who Did What}
 Both authors wrote the proposal, chose the research questions and the evaluation protocol, reviewed the results and edited this report.
 \begin{itemize}\setlength\itemsep{1pt}
 \item \textbf{Sanchusri Kavitha Babu} led Part~I: the survey and choice of published encoders and test collections, the evaluation on BEIR, BRIGHT, FreshStack and NevIR, the typo and transfer-robustness analysis, the study of published models trained further on our data, and the writing of Part~I and the related work.
-\item \textbf{Mitran Ramesh Kumar} led Part~II: the design of \care{}, the data pipelines (BM25 pools, TREC DL 2021--23 splits, cached reranker features), the GPU runs on Kaggle, the NYU cluster and rented GPUs, the LLM-teacher collection, the selection protocol and locked test, and the packaged model; and trained our own Part~I encoders and wrote Part~II and the appendices.
+\item \textbf{Mitran Ramesh Kumar} led Part~II: the design of \dranker{}, the data pipelines (BM25 pools, TREC DL 2021--23 splits, cached reranker features), the GPU runs on Kaggle, the NYU cluster and rented GPUs, the LLM-teacher collection, the selection protocol and locked test, and the packaged model; and trained our own Part~I encoders and wrote Part~II and the appendices.
 \end{itemize}
 
 \section*{Use of AI Tools}
-As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project: to write and debug most of the code (data pipelines, training, evaluation, the \care{} package), to run and monitor experiments on Kaggle, the NYU cluster and rented GPUs, to analyse results, and to draft this report, which we then reviewed and edited. A second LLM agent reviewed our experimental protocol in four written rounds; we adopted its selection rule, guards and test-exposure wording. All design decisions, the choice of what to run and what to report, and the final text were ours, and every number in this report was produced by our code on the stated data.
+As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project: to write and debug most of the code (data pipelines, training, evaluation, the \dranker{} package), to run and monitor experiments on Kaggle, the NYU cluster and rented GPUs, to analyse results, and to draft this report, which we then reviewed and edited. A second LLM agent reviewed our experimental protocol in four written rounds; we adopted its selection rule, guards and test-exposure wording. All design decisions, the choice of what to run and what to report, and the final text were ours, and every number in this report was produced by our code on the stated data.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
@@ -390,7 +390,7 @@ Attention 512$\times$3 on GPU, twelve rows$^b$ & 100--500 & 8.75--9.88 & 0.150--
 1024$\times$4, no pretraining & 100 & 8.866 & 0.1508 & & no \\
 1024$\times$4, no pretraining & 300 & 8.749 & 0.1542 & & no \\
 1024$\times$4, pretrained on labels & 50 & 8.812 & 0.1464 & 0.0398 & yes \\
-1024$\times$4, pretrained on labels (\textbf{\care{}}) & \textbf{100} & \textbf{8.583} & 0.1449 & 0.0391 & \textbf{selected} \\
+1024$\times$4, pretrained on labels (\textbf{\dranker{}}) & \textbf{100} & \textbf{8.583} & 0.1449 & 0.0391 & \textbf{selected} \\
 1024$\times$4, pretrained on labels & 300 & 8.203 & 0.1513 & 0.0374 & no \\
 1024$\times$4, pretrained on teacher mix & 50--300 & 8.72--9.19 & 0.151--0.158 & & no \\
 \midrule
@@ -433,12 +433,12 @@ python -m rerank qapi jev|gemini <splits>      # LLM decision teachers (OpenRout
 python -m rerank qdense ettin-reranker-400m-v1-L512 --teachers jev gemini jev+gemini
 python -m rerank qstudent ettin-reranker-400m-v1-L512 --kinds g0 g2
 python work/round3/prepare.py                  # inputs for the GPU heads
-python work/round3/worker.py --kinds heavy --arms labels   # CARE's head (H100)
+python work/round3/worker.py --kinds heavy --arms labels   # DecisionRanker's head (H100)
 python work/round3/score_gpu.py                # DL21 validation only
 python work/round4/locked_test.py    # checks 23 SHA-256 hashes, then DL19/20 once
 
-# CARE
-python -m rerank qfinal build         # model folder work/final/care
+# DecisionRanker
+python -m rerank qfinal build         # model folder work/final/decisionranker
 python -m rerank qfinal check         # live scoring vs. cached features
 python -m rerank qfinal calib         # reliability figure
 python -m rerank qfinal ask "how many moons does neptune have"

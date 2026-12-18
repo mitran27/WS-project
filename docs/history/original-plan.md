@@ -1,4 +1,4 @@
-> Historical: this is the project plan as of 23 Nov 2026 (commit 7746886). The final system is CARE; see `../README.md` and the report.
+> Historical: this is the project plan as of 23 Nov 2026 (commit 7746886). The final system is DecisionRanker; see `../README.md` and the report.
 
 # Candidate-Aware Passage Reranking
 

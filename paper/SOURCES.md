@@ -13,12 +13,12 @@ Paths are relative to the repository root. Under `work/`, the scripts, manifests
 | Section 5.5 and Appendix A (DL21) | `docs/review/ask.md` §3a (CPU heads, from `work/dense/ettin-reranker-400m-v1-L512/tables.md`) and §3b (GPU grid, `work/round3/gpu_validation.pt`) | Earlier student run: §3b rows g2-jev, g2-gemini, wide-mix |
 | Students (DL21 MAE, imitation error) | `work/student/ettin-reranker-400m-v1-L512/tables_qtrain.md` | v3 run; G2 mix 8.844 (the older run's 8.847 is superseded) |
 | Locked-test table and all test contrasts | `work/round4/locked_results.md` / `.json` | Locked by `work/round4/manifest.json` (18 Dec 01:41 EST, 23 SHA-256 hashes; re-checked 18 Dec: all match) |
-| Reliability figure, ECE, Brier (micro) | `work/final/care/calibration.json`, `reliability_dl19_dl20.pdf` | `rerank qfinal calib` |
+| Reliability figure, ECE, Brier (micro) | `work/final/decisionranker/calibration.json`, `reliability_dl19_dl20.pdf` | `rerank qfinal calib` |
 | Learned ranking, +0.011 nDCG@10 | `work/hpc_out/q8-ettin400-bgem3/drank/ettin-reranker-400m-v1-L512+bge-reranker-v2-m3-L512/tables.md` | Row rank-ffn, pooled DL19+20 vs frozen Ettin: +0.0107 [+0.0010, +0.0207] |
 | Teachers: about 101,000 requests | `work/teachers/{jev,gemini}/*.jsonl` | Jev 60,400 + Gemini 40,597 = 100,997; the 12,000 qtrain rows each teacher reuses in `qtrain58.jsonl` (`"from": "qtrain"`) are not counted twice |
 | Teachers: $19.83 | OpenRouter key usage at the end of collection | The local tally `work/teachers/api_spend.json` ($19.80) leaves out smoke tests |
-| Section 5.8, exactness (1.2e-7, 53 pools) | One-off check, 18 Dec: `CARE.decide` vs `work/round4/heavy_apply.py` on cached DL21 features | Not saved to a file |
-| Section 5.8, live scoring and CPU cost | `work/final/care/live_check.json` | `rerank qfinal check` |
+| Section 5.8, exactness (1.2e-7, 53 pools) | One-off check, 18 Dec: `DecisionRanker.decide` vs `work/round4/heavy_apply.py` on cached DL21 features | Not saved to a file |
+| Section 5.8, live scoring and CPU cost | `work/final/decisionranker/live_check.json` | `rerank qfinal check` |
 | Section 5.8, A100 latency | `work/hpc_out/q0-ettin400-latency/latency/ettin-reranker-400m-v1-L512.json` | 168.4 / 83.2 / 34.0 ms at depth 100 / 50 / 20 |
-| Section 5.8, examples | `work/final/care/demo_log.txt` (local) | The committed `demo_log_redacted.txt` drops the passage text |
-| Model constants (A, B, offset, mu, sd, head size, sha256) | `work/final/care/model.json` | `rerank qfinal build` |
+| Section 5.8, examples | `work/final/decisionranker/demo_log.txt` (local) | The committed `demo_log_redacted.txt` drops the passage text |
+| Model constants (A, B, offset, mu, sd, head size, sha256) | `work/final/decisionranker/model.json` | `rerank qfinal build` |

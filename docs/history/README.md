@@ -1,6 +1,6 @@
 # Planning history
 
-The plan changed as results came in. These documents are kept as written, oldest first. The report (`paper/main.pdf`) and the top-level README describe the final system. Early documents call it LayaRanker or LayaRanker-Q; the final model is CARE. The proposal (`proposal.md`) and the lab notebook (`findings.md`) stay at the repository root.
+The plan changed as results came in. These documents are kept as written, oldest first. The report (`paper/main.pdf`) and the top-level README describe the final system. Early documents call it LayaRanker or LayaRanker-Q; the final model is DecisionRanker. The proposal (`proposal.md`) and the lab notebook (`findings.md`) stay at the repository root.
 
 | Date | Document | What it is |
 |---|---|---|

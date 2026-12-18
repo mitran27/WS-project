@@ -1,6 +1,6 @@
-# CARE 1.0: model card
+# DecisionRanker 1.0: model card
 
-CARE (Candidate-Aware Relevance Estimation; called LayaRanker-Q in our proposal) takes a query and its candidate passages (BM25 top-100 in all our runs). It returns:
+DecisionRanker (called LayaRanker-Q in our proposal) takes a query and its candidate passages (BM25 top-100 in all our runs). It returns:
 - the ranked list;
 - a calibrated probability that each passage is relevant;
 - the probability that any candidate is relevant;
@@ -47,7 +47,7 @@ No DL 2019–20 data was used for training or selection. This folder carries see
 |---|---|---|---|---|---|
 | Platt on MS MARCO calib | 14.39 | 0.315 | 0.193 | 0.101 | 0.210 |
 | Platt + DL22/23 offset (fallback) | **8.79** | **0.507** | **0.131** | 0.023 | **0.067** |
-| **CARE head** (seeds 13–15) | 9.05 | 0.499 | 0.134 | **0.022** | 0.091 (seed 13: 0.080) |
+| **DecisionRanker head** (seeds 13–15) | 9.05 | 0.499 | 0.134 | **0.022** | 0.091 (seed 13: 0.080) |
 
 The head compared with the fallback:
 - **Count MAE:** +0.26, 95% CI [−0.38, +0.90], p = 0.43.
@@ -83,8 +83,8 @@ python -m rerank qfinal ask --json <query>                          # full respo
 ```
 
 ```python
-from rerank.q.serve import CARE
-m = CARE.load("work/final/care")
+from rerank.q.serve import DecisionRanker
+m = DecisionRanker.load("work/final/decisionranker")
 out = m.predict(query, passages, ids)      # live
 out = m.decide(H, R, ids, query)           # from cached reranker outputs
 ```
@@ -97,7 +97,7 @@ On a new domain, refit the offset on a labelled sample from that domain. The hea
 
 ```python
 m.recalibrate(pools, domain="my corpus")   # pools: (H, R, labels) per query; labels 1 / 0 / −1 = unjudged
-m.save("work/final/care-mydomain")
+m.save("work/final/decisionranker-mydomain")
 ```
 
 ## Limits

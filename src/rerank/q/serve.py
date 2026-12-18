@@ -1,4 +1,4 @@
-"""CARE (Candidate-Aware Relevance Estimation), the final model as an application: frozen Ettin-400m reranker + trained candidate-attention head.
+"""DecisionRanker, the final model as an application: frozen Ettin-400m reranker + trained candidate-attention head.
 
 One call takes a query and its candidate passages (for example BM25 top-100) and returns the proposal's reusable
 outputs, with the backbone revision, the head's file hash and the calibration domain recorded in every response:
@@ -19,7 +19,7 @@ probabilities and decisions. The ranking is exactly the frozen reranker's.
 recalibrate() refits the offset on labelled pools of another domain, since the proposal notes that an application
 needs calibration on its own query and retrieval distribution.
 
-    m = CARE.load("work/final/care")
+    m = DecisionRanker.load("work/final/decisionranker")
     out = m.predict(query, passages, ids)           # live: runs the frozen reranker, then the head
     out = m.decide(H, R, ids, query)                # from cached reranker outputs (h_i, r_i)
 """
@@ -39,7 +39,7 @@ from rerank.decision import expected_f1_curve
 from rerank.q.decide import ranking as report_order
 
 KMAX = 10
-FOLDER = Path("work/final/care")
+FOLDER = Path("work/final/decisionranker")
 ETTIN = {"kind": "st-crossencoder", "fallback": "cross-encoder/ettin-reranker-400m-v1",
          "fallback_revision": "5dca36282a5d85f368d2544002513a29159b4c9e", "max_length": 512, "batch_size": 32}
 TAG = "ettin-reranker-400m-v1-L512"
@@ -70,7 +70,7 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-class CARE:
+class DecisionRanker:
     def __init__(self, folder: Path = FOLDER) -> None:
         self.folder = Path(folder)
         self.info = json.loads((self.folder / "model.json").read_text())
@@ -89,7 +89,7 @@ class CARE:
         self._encoder = None
 
     @classmethod
-    def load(cls, folder: Path = FOLDER) -> "CARE":
+    def load(cls, folder: Path = FOLDER) -> "DecisionRanker":
         return cls(folder)
 
     @property
@@ -211,9 +211,9 @@ class CARE:
 
 # ------------------------------------------------------------------------------------ BM25 front end for a demo
 class Search:
-    """Query text -> BM25 top-depth over the course corpus -> CARE (what `rerank qfinal ask` runs)."""
+    """Query text -> BM25 top-depth over the course corpus -> DecisionRanker (what `rerank qfinal ask` runs)."""
 
-    def __init__(self, cfg, model: CARE) -> None:
+    def __init__(self, cfg, model: DecisionRanker) -> None:
         from rerank.data.bm25 import BM25
         t0 = time.perf_counter()
         self.cfg, self.model = cfg, model
@@ -267,7 +267,7 @@ def build(cfg, seed: int = 13, step: int = 100, dest: Path = FOLDER) -> dict:
     locked = json.loads(Path("work/round4/locked_results.json").read_text()) if Path(
         "work/round4/locked_results.json").exists() else {}
     info = {
-        "name": "CARE (Candidate-Aware Relevance Estimation)",
+        "name": "DecisionRanker",
         "formerly": "LayaRanker-Q (the proposal's name; Laya ended up a teacher only, not the backbone)",
         "version": "1.0 (18 Dec 2026)",
         "backbone": {"config": ETTIN, "tag": TAG, "frozen": True,
@@ -282,7 +282,7 @@ def build(cfg, seed: int = 13, step: int = 100, dest: Path = FOLDER) -> dict:
                         "logit": "A r_i + B + offset + head",
                         "domain": "TREC DL 2022-23 judged BM25 top-100 pools (MS MARCO v2 passages); "
                                   "Platt A, B from MS MARCO calib queries",
-                        "note": "refit the offset on labelled pools of a new domain: CARE.recalibrate"},
+                        "note": "refit the offset on labelled pools of a new domain: DecisionRanker.recalibrate"},
         "decision": {"kmax": KMAX, "rule": "k in 0..10 maximising exact expected F1 of the top-k prefix in ranking "
                                            "order under independent p_i; k = 0 abstains"},
         "ranking": "sort by r_i rounded to 6 decimals, descending; ties by descending passage id",
@@ -309,7 +309,7 @@ def verify_live(cfg, split: str = "dl21", queries: int = 10, dest: Path = FOLDER
     that has passage texts (dl21: validation, never test)."""
     from scipy.stats import kendalltau
     from rerank.q import dense as D
-    m = CARE.load(dest)
+    m = DecisionRanker.load(dest)
     s = D.Split(cfg, TAG, split)
     root = Path(f"work/trecdl/{split}")
     qtext = dict(l.rstrip("\n").split("\t", 1) for l in open(root / "queries.tsv"))
@@ -413,7 +413,7 @@ def _plot(rel: dict, cnt: dict, path: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     ink, ink2, grid = "#191919", "#666666", "#e6e6e6"
-    series = (("final (seeds 13-15)", "CARE head", "#257de0", "o"),
+    series = (("final (seeds 13-15)", "DecisionRanker head", "#257de0", "o"),
               ("offset", "Platt + DL22/23 offset", "#f47230", "s"),
               ("platt", "Platt (MS MARCO calib)", "#00b894", "^"))
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(10.5, 4.6), gridspec_kw={"width_ratios": [1.15, 1]})

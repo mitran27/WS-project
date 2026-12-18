@@ -1,9 +1,9 @@
-# CARE: Candidate-Aware Relevance Estimation
+# DecisionRanker: deciding how many ranked results to return
 
 CS-GY 6913 Web Search Engines (Prof. Torsten Suel), Fall 2026 · Project 16, Part II
 Mitran Ramesh Kumar and Sanchusri Kavitha Babu
 
-CARE turns a frozen cross-encoder into a decision model. Ettin-400m (`cross-encoder/ettin-reranker-400m-v1`, revision `5dca362`) scores the BM25 top 100 of the course corpus and fixes the ranking. A 51.4M-parameter self-attention head then reads every candidate's pair vector at once and returns, for each query:
+DecisionRanker turns a frozen cross-encoder into a decision model. Ettin-400m (`cross-encoder/ettin-reranker-400m-v1`, revision `5dca362`) scores the BM25 top 100 of the course corpus and fixes the ranking. A 51.4M-parameter self-attention head then reads every candidate's pair vector at once and returns, for each query:
 
 - a calibrated probability that each passage is relevant;
 - the probability that any candidate is relevant (answerability);
@@ -21,7 +21,7 @@ python -m rerank qfinal ask "how many moons does neptune have"
 python -m rerank qfinal ask --json "how many moons does neptune have"   # the full response as JSON
 ```
 
-In Python, call `CARE.load()` from `rerank.q.serve`, then `.predict(query, passages, ids)`. The model folder `work/final/care/` holds:
+In Python, call `DecisionRanker.load()` from `rerank.q.serve`, then `.predict(query, passages, ids)`. The model folder `work/final/decisionranker/` holds:
 - the head, `head.pt`;
 - `model.json`: the backbone revision, the calibration constants and the domain they were fitted on, the training record, the locked evaluation rows and the head's SHA-256;
 - a model card;
@@ -33,15 +33,15 @@ It runs on a CPU. On an Apple M5 a query with 100 candidates takes about 9 s, of
 
 | Path | What it is |
 |---|---|
-| `src/rerank/q/serve.py` | CARE, the final model, and the `qfinal` actions (`build`, `ask`, `check`, `calib`) |
+| `src/rerank/q/serve.py` | DecisionRanker, the final model, and the `qfinal` actions (`build`, `ask`, `check`, `calib`) |
 | `src/rerank/decision.py` | The exact expected F1 of every prefix (Poisson-binomial), from which the return count is chosen |
 | `src/rerank/q/dense.py` | Phase 2: heads on dense TREC DL labels (fit on DL22/23, selected on DL21) and the calibration baselines |
 | `src/rerank/q/student.py`, `src/rerank/q/apiteach.py` | Count students, and the LLM decision teachers (via OpenRouter) |
 | `src/rerank/q/` (other modules) | Phase 1: heads trained on MS MARCO, distillation, RLCD, reports |
 | `src/rerank/data/` | BM25, query splits, TREC DL 2021–23, external collections |
-| `work/round3/` | GPU training of the 1024-wide heads (`worker.py` trains CARE's head), validation scoring, and the selection protocol |
+| `work/round3/` | GPU training of the 1024-wide heads (`worker.py` trains DecisionRanker's head), validation scoring, and the selection protocol |
 | `work/round4/` | The locked test: `manifest.json` (23 SHA-256 hashes), `locked_test.py`, `locked_results.md` |
-| `work/final/care/` | The model card, `model.json`, the calibration report and the reliability figure (the weights are in the model archive, not in git) |
+| `work/final/decisionranker/` | The model card, `model.json`, the calibration report and the reliability figure (the weights are in the model archive, not in git) |
 | `experiments/` | GPU launchers: NYU cluster jobs, Modal, Kaggle (in the code archive; kept out of git) |
 | `paper/` | The report's LaTeX source; `SOURCES.md` maps every number in the report to its file |
 | `proposal.md`, `findings.md` | The proposal and the lab notebook |
@@ -61,7 +61,7 @@ python -m rerank qapi jev <splits>; python -m rerank qapi gemini <splits>    # L
 python -m rerank qdense ettin-reranker-400m-v1-L512 --teachers jev gemini jev+gemini
 python -m rerank qstudent ettin-reranker-400m-v1-L512 --kinds g0 g2
 python work/round3/prepare.py
-python work/round3/worker.py --kinds heavy --arms labels    # CARE's head (H100)
+python work/round3/worker.py --kinds heavy --arms labels    # DecisionRanker's head (H100)
 python work/round3/score_gpu.py                      # DL21 validation only
 python work/round4/locked_test.py                    # checks the 23 hashes, then tests once on DL19/20
 python -m rerank qfinal build; python -m rerank qfinal check; python -m rerank qfinal calib

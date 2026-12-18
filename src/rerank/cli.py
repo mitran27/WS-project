@@ -256,10 +256,10 @@ def cmd_qfinal(cfg, args):
         _print(serve.verify_live(cfg, queries=args.queries))
     elif args.action == "calib":
         _print(serve.calibration_report(cfg))
-    else:                                               # ask: query text -> BM25 top-depth -> CARE
+    else:                                               # ask: query text -> BM25 top-depth -> DecisionRanker
         if not args.query:
             raise SystemExit("qfinal ask needs a query")
-        out = serve.Search(cfg, serve.CARE.load())(" ".join(args.query), args.depth)
+        out = serve.Search(cfg, serve.DecisionRanker.load())(" ".join(args.query), args.depth)
         if args.json:
             _print({k: v for k, v in out.items() if k != "texts"})
             return
@@ -569,7 +569,7 @@ def main(argv=None) -> None:
     s = sub.add_parser("qdense", help="main experiment: decision heads on dense TREC DL labels (DL22/23 fit, DL21 "
                        "selection, DL19/20 test) vs calibration and score-only controls; optional teacher rows")
     s.add_argument("backbone"); s.add_argument("--teachers", nargs="*", default=[]); s.set_defaults(fn=cmd_qdense)
-    s = sub.add_parser("qfinal", help="CARE, the final model (rerank.q.serve): build the folder, ask a query "
+    s = sub.add_parser("qfinal", help="DecisionRanker, the final model (rerank.q.serve): build the folder, ask a query "
                        "(BM25 -> frozen Ettin-400m -> head), live-vs-cache check, calibration report")
     s.add_argument("action", choices=("build", "ask", "check", "calib")); s.add_argument("query", nargs="*")
     s.add_argument("--seed", type=int, default=13); s.add_argument("--depth", type=int, default=100)
