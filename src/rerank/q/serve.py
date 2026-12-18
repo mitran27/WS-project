@@ -76,7 +76,12 @@ class CARE:
         self.info = json.loads((self.folder / "model.json").read_text())
         hc = self.info["head"]
         self.head = Head(hc["dim"], hc["width"], hc["depth"], hc["heads"])
-        self.head.load_state_dict(torch.load(self.folder / "head.pt", map_location="cpu", weights_only=True))
+        if (self.folder / "head.pt").exists():
+            state = torch.load(self.folder / "head.pt", map_location="cpu", weights_only=True)
+        else:  # the Hugging Face copy ships the same tensors as model.safetensors
+            from safetensors.torch import load_file
+            state = load_file(self.folder / "model.safetensors")
+        self.head.load_state_dict(state)
         self.head.eval()
         c = self.info["calibration"]
         self.A, self.B, self.offset, self.mu, self.sd = c["A"], c["B"], c["offset"], c["mu"], c["sd"]
