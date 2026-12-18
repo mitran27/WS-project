@@ -434,7 +434,7 @@ def _plot(rel: dict, cnt: dict, path: Path) -> None:
     ax.set_xlabel("predicted probability of relevance (bin mean)", color=ink, fontsize=10)
     ax.set_ylabel("observed share relevant", color=ink, fontsize=10)
     ax.set_title("Passage reliability, DL19 + DL20 judged passages", color=ink, fontsize=11, loc="left")
-    ax.legend(frameon=False, fontsize=8.5, labelcolor=ink, loc="upper left")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=ink, loc="lower right")      # keeps the Platt curve visible
     y = np.array(cnt["judged_relevant"])
     for key, label, col, mk in series[:2]:
         bx.scatter(y, cnt[key], s=26, color=col, marker=mk, alpha=0.85, edgecolors="white", linewidths=0.8,

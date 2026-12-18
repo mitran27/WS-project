@@ -70,7 +70,7 @@ def transfer(out: Path, systems: list[str]) -> Path | None:
     if None not in (bx, by):
         ax.axhline(by, color=MUTED, linewidth=0.8, linestyle="--")
         ax.text(ax.get_xlim()[0], by, " BM25 on BEIR", fontsize=7, color=MUTED, va="bottom")
-    _style(ax, "In domain: TREC DL 2019+2020 nDCG@10", "Out of domain: BEIR (13 sets) nDCG@10")
+    _style(ax, "In domain: TREC DL 2019+2020 nDCG@10 (course subset)", "Out of domain: BEIR (13 sets) nDCG@10")
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([], [], marker="o", color=BI_C, linestyle="", label="bi-encoder"),
                        Line2D([], [], marker="^", color=CE_C, linestyle="", label="cross-encoder"),

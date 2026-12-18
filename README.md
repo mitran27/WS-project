@@ -21,7 +21,7 @@ The project has two parts:
 
 ## Results
 
-**Part II: locked test on TREC DL 2019 + 2020** (97 queries; nothing trained on or selected with them). The test ran once, against 23 SHA-256 hashes locked beforehand:
+**Part II: locked test on TREC DL 2019 + 2020** (97 queries; nothing trained on or selected with them). One locked reporting pass, after partial test exposure that the paper discloses, against 23 SHA-256 hashes fixed beforehand:
 
 | Model | Count MAE ↓ | Return-count F1 ↑ | Passage Brier ↓ | Answerability Brier ↓ | ECE ↓ |
 |---|---|---|---|---|---|
@@ -29,7 +29,9 @@ The project has two parts:
 | Platt + one TREC DL offset | **8.79** | **0.507** | **0.131** | 0.023 | **0.067** |
 | **DecisionRanker** (seeds 13–15) | 9.05 | 0.499 | 0.134 | **0.022** | 0.091 |
 
-Dense TREC labels fix calibration, while sparse MS MARCO labels cannot. On held-out data, the trained head matches the one-parameter offset; it does not beat it. Section 5 of the paper explains why.
+Dense TREC labels fix calibration, while sparse MS MARCO labels cannot. On the test years we detected no improvement of the trained head over the one-parameter offset (MAE +0.26 [−0.38, +0.90]). Choosing the return length still helps: the expected-F1 cutoff beats always returning ten by +0.023 F1 on the test (interval touching zero) and by +0.063 [0.019, 0.109] across the development years.
+
+**After the test: a cross-year development study** (DL22 → DL23 and back; DL19/20 never loaded; arms and rule fixed before the run). Of five variants, only one passed: the same head with its body pretrained on the LLM teachers' count distributions instead of human counts. It lowered count MAE by 1.48 [0.65, 2.35] against a year-fitted offset with no loss of F1, and three fresh seeds repeated the result. This is the lead for the next model; it needs fresh judged queries to confirm (paper, Section 5.8; [table](paper/results/tables/crossyear.md)).
 
 **Part I.** In domain, cross-encoders win (best vs. best: +0.031 MRR@10 on MS MARCO dev, +0.036 nDCG@10 on full-collection TREC DL). They also lead on BEIR and NevIR negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Models trained only on MS MARCO transfer worst, for both architectures.
 
@@ -48,7 +50,7 @@ src/decisionranker/     Part II, our components
   teachers/             LLM decision teachers (OpenRouter) and reranker teachers
   students/             count students distilled from the teachers
   core/                 feature cache, Platt calibration, evaluation reports, latency
-  pipeline/             GPU training of the final head, validation, the locked test
+  pipeline/             GPU training of the final head, validation, the locked test, the cross-year study
   data/ eval/ models/   BM25, query splits, TREC DL 2021–23, metrics, backbones
   configs/pilot.toml    data paths and defaults
 src/baseline/           Part I: bi- vs cross-encoders (one folder per comparison under comparisons/)
@@ -94,8 +96,10 @@ python train.py phase1       # Phase 1: heads trained on MS MARCO
 python train.py teachers     # LLM decision teachers
 python train.py dense        # Phase 2: heads on dense TREC DL 2022-23 labels, selected on DL 2021
 python train.py students     # count students
-python train.py prepare && python train.py head && python train.py validate   # the final head (GPU), its selection
+python train.py prepare && python train.py grid && python train.py validate   # candidate heads (GPU) and the selection
+python train.py head                                                           # the selected head, steps 50/100/300 (GPU)
 python main.py build && python main.py evaluate                                # package it; the reliability figure
+python train.py crossyear                                                      # after the test: DL22 <-> DL23 study
 python main.py baseline report                                                 # Part I: every results table
 ```
 

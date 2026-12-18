@@ -17,8 +17,13 @@ Paths are relative to the repository root. Result files the paper cites are in `
 | Learned ranking, +0.011 nDCG@10 | `paper/results/tables/learned_ranking.md` | Row rank-ffn, pooled DL19+20 vs frozen Ettin: +0.0107 [+0.0010, +0.0207] |
 | Teachers: about 101,000 requests | `work/teachers/{jev,gemini}/*.jsonl` | Jev 60,400 + Gemini 40,597 = 100,997; the 12,000 qtrain rows each teacher reuses in `qtrain58.jsonl` (`"from": "qtrain"`) are not counted twice |
 | Teachers: $19.83 | OpenRouter key usage at the end of collection | The local tally `paper/results/tables/teacher_spend.json` ($19.80) leaves out smoke tests |
-| Section 5.8, exactness (1.2e-7, 53 pools) | One-off check, 18 Dec: `DecisionRanker.decide` vs `src/decisionranker/pipeline/heavy_apply.py` on cached DL21 features | Not saved to a file |
-| Section 5.8, live scoring and CPU cost | `paper/results/model/live_check.json` | `python main.py check` |
-| Section 5.8, A100 latency | `paper/results/tables/latency_a100.json` | 168.4 / 83.2 / 34.0 ms at depth 100 / 50 / 20 |
-| Section 5.8, examples | `work/final/decisionranker/demo_log.txt` (local) | `paper/results/model/demo_log_redacted.txt` is the same log without passage text |
+| Section 5.9, exactness (1.2e-7, 53 pools) | One-off check, 18 Dec: `DecisionRanker.decide` vs `src/decisionranker/pipeline/heavy_apply.py` on cached DL21 features | Not saved to a file |
+| Section 5.9, live scoring and CPU cost | `paper/results/model/live_check.json` | `python main.py check` |
+| Section 5.9, A100 latency | `paper/results/tables/latency_a100.json` | 168.4 / 83.2 / 34.0 ms at depth 100 / 50 / 20 |
+| Section 5.9, examples | `work/final/decisionranker/demo_log.txt` (local) | `paper/results/model/demo_log_redacted.txt` is the same log without passage text |
 | Model constants (A, B, offset, mu, sd, head size, sha256) | `paper/results/model/model.json` | `python main.py build` |
+| Return-length table (Table 7), always-answerable Brier 2/97 | `paper/results/tables/fixed_length.md` / `.json` | `PYTHONPATH=src python -m decisionranker.core.fixed_length`; post hoc on the locked predictions (same `heavy_apply` path, seeds 13–15, step 100); fixed k chosen on DL22+23 |
+| Section 5.8 and Table 8 (cross-year study), abstract and conclusion sentences on teacher pretraining | `paper/results/tables/crossyear.md` / `.json` | `python train.py crossyear` (GPU part on one Shadeform H100, 18 Dec, ~6 min + 2 min for seeds 16–18, about $2.30); raw outputs and logs in `work/crossyear/` (local). Pretrained bodies matched `work/crossyear/reference_digests.json` for all six seed/arm pairs |
+| Section 3, judged depth 67% / 50% / 37% | `paper/results/model/calibration.json` (DL19+20: 6,543 judged of 9,700) and `work/round3/numeric.pt` (DL22 3,797 of 7,600; DL23 3,009 of 8,200) | One-off count, 18 Dec |
+| Part I recipe sizes (64,000 / 8,000 and 16,000 / 2,000 query draws) | `src/baseline/train.py` `RECIPES` | steps × queries per micro-batch × accumulation |
+| Part I per-year best pairs (MiniLM-L12 vs BGE-base 2019, vs E5-base 2020) | `paper/results/part1/REPORT.md`, "Best cross-encoder vs best bi-encoder" | Pairs chosen per collection before bootstrapping (`src/baseline/report.py` `sec_bootstrap`) |

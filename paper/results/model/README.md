@@ -53,7 +53,7 @@ The head compared with the fallback:
 - **Count MAE:** +0.26, 95% CI [−0.38, +0.90], p = 0.43.
 - **F1:** −0.008, 95% CI [−0.022, +0.005], p = 0.24.
 
-So on held-out data the trained head is about as good as the one-parameter fallback, not better. Both are far better calibrated than the MS MARCO Platt fit the head starts from.
+So on held-out data we detected no improvement of the trained head over the one-parameter fallback. A cross-year development study run after the test (paper, Section 5.8) found one variant worth confirming: the same head pretrained on the LLM teachers' count distributions. Both are far better calibrated than the MS MARCO Platt fit the head starts from.
 
 `reliability_dl19_dl20.png` shows reliability on judged passages and the predicted against judged count per query. `calibration.json` has the numbers, including DL 2021.
 
