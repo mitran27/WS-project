@@ -20,7 +20,7 @@
 ## Two deliverables
 
 1. **Part I, `baseline/`:** the description above done in full: the bi- vs cross-encoder study, a complete answer on its own (report Part I).
-2. **Part II, CARE (Candidate-Aware Relevance Estimation):** the "train your own encoder" part taken further (report Part II). A frozen cross-encoder (Ettin-400m) keeps its ranking, and a self-attention head over all candidates' pair vectors outputs a calibrated relevance probability per passage, answerability, the expected number of relevant passages and a return count (0 = abstain). Our proposal called it LayaRanker-Q; Laya ended up only as one of the decision teachers, so we renamed it. Code: `src/rerank/q/` on the experiments branch (the final model is `src/rerank/q/serve.py`); plan history: `LAYARANKER_PLAN.md`; lab notebook: `findings.md`.
+2. **Part II, DecisionRanker:** the "train your own encoder" part taken further (report Part II). A frozen cross-encoder (Ettin-400m) keeps its ranking, and a self-attention head over all candidates' pair vectors outputs a calibrated relevance probability per passage, answerability, the expected number of relevant passages and a return count (0 = abstain). Our proposal called it LayaRanker-Q; Laya ended up only as one of the decision teachers, so we renamed it. Code: `src/rerank/q/` on the experiments branch (the final model is `src/rerank/q/serve.py`); plan history: `LAYARANKER_PLAN.md`; lab notebook: `findings.md`.
 
 ## What our proposal commits to
 
