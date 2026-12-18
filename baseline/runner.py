@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from baseline.datasets import WORK, Collection, load_nevir
+from baseline.datasets import BEIR_EXTRA, WORK, Collection, load_nevir
 from baseline.encoders import Encoder
 from rerank.data import io
 from rerank.data.bm25 import BM25, build_index
@@ -30,11 +30,65 @@ def log(msg: str) -> None:
 
 # ----------------------------------------------------------------- BM25 pools
 
+def _ascii_tokens():
+    """rerank.data.bm25.tokenize as a regex (same tokens, ~50x faster): ASCII letters and digits, lowercased."""
+    import re
+    pattern = re.compile(r"[A-Za-z0-9]+")
+    return lambda text: [t.lower() for t in pattern.findall(text)]
+
+
+def build_query_index(corpus_tsv: Path, index_dir: Path, queries: list[str]) -> dict:
+    """The BM25 index of `rerank.data.bm25.build_index`, keeping postings only for terms that occur in `queries`.
+    Document lengths still count every token, so each query's BM25 scores are those of the full index; this is
+    what makes the 2.7-5.4M-document BEIR corpora fit in memory."""
+    import scipy.sparse as sp
+    from rerank.data.bm25 import tokenize
+    tok = _ascii_tokens()
+    terms = sorted({t for q in queries for t in tokenize(q)})
+    vocab = {t: i for i, t in enumerate(terms)}
+    from array import array
+    pids, lengths = [], array("i")
+    rows, cols, tfs = array("i"), array("i"), array("f")       # flat: 12 bytes a posting, nothing per document
+    start = time.time()
+    with open(corpus_tsv, encoding="utf-8") as f:
+        for line in f:
+            tab = line.find("\t")
+            if tab < 0:
+                continue
+            tokens = tok(line[tab + 1:])
+            row = len(pids)
+            pids.append(line[:tab])
+            lengths.append(len(tokens))
+            counts: dict[int, int] = {}
+            for t in tokens:
+                tid = vocab.get(t)
+                if tid is not None:
+                    counts[tid] = counts.get(tid, 0) + 1
+            rows.extend([row] * len(counts))
+            cols.extend(counts.keys())
+            tfs.extend(counts.values())
+    matrix = sp.csc_matrix((np.frombuffer(tfs, np.float32), (np.frombuffer(rows, np.int32), np.frombuffer(cols, np.int32))),
+                           shape=(len(pids), len(vocab)), dtype=np.float32)
+    del rows, cols, tfs
+    index_dir.mkdir(parents=True, exist_ok=True)
+    sp.save_npz(index_dir / "bm25_matrix.npz", matrix)
+    np.savez(index_dir / "bm25_meta.npz", pids=np.asarray(pids), lengths=np.frombuffer(lengths, np.int32))
+    (index_dir / "bm25_vocab.json").write_text(json.dumps(vocab))
+    stats = {"passages": len(pids), "terms": len(vocab), "postings": int(matrix.nnz), "query_terms_only": True,
+             "build_seconds": round(time.time() - start, 1)}
+    (index_dir / "bm25_stats.json").write_text(json.dumps(stats, indent=2))
+    return stats
+
+
 def bm25_candidates(col: Collection, depth: int = DEPTH) -> dict[str, list[tuple[str, float]]]:
-    """Top-`depth` BM25 candidates per query, BRIGHT's excluded ids removed. Cached as JSON."""
-    path = col.dir / "bm25.top100.json"
+    """Top-`depth` BM25 candidates per query, BRIGHT's excluded ids removed. Cached as JSON. Collections with an
+    official candidate list (TREC DL on the full collections) and the typo collections write theirs on loading."""
+    path = col.pool_path
     if path.exists():
-        return {q: [(p, s) for p, s in v] for q, v in json.loads(path.read_text()).items()}
+        run = {q: [(p, s) for p, s in v] for q, v in json.loads(path.read_text()).items() if q in col.queries}
+        if col.ranked_pool and not (col.dir / "runs" / "bm25.run").exists():   # an official BM25 run (documents)
+            io.write_run(run, col.dir / "runs" / "bm25.run", "bm25")
+        return run
     if col.family == "msmarco":
         from rerank.cli import DEFAULT_CONFIG
         from rerank.config import load_config
@@ -44,7 +98,10 @@ def bm25_candidates(col: Collection, depth: int = DEPTH) -> dict[str, list[tuple
         index_dir = col.dir / "bm25_index"
         if not (index_dir / "bm25_matrix.npz").exists():
             log(f"[{col.name}] building BM25 index")
-            log(f"[{col.name}] {build_index(col.corpus_tsv, index_dir)}")
+            if col.name in BEIR_EXTRA:
+                log(f"[{col.name}] {build_query_index(col.corpus_tsv, index_dir, list(col.queries.values()))}")
+            else:
+                log(f"[{col.name}] {build_index(col.corpus_tsv, index_dir)}")
         index = BM25(index_dir)
         run = {}
         for qid, text in col.queries.items():
@@ -60,8 +117,9 @@ def bm25_candidates(col: Collection, depth: int = DEPTH) -> dict[str, list[tuple
 
 # ------------------------------------------------------------------ reranking
 
-def rerank(col: Collection, enc: Encoder, cands: dict, depth: int = DEPTH) -> Path:
+def rerank(col: Collection, enc: Encoder, cands: dict, depth: int | None = None) -> Path:
     """Score every (query, candidate) pair and write a TREC run file."""
+    depth = depth or col.depth
     out = col.dir / "runs" / f"{enc.spec.key}.run"
     if out.exists():
         return out
@@ -89,9 +147,10 @@ def rerank(col: Collection, enc: Encoder, cands: dict, depth: int = DEPTH) -> Pa
 
 
 def rerank_maxp(col: Collection, enc: Encoder, cands: dict, windows: int = 4, words: int = 200,
-                depth: int = DEPTH) -> Path:
+                depth: int | None = None) -> Path:
     """Document ranking by MaxP (Dai & Callan 2019): score the first `windows` windows of
     `words` words in each document and keep the best one. Plain reranking is FirstP."""
+    depth = depth or col.depth
     out = col.dir / "runs" / f"{enc.spec.key}.maxp.run"
     if out.exists():
         return out
@@ -239,6 +298,14 @@ def latency(col: Collection, enc: Encoder, n_queries: int = 30, depth: int = DEP
             t0 = time.perf_counter()
             qv = torch.from_numpy(enc.embed([col.queries[qid]], is_query=True)).to(enc.device)
             (pv @ qv[0]).cpu()
+            enc.sync()
+            query_only.append(time.perf_counter() - t0)
+        elif enc.spec.kind == "late":        # token vectors precomputed: query encoding + MaxSim
+            dv = enc.late_embed(ps, is_query=False)
+            enc.sync()
+            t0 = time.perf_counter()
+            qv = enc.late_embed([col.queries[qid]], is_query=True)[0]
+            [enc.maxsim(qv, d) for d in dv]
             enc.sync()
             query_only.append(time.perf_counter() - t0)
     enc.batch_size = old_bs

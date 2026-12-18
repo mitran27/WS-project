@@ -14,23 +14,32 @@ from __future__ import annotations
 from baseline import datasets as D
 from baseline import runner
 from baseline.datasets import WORK
-from baseline.encoders import BI, CROSS, ENCODERS, Encoder
+from baseline.encoders import BI, CROSS, ENCODERS, LATE, Encoder
 
 MSMARCO = list(D.MSMARCO)
+FULL = list(D.MSMARCO_FULL)
+DOC = list(D.MSMARCO_DOC)
+TYPO = list(D.MSMARCO_TYPO)
 BEIR = list(D.BEIR)
+BEIR_X = list(D.BEIR_EXTRA)
 BRIGHT = [f"bright-{t}" for t in D.BRIGHT]
 FRESH = [f"freshstack-{t}" for t in D.FRESHSTACK]
 LONG = [f"bright-long-{t}" for t in D.BRIGHT_LONG]
+DOCUMENTS = LONG + DOC                 # collections of long documents: FirstP and MaxP
 FAMILY_OF = {**{c: "msmarco" for c in MSMARCO}, **{c: "beir" for c in BEIR}, **{c: "bright" for c in BRIGHT},
-             **{c: "freshstack" for c in FRESH}, **{c: "documents" for c in LONG}}
+             **{c: "freshstack" for c in FRESH}, **{c: "documents" for c in LONG}, **{c: "msmarco-full" for c in FULL},
+             **{c: "msmarco-doc" for c in DOC}, **{c: "typo" for c in TYPO}, **{c: "beir-extra" for c in BEIR_X}}
 PUBLISHED = [k for k in BI + CROSS if ENCODERS[k].trained_on != "ours"]
-OURS = [k for k in BI + CROSS if ENCODERS[k].trained_on == "ours" and not ENCODERS[k].finetuned_from]
+OURS = [k for k in BI + CROSS if ENCODERS[k].trained_on == "ours" and not ENCODERS[k].finetuned_from
+        and not ENCODERS[k].seed_of]
 FT = [k for k in BI + CROSS if ENCODERS[k].finetuned_from]      # published models fine-tuned on our split
+SEEDS = [k for k in BI + CROSS if ENCODERS[k].seed_of]          # further training seeds of our ModernBERT pair
+SMALL = [k for k in PUBLISHED if ENCODERS[k].params_m < 300]    # dense retrieval over whole corpora: BERT-size only
 
 COMPARISONS = {
     "01-pretrained-bi-vs-cross": dict(rerank=MSMARCO, models=PUBLISHED),
     "02-transfer-robustness": dict(rerank=BEIR + BRIGHT + FRESH, models=PUBLISHED, nevir=PUBLISHED),
-    "03-first-stage-retrieval": dict(dense=MSMARCO + BEIR, dense_models=[k for k in PUBLISHED if k in BI]),
+    "03-first-stage-retrieval": dict(dense=MSMARCO + BEIR, dense_models=[k for k in SMALL if k in BI]),
     "04-document-ranking": dict(rerank=LONG, models=PUBLISHED,
                                 maxp=["minilm-l12-ce", "bge-reranker-base", "bge-base"]),
     "05-trained-bi-vs-cross": dict(rerank=MSMARCO + BEIR + BRIGHT + FRESH + LONG, models=OURS, nevir=OURS,
@@ -41,6 +50,17 @@ COMPARISONS = {
     "07-finetuned-existing": dict(rerank=MSMARCO + BEIR + BRIGHT + FRESH + LONG, models=FT, nevir=FT,
                                   maxp=["ft-minilm-l12-ce", "ft-bge-reranker-base", "ft-bge-base"],
                                   dense=MSMARCO + BEIR, dense_models=[k for k in FT if k in BI], trained=True),
+    # TREC DL on the full MS MARCO collections (passages: the official top-1000, documents: the official top-100,
+    # FirstP and MaxP for every model) and eight more BEIR sets.
+    "08-standard-benchmarks": dict(rerank=FULL + DOC + BEIR_X, models=PUBLISHED + OURS, maxp=PUBLISHED + OURS,
+                                   trained=True),
+    "09-query-typos": dict(rerank=TYPO, models=PUBLISHED + OURS + FT, trained=True),
+    "10-training-seeds": dict(rerank=MSMARCO + BEIR + TYPO, models=SEEDS, trained=True),
+    # Late interaction (ColBERTv2) as a third architecture, on every collection the others ran on. Kept in its own
+    # comparison so the bi-vs-cross results above never wait for it. No first-stage retrieval: that needs a
+    # PLAID index, outside this study.
+    "11-late-interaction": dict(rerank=MSMARCO + BEIR + BRIGHT + FRESH + LONG + FULL + DOC + BEIR_X + TYPO,
+                                models=LATE, nevir=LATE, maxp=LATE, latency=LATE),
 }
 
 
@@ -56,7 +76,7 @@ def todo(spec: dict) -> dict:
             if not (WORK / c / "runs" / f"{m}.run").exists():
                 out["rerank"].append([c, m])
     for m in spec.get("maxp", []):
-        for c in [c for c in spec.get("rerank", LONG) if c in LONG]:
+        for c in [c for c in spec.get("rerank", LONG) if c in DOCUMENTS]:
             if not (WORK / c / "runs" / f"{m}.maxp.run").exists():
                 out["maxp"].append([c, m])
     out["nevir"] = [m for m in spec.get("nevir", []) if not (WORK / "nevir" / f"{m}.json").exists()]

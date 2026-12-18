@@ -11,6 +11,10 @@ hard negatives. Validation and evaluation queries never enter training.
   negatives plus 3 hard negatives per query, temperature 0.05.
 - ours-qwen3-ce: Qwen3-0.6B decoder LLM as a cross-encoder (prompt + last-token score
   head), LoRA rank 16 on attention and MLP projections, same listwise loss.
+- ours-qwen3-bi: the same Qwen3-0.6B as a bi-encoder (last-token pooling over an appended end token, as
+  Qwen3-Embedding does), the same LoRA, InfoNCE as ours-modernbert-bi: with ours-qwen3-ce, the bi/cross
+  comparison on one LLM backbone.
+- ours-modernbert-{bi,ce}-s14/-s15: the ModernBERT recipes again with training seeds 14 and 15.
 - ft-<published model>: five published models (FINETUNE_SOURCES) trained further on the same
   data, steps and validation, at learning rate 2e-5, keeping their own head, pooling and prefixes.
 
@@ -30,7 +34,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from baseline.encoders import ENCODERS, FINETUNE_SOURCES, MODELS_DIR, Encoder, pick_device, prompt_inputs
+from baseline.encoders import (ENCODERS, FINETUNE_SOURCES, MODELS_DIR, SEEDS, Encoder, last_token_inputs,
+                               pick_device, pool, prompt_inputs)
 from baseline.runner import log
 
 # `queries` is per micro-batch; `accum` micro-batches make one optimizer step. Activation
@@ -47,7 +52,14 @@ RECIPES = {
                           max_len=384, eval_every=250, val_queries=100, val_depth=50, amp_fp16=False,
                           lora=dict(r=16, alpha=32, targets=("q_proj", "k_proj", "v_proj", "o_proj",
                                                               "gate_proj", "up_proj", "down_proj"))),
+    "ours-qwen3-bi": dict(base="Qwen/Qwen3-0.6B", kind="bi", steps=1000, queries=16, accum=1, hard=3, lr=2e-4,
+                          max_len=256, temp=0.05, eval_every=250, val_queries=100, val_depth=50, amp_fp16=False,
+                          lora=dict(r=16, alpha=32, targets=("q_proj", "k_proj", "v_proj", "o_proj",
+                                                              "gate_proj", "up_proj", "down_proj"))),
 }
+for _src in ("ours-modernbert-bi", "ours-modernbert-ce"):
+    for _seed in SEEDS:
+        RECIPES[f"{_src}-s{_seed}"] = dict(RECIPES[_src], seed=_seed)
 
 
 def _finetune_recipe(src: str) -> dict:
@@ -138,6 +150,7 @@ def train(key: str, steps: int | None = None, seed: int = 13, out_dir=None,
     from transformers import AutoModel, AutoModelForSequenceClassification, AutoTokenizer
 
     r = dict(RECIPES[key])
+    seed = r.get("seed", seed)                   # seed recipes carry their own
     steps = steps or r["steps"]
     r["val_queries"] = val_queries or r["val_queries"]
     r["val_depth"] = val_depth or r["val_depth"]
@@ -165,7 +178,8 @@ def train(key: str, steps: int | None = None, seed: int = 13, out_dir=None,
     if r.get("lora"):
         from rerank.models.lora import add_lora
         add_lora(model, r["lora"]["r"], r["lora"]["alpha"], 0.05, targets=r["lora"]["targets"])
-        model.score.requires_grad_(True)                      # the new relevance head trains fully
+        if r["kind"] == "cross":
+            model.score.requires_grad_(True)                  # the new relevance head trains fully
     kwargs = {"use_reentrant": False}
     if hasattr(model, "activation_checkpointing_enable"):
         model.activation_checkpointing_enable(activation_checkpointing_kwargs=kwargs)
@@ -272,15 +286,13 @@ def _micro_loss(r, spec, model, tok, batch, cands, queries, texts, rng, device):
                 passages.append(texts[rng.choice(cs).pid])   # rare: too few negatives
 
         def pooled(txts, max_len, prefix):           # the model's own pooling and prefixes, as at evaluation
-            t = tok([prefix + x for x in txts], padding=True, truncation=True, max_length=max_len,
-                    return_tensors="pt").to(device)
-            h = model(**t).last_hidden_state
-            if spec.pooling == "cls":
-                v = h[:, 0]
+            txts = [prefix + x for x in txts]
+            if spec.pooling == "last":
+                t = {k: v.to(device) for k, v in last_token_inputs(tok, txts, max_len).items()}
             else:
-                m = t["attention_mask"].unsqueeze(-1).to(h.dtype)
-                v = (h * m).sum(1) / m.sum(1).clamp(min=1)
-            v = v.float()
+                t = tok(txts, padding=True, truncation=True, max_length=max_len, return_tensors="pt").to(device)
+            h = model(**t).last_hidden_state
+            v = pool(h, t["attention_mask"], spec.pooling).float()
             return F.normalize(v, dim=-1) if spec.normalize else v
 
         qv = pooled([queries[q] for q in batch], 64, spec.query_prefix)

@@ -51,10 +51,10 @@ Each published model is trained further on exactly the data our models use (the 
 | Dev MRR@10 | 0.636 (bge-reranker-base) | 0.633 (ft-bge-reranker-base) | 0.599 (ours-modernbert-ce) |
 | DL19 nDCG@10 | 0.746 (minilm-l12-ce) | 0.744 (ft-minilm-l12-ce) | 0.714 (ours-qwen3-ce) |
 | DL20 nDCG@10 | 0.750 (bge-reranker-base) | 0.731 (ft-minilm-l12-ce) | 0.689 (ours-qwen3-ce) |
-| BEIR nDCG@10 | 0.510 (gte-reranker-modernbert) | 0.510 (ft-gte-reranker-modernbert) | 0.494 (ours-qwen3-ce) |
-| BRIGHT nDCG@10 | 0.155 (bge-base) | 0.154 (ft-bge-base) | 0.121 (ours-qwen3-ce) |
-| FreshStack α-nDCG@10 | 0.241 (bge-base) | 0.233 (ft-bge-base) | 0.223 (ours-qwen3-ce) |
-| BRIGHT docs FirstP | 0.304 (bge-base) | 0.301 (ft-bge-base) | 0.276 (ours-qwen3-ce) |
+| BEIR nDCG@10 | 0.525 (qwen3-reranker-0.6b) | 0.510 (ft-gte-reranker-modernbert) | 0.494 (ours-qwen3-ce) |
+| BRIGHT nDCG@10 | 0.170 (qwen3-embedding-0.6b) | 0.154 (ft-bge-base) | 0.150 (ours-qwen3-bi) |
+| FreshStack α-nDCG@10 | 0.289 (qwen3-embedding-0.6b) | 0.233 (ft-bge-base) | 0.251 (ours-qwen3-bi) |
+| BRIGHT docs FirstP | 0.314 (qwen3-reranker-0.6b) | 0.301 (ft-bge-base) | 0.286 (ours-qwen3-bi) |
 
 ## Training summary
 

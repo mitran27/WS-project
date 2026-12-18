@@ -16,6 +16,7 @@ th, td { border-bottom: 0.5pt solid #ccd; padding: 2.5pt 4pt; text-align: left; 
 th { background: #eef1f5; font-family: "Helvetica Neue", Arial, sans-serif; }
 blockquote { margin: 8pt 0; padding: 6pt 10pt; background: #f4f6f9; border-radius: 4pt; }
 code { font-family: Menlo, monospace; font-size: 8.5pt; }
+img { max-width: 100%; display: block; margin: 6pt auto 2pt; }
 pre { background: #f4f6f9; padding: 6pt; font-size: 8pt; white-space: pre-wrap; }
 `;
 const html = `<!doctype html><html><head><meta charset="utf-8"><title>Project 16 report</title><style>${css}</style></head><body>${marked.parse(md)}</body></html>`;

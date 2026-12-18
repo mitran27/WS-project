@@ -8,9 +8,13 @@ Each comparison has its own folder with its question, commands and results:
 - [Transfer and robustness: MS MARCO-trained encoders on other collections](comparisons/02-transfer-robustness/RESULTS.md)
 - [First stage: bi-encoders vs BM25](comparisons/03-first-stage-retrieval/RESULTS.md)
 - [Document ranking: FirstP vs MaxP](comparisons/04-document-ranking/RESULTS.md)
-- [Our own encoders: controlled bi vs cross, and an LLM reranker](comparisons/05-trained-bi-vs-cross/RESULTS.md)
+- [Our own encoders: controlled bi vs cross on an encoder and on an LLM backbone](comparisons/05-trained-bi-vs-cross/RESULTS.md)
 - [Efficiency: latency and GPU memory](comparisons/06-efficiency/RESULTS.md)
 - [Existing systems fine-tuned on our training data](comparisons/07-finetuned-existing/RESULTS.md)
+- [Standard benchmarks: TREC DL on the full collections and 13 BEIR sets](comparisons/08-standard-benchmarks/RESULTS.md)
+- [Robustness to query typos](comparisons/09-query-typos/RESULTS.md)
+- [How much is seed noise? Our ModernBERT pair over three training seeds](comparisons/10-training-seeds/RESULTS.md)
+- [Late interaction: ColBERTv2 as a third architecture](comparisons/11-late-interaction/RESULTS.md)
 
 ## Bar to beat for LayaRanker
 
@@ -22,11 +26,11 @@ The best baseline on each collection's headline metric. The main project has to 
 | trec-dl19 | ndcg@10 | 0.746 | minilm-l12-ce |
 | trec-dl20 | ndcg@10 | 0.750 | bge-reranker-base |
 | scifact | ndcg@10 | 0.747 | gte-reranker-modernbert |
-| nfcorpus | ndcg@10 | 0.347 | bge-base |
-| trec-covid | ndcg@10 | 0.802 | ft-gte-reranker-modernbert |
+| nfcorpus | ndcg@10 | 0.361 | qwen3-reranker-0.6b |
+| trec-covid | ndcg@10 | 0.839 | qwen3-reranker-0.6b |
 | webis-touche2020 | ndcg@10 | 0.365 | bm25 |
 | dbpedia-entity | ndcg@10 | 0.416 | ft-gte-reranker-modernbert |
-| BRIGHT (12-task average) | ndcg@10 | 0.155 | bge-base |
-| FreshStack (5-domain average) | alpha-ndcg@10 | 0.241 | bge-base |
+| BRIGHT (12-task average) | ndcg@10 | 0.170 | qwen3-embedding-0.6b |
+| FreshStack (5-domain average) | alpha-ndcg@10 | 0.289 | qwen3-embedding-0.6b |
 | BRIGHT documents (8-task average) | ndcg@10 | 0.339 | bge-base.maxp |
 | NevIR | pairwise accuracy | 0.471 | gte-reranker-modernbert |

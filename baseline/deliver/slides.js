@@ -58,6 +58,8 @@ pres.defineSlideMaster({
 const sys = D.systems;
 const pub = sys.filter((r) => r.trained_on !== "ours" && r.trained_on !== "fine-tuned by us");
 const short = (k) => k === "bm25" ? "BM25" : k;
+const N = D.counts;
+const FIG = (k) => D.figures && D.figures[k] ? path.join(DIR, "figures", D.figures[k]) : null;
 const pending = (k) => !F[k] || F[k].startsWith("Pending");
 
 function kindBar(slide, rows, field, title, opts = {}) {
@@ -70,10 +72,11 @@ function kindBar(slide, rows, field, title, opts = {}) {
     x: opts.x ?? 0.5, y: opts.y ?? 1.2, w: opts.w ?? 5.6, h: opts.h ?? 3.85, barDir: "bar", barGrouping: "stacked",
     chartColors: [HEX.accent1, HEX.accent2, HEX.accent3], showTitle: true, title, titleFontSize: 12,
     titleColor: HEX.dk2, titleFontFace: "+mn-lt", showValue: true, dataLabelPosition: "inEnd",
-    dataLabelFormatCode: "0.000;;;", dataLabelColor: HEX.lt1, dataLabelFontSize: 9, dataLabelFontFace: "+mn-lt",
+    dataLabelFormatCode: opts.fmt ?? "0.000;;;", dataLabelColor: HEX.lt1, dataLabelFontSize: 9, dataLabelFontFace: "+mn-lt",
     catAxisLabelColor: HEX.dk1, valAxisLabelColor: HEX.accent3, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
     catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", catAxisOrientation: "maxMin",
-    valGridLine: { color: HEX.lt2, size: 0.75 }, catGridLine: { style: "none" }, valAxisMinVal: 0,
+    valGridLine: { color: HEX.lt2, size: 0.75 }, catGridLine: { style: "none" },
+    ...(opts.min === null ? {} : { valAxisMinVal: opts.min ?? 0 }), ...(opts.valFmt ? { valAxisLabelFormatCode: opts.valFmt } : {}),
     showLegend: true, legendPos: "b", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk1,
     objectName: `chart ${field}`,
   });
@@ -85,7 +88,7 @@ function note(slide, text, opts = {}) {
     objectName: "takeaway card" });
   slide.addText([
     { text: opts.head ?? "Takeaway", options: { bold: true, fontSize: 14, color: C.text2, breakLine: true } },
-    { text: text, options: { fontSize: 13, color: C.text1 } },
+    { text: text, options: { fontSize: opts.size ?? 13, color: C.text1 } },
   ], { x: (opts.x ?? 6.35) + 0.2, y: (opts.y ?? 1.2) + 0.15, w: (opts.w ?? 3.15) - 0.4, h: (opts.h ?? 3.85) - 0.3,
     valign: "top", isTextBox: true, paraSpaceAfter: 6, objectName: "takeaway text" });
 }
@@ -128,7 +131,7 @@ s.addText("Three questions from the project brief", { placeholder: "title" });
 // 3 · setup
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Introduction" });
 s.addText("Every model reranks the same 100 candidates", { placeholder: "title" });
-const steps = [["Query", C.accent3], ["BM25 top 100", C.accent3], ["9 encoders rerank", C.accent1], ["Metrics + bootstrap", C.accent2]];
+const steps = [["Query", C.accent3], ["BM25 top 100", C.accent3], [`${N.published} encoders rerank`, C.accent1], ["Metrics + bootstrap", C.accent2]];
 steps.forEach(([t, col], i) => {
   const x = 0.5 + i * 2.3;
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.35, w: 1.95, h: 0.8, fill: { color: col }, line: { color: col },
@@ -138,24 +141,26 @@ steps.forEach(([t, col], i) => {
   if (i < steps.length - 1) s.addShape(pres.shapes.RIGHT_TRIANGLE, { x: x + 2.02, y: 1.6, w: 0.22, h: 0.3, rotate: 90,
     fill: { color: C.accent3 }, line: { color: C.accent3 }, objectName: `arrow ${i + 1}` });
 });
-[["9", "published encoders\n4 bi · 5 cross"], ["1,000", "MS MARCO dev queries\n+ TREC DL 2019/2020"],
- ["23", "transfer sets\nBEIR · BRIGHT · FreshStack · NevIR"], ["T4 ×2", "Kaggle GPUs\nscoring on CPU"]].forEach(([v, l], i) => {
+[[String(N.published), `published encoders\n${N.published_bi} bi · ${N.published_cross} cross`],
+ ["1,000", "MS MARCO dev queries\n+ TREC DL 2019/2020"],
+ [String(N.beir + N.bright + N.freshstack + 1), "transfer sets\nBEIR · BRIGHT · FreshStack · NevIR"], ["T4 ×2", "Kaggle GPUs\nscoring on CPU"]].forEach(([v, l], i) => {
   const x = 0.5 + i * 2.3;
   s.addText([{ text: v, options: { fontSize: 36, bold: true, color: C.text2, breakLine: true, fontFace: THEME.headFontFace } },
     { text: l, options: { fontSize: 13, color: C.text1 } }], { x, y: 2.65, w: 2.1, h: 2.2, valign: "top",
     isTextBox: true, margin: 0, objectName: `stat ${i + 1}` });
 });
-s.addNotes("Same BM25 pools for every model, so differences come from the encoder alone.");
+s.addNotes("Same BM25 pools for every model, so differences come from the encoder alone. The standard TREC DL "
+  + "benchmarks (full collection, official top-1000; documents) are run as well, to compare with published numbers.");
 
 // 4 · encoders
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Introduction" });
-s.addText("Nine encoders from the literature", { placeholder: "title" });
+s.addText("Encoders from the literature", { placeholder: "title" });
 const head = ["Model", "Type", "Params (M)", "Trained on"].map((t) => ({ text: t, options: { bold: true,
   color: C.background1, fill: { color: C.text2 } } }));
 const body = pub.filter((r) => r.key !== "bm25").map((r) => [r.key, r.kind, String(r.params_m), r.trained_on]
   .map((t, j) => ({ text: t, options: { color: j === 1 ? (r.kind === "bi" ? C.accent1 : C.accent2) : C.text1,
     bold: j === 1 } })));
-s.addTable([head, ...body], { x: 0.5, y: 1.25, w: 9.0, colW: [3.4, 1.4, 1.6, 2.6], fontSize: 12, rowH: 0.36,
+s.addTable([head, ...body], { x: 0.5, y: 1.2, w: 9.0, colW: [3.4, 1.4, 1.6, 2.6], fontSize: 11, rowH: 0.3,
   border: { type: "solid", pt: 0.5, color: HEX.lt2 }, fontFace: THEME.bodyFontFace, objectName: "encoder table" });
 
 // 5 · in domain
@@ -181,11 +186,28 @@ s.addChart(pres.charts.BAR, [
   showLegend: true, legendPos: "t", legendFontSize: 10, legendFontFace: "+mn-lt", legendColor: HEX.dk1,
   objectName: "chart trec dl" });
 
+// 6b · standard benchmarks
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+s.addText("The standard benchmarks agree", { placeholder: "title" });
+if (pending("cards") || pending("standard")) pendingCard(s, F.cards + "\n" + F.standard);
+else {
+  kindBar(s, pub, "full_ndcg10", "TREC DL 2019+2020, full collection (top 1,000), nDCG@10");
+  note(s, F.cards + " " + F.standard, { size: 10.5, head: "Reproduction" });
+}
+
 // 7 · BEIR
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("Transfer: MS MARCO models on BEIR", { placeholder: "title" });
-kindBar(s, pub, "beir_avg", "BEIR average nDCG@10 (5 collections)");
-note(s, F.beir);
+if (pending("beir13")) { kindBar(s, pub, "beir_avg", "BEIR average nDCG@10 (5 collections)"); note(s, F.beir); }
+else { kindBar(s, pub, "beir13_avg", `BEIR average nDCG@10 (${N.beir} collections)`); note(s, F.beir13, { size: 12 }); }
+
+// 7b · in-domain rank vs transfer
+if (FIG("transfer")) {
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+  s.addText("In-domain winners are not the transfer winners", { placeholder: "title" });
+  s.addImage({ path: FIG("transfer"), x: 0.5, y: 1.2, w: 5.82, h: 3.82, altText: "Scatter of in-domain against BEIR nDCG@10 per model" });
+  note(s, F.kendall, { size: 11, head: "Rank agreement" });
+}
 
 // 8 · robustness + other collections
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
@@ -217,7 +239,25 @@ if (pending("ours") && pending("finetuned")) pendingCard(s, F.ours + "\n" + F.fi
 else {
   const mine = sys.filter((r) => (r.trained_on === "ours" || r.trained_on === "fine-tuned by us") && r.dev_mrr10 !== null);
   kindBar(s, mine, "dev_mrr10", "MS MARCO dev MRR@10, trained on our split");
-  note(s, [F.ours, F.finetuned_short || F.finetuned].filter((t) => t && !t.startsWith("Pending")).join(" "));
+  note(s, [F.ours, F.qwen_pair, F.finetuned_short || F.finetuned].filter((t) => t && !t.startsWith("Pending")).join(" "),
+    { size: 10.5 });
+}
+
+// 10b · seeds and why fine-tuning did not help
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+s.addText("The gap is real; more of our data is not", { placeholder: "title" });
+[["Three training seeds", F.seeds], ["Fine-tuning published models", F.finetuned_why_short || F.finetuned_why]].forEach(([h, t], i) => {
+  note(s, t || "Pending.", { x: 0.5 + i * 4.6, w: 4.4, head: h, size: 13 });
+});
+
+// 10c · typos
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+s.addText("One typo per query", { placeholder: "title" });
+if (pending("typos")) pendingCard(s, F.typos);
+else {
+  const ty = sys.filter((r) => r.typo_rel !== null && r.typo_rel !== undefined);
+  kindBar(s, ty, "typo_rel", "Change in nDCG@10, TREC DL 2019+2020 with one typo", { fmt: "+0%;-0%;;", min: null, valFmt: "0%" });
+  note(s, F.typos);
 }
 
 // 11 · cost
@@ -228,6 +268,27 @@ else {
   const lat = pub.filter((r) => r.latency).map((r) => ({ ...r, ms: r.latency.ms_mean }));
   kindBar(s, lat, "ms", "ms per query, 100 candidates (T4)");
   note(s, F.efficiency);
+}
+
+// 11b · late interaction (ColBERTv2), only once its runs are in
+if (!pending("colbert")) {
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+  s.addText("Late interaction sits in between", { placeholder: "title" });
+  const L = D.late.filter((r) => r.colbert !== null && r.bi !== null && r.cross !== null);
+  const lab = L.map((r) => r.group.replace(" (mean)", "").replace(", alpha-nDCG@10", ""));
+  s.addChart(pres.charts.BAR, [
+    { name: "Best bi-encoder", labels: lab, values: L.map((r) => r.bi) },
+    { name: "ColBERTv2 (late interaction)", labels: lab, values: L.map((r) => r.colbert) },
+    { name: "Best cross-encoder", labels: lab, values: L.map((r) => r.cross) },
+  ], { x: 0.5, y: 1.2, w: 5.6, h: 3.85, barDir: "bar", barGrouping: "clustered",
+    chartColors: [HEX.accent1, HEX.accent4, HEX.accent2], showTitle: true, title: "Main metric per collection group",
+    titleFontSize: 12, titleColor: HEX.dk2, titleFontFace: "+mn-lt", showValue: false,
+    catAxisLabelColor: HEX.dk1, valAxisLabelColor: HEX.accent3, catAxisLabelFontSize: 8, valAxisLabelFontSize: 9,
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", catAxisOrientation: "maxMin",
+    valGridLine: { color: HEX.lt2, size: 0.75 }, catGridLine: { style: "none" }, valAxisMinVal: 0,
+    showLegend: true, legendPos: "b", legendFontSize: 9, legendFontFace: "+mn-lt", legendColor: HEX.dk1,
+    objectName: "chart late interaction" });
+  note(s, F.colbert, { size: 11, head: "ColBERTv2" });
 }
 
 // 12 · takeaways

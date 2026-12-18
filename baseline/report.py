@@ -12,16 +12,18 @@ from pathlib import Path
 
 import numpy as np
 
-from baseline.datasets import BEIR, BRIGHT, BRIGHT_LONG, FRESHSTACK, REPO, WORK
-from baseline.encoders import BI as _ALL_BI, CROSS as _ALL_CROSS, ENCODERS, available
+from baseline.datasets import (BEIR, BEIR_EXTRA, BRIGHT, BRIGHT_LONG, FRESHSTACK, MSMARCO_DOC, MSMARCO_FULL,
+                               MSMARCO_TYPO, REPO, WORK)
+from baseline.encoders import BI as _ALL_BI, CROSS as _ALL_CROSS, ENCODERS, LATE as _ALL_LATE, available
 from rerank.eval import metrics
 
-BI = available(_ALL_BI)
-CROSS = available(_ALL_CROSS)
+BI = [s for s in available(_ALL_BI) if not ENCODERS[s].seed_of]        # extra training seeds: section 10 only
+CROSS = [s for s in available(_ALL_CROSS) if not ENCODERS[s].seed_of]
 SYSTEMS = ["bm25"] + BI + CROSS
 PUBLISHED = ["bm25"] + [s for s in BI + CROSS if ENCODERS[s].trained_on != "ours"]
 OURS = [s for s in BI + CROSS if ENCODERS[s].trained_on == "ours" and not ENCODERS[s].finetuned_from]
 FT = [s for s in BI + CROSS if ENCODERS[s].finetuned_from]
+OURS_MAIN = ["ours-modernbert-bi", "ours-modernbert-ce", "ours-qwen3-bi", "ours-qwen3-ce"]
 BASE = REPO / "baseline"
 COMPARISONS = BASE / "comparisons"
 MSMARCO = ["msmarco-dev", "trec-dl19", "trec-dl20"]
@@ -29,7 +31,15 @@ LONG = [f"bright-long-{t}" for t in BRIGHT_LONG]
 BRIGHT_NAMES = [f"bright-{t}" for t in BRIGHT]
 FRESH = [f"freshstack-{t}" for t in FRESHSTACK]
 BEIR_SHORT = {"scifact": "SciFact", "nfcorpus": "NFCorpus", "trec-covid": "TREC-COVID",
-              "webis-touche2020": "Touché", "dbpedia-entity": "DBPedia"}
+              "webis-touche2020": "Touché", "dbpedia-entity": "DBPedia", "fiqa": "FiQA", "arguana": "ArguAna",
+              "scidocs": "SCIDOCS", "quora": "Quora", "nq": "NQ", "hotpotqa": "HotpotQA", "fever": "FEVER",
+              "climate-fever": "C-FEVER"}
+BEIR13 = list(BEIR) + list(BEIR_EXTRA)
+FULL, DOC, TYPO = list(MSMARCO_FULL), list(MSMARCO_DOC), list(MSMARCO_TYPO)
+# TREC DL 2019 nDCG@10 (x100) from the cross-encoder model cards (https://huggingface.co/cross-encoder/
+# ms-marco-MiniLM-L12-v2, "Version 2 models" table, checked 15 Dec 2026). The cards do not state the candidate set;
+# sentence-transformers' TREC DL evaluation script reranks the official top-1000, as comparison 08 does.
+MODEL_CARD_DL19 = {"tinybert-ce": 69.84, "minilm-l6-ce": 74.30, "minilm-l12-ce": 74.31}
 
 
 # ------------------------------------------------------------------- helpers
@@ -65,7 +75,7 @@ def _label(system: str) -> str:
     if system == "bm25":
         return "BM25"
     s = ENCODERS[system]
-    kind = "bi" if s.kind == "bi" else "cross"
+    kind = {"bi": "bi", "late": "late interaction"}.get(s.kind, "cross")
     if s.finetuned_from:
         return f"{system} ({kind}, {s.params_m}M, fine-tuned by us)"
     if s.trained_on == "ours":
@@ -236,8 +246,8 @@ def sec_efficiency(systems: list[str]) -> list[str]:
         ["System", "Device", "ms / query", "p95 ms", "ms with stored passage vectors", "GPU memory (MB)"], rows)
 
 
-def sec_controlled() -> list[str]:
-    bi_key, ce_key = "ours-modernbert-bi", "ours-modernbert-ce"
+def sec_controlled(bi_key: str = "ours-modernbert-bi", ce_key: str = "ours-modernbert-ce",
+                   backbone: str = "ModernBERT-base") -> list[str]:
     checks = [("MS MARCO dev MRR@10", ["msmarco-dev"], "mrr@10"),
               ("TREC DL19 nDCG@10", ["trec-dl19"], "ndcg@10"), ("TREC DL20 nDCG@10", ["trec-dl20"], "ndcg@10"),
               ("BEIR average nDCG@10", list(BEIR), "ndcg@10"),
@@ -250,8 +260,8 @@ def sec_controlled() -> list[str]:
         rows.append([label, _fmt(b), _fmt(c), "—" if b is None or c is None else f"{c - b:+.3f}"])
     b, c = _nevir(bi_key), _nevir(ce_key)
     rows.append(["NevIR pairwise accuracy", _fmt(b), _fmt(c), "—" if b is None or c is None else f"{c - b:+.3f}"])
-    return ["## Same backbone, same data: bi-encoder vs cross-encoder", "",
-            "Both are ModernBERT-base trained by us on the same 15,761 MS MARCO training queries with the "
+    return [f"## Same backbone ({backbone}), same data: bi-encoder vs cross-encoder", "",
+            f"Both are {backbone} trained by us on the same 15,761 MS MARCO training queries with the "
             "same BM25 hard negatives. Only the architecture differs.", ""] + _table(
         ["Measure", "Bi-encoder (ours)", "Cross-encoder (ours)", "Cross − bi"], rows)
 
@@ -266,9 +276,9 @@ def sec_ours_vs_published() -> list[str]:
         pub = [(v, s) for s in PUBLISHED if s != "bm25" and (v := _group(s, names, m)) is not None]
         best = max(pub) if pub else None
         rows.append([label, "—" if best is None else f"{best[0]:.3f} ({best[1]})"]
-                    + [_fmt(_group(s, names, m)) for s in ["ours-modernbert-bi", "ours-modernbert-ce", "ours-qwen3-ce"]])
+                    + [_fmt(_group(s, names, m)) for s in OURS_MAIN])
     return ["## Our encoders against the best published model", ""] + _table(
-        ["Measure", "Best published", "ours-modernbert-bi", "ours-modernbert-ce", "ours-qwen3-ce"], rows)
+        ["Measure", "Best published"] + OURS_MAIN, rows)
 
 
 def sec_training(keys: list[str] | None = None) -> list[str]:
@@ -361,7 +371,214 @@ def sec_bar_to_beat() -> list[str]:
             ""] + _table(["Collection", "Metric", "Best baseline", "Model"], rows)
 
 
+# ------------------------------------------------- standard benchmarks, typos, seeds (comparisons 08-10)
+
+def _per_query(name: str, system: str, metric: str) -> dict[str, float]:
+    pq = _eval(name).get(system, {}).get("per_query", {})
+    return {f"{name}:{q}": v[metric] for q, v in pq.items()}
+
+
+def _pooled(names: list[str], system: str, metric: str = "ndcg@10"):
+    """Mean over the queries of several collections together (DL19 and DL20 as one 97-query set)."""
+    vals = {}
+    for n in names:
+        part = _per_query(n, system, metric)
+        if not part:
+            return None
+        vals |= part
+    return float(np.mean(list(vals.values()))) if vals else None
+
+
+def sec_trec_full(systems: list[str]) -> list[str]:
+    rows = []
+    for s in systems:
+        if s == "bm25":                          # the passage lists are in no rank order; BM25 has no MaxP
+            rows.append([_label(s), "n/a", "n/a", "n/a", _fmt(_get(DOC[0], s, "ndcg@10")), "n/a",
+                         _fmt(_get(DOC[1], s, "ndcg@10")), "n/a"])
+            continue
+        rows.append([_label(s)] + [_fmt(_get(c, s, "ndcg@10")) for c in FULL] + [_fmt(_pooled(FULL, s))]
+                    + [_fmt(_get(c, x, "ndcg@10")) for c in DOC for x in (s, f"{s}.maxp")])
+    return (["## TREC DL on the full MS MARCO collections (nDCG@10)", "",
+             "Passages: every model reranks the official top-1000 of each judged query (43 and 54 queries), the protocol "
+             "of sentence-transformers' TREC DL evaluation script (examples/training/ms_marco). That list is in no rank order, so it gives no "
+             "BM25 row (Anserini's BM25 scores about 0.506 and 0.480 on the full collection). Documents: the official "
+             "BM25 top-100 (43 and 45 queries); FirstP reads the start of each document, MaxP the best of its first "
+             "four 200-word windows.", ""]
+            + _table(["System", "DL19 passages", "DL20 passages", "Both (97 q)", "DL19 docs FirstP", "DL19 docs MaxP",
+                      "DL20 docs FirstP", "DL20 docs MaxP"], _bold_best(rows)))
+
+
+def sec_model_cards() -> list[str]:
+    rows = []
+    for s, card in MODEL_CARD_DL19.items():
+        v = _get("trec-dl19-full", s, "ndcg@10")
+        rows.append([s, f"{card:.2f}", "—" if v is None else f"{100 * v:.2f}",
+                     "—" if v is None else f"{100 * v - card:+.2f}"])
+    return (["## Reproducing the published TREC DL 2019 figures", "",
+             "The official top-1000, queries, judgments and nDCG@10, as in sentence-transformers' evaluation script; a match within a few tenths shows "
+             "the pipeline (inputs, truncation, scoring, evaluation) is the published one. Differences of that size "
+             "come from fp16 inference on a T4.", ""]
+            + _table(["Model", "Model card nDCG@10", "Measured here", "Difference"], rows))
+
+
+def sec_beir13(systems: list[str]) -> list[str]:
+    rows = []
+    for s in systems:
+        vals = [_get(b, s, "ndcg@10") for b in BEIR_EXTRA]
+        rows.append([_label(s)] + [_fmt(v) for v in vals] + [_fmt(_mean(vals)),
+                                                            _fmt(_group(s, BEIR13, "ndcg@10"))])
+    return (["## Eight more BEIR sets (nDCG@10, BM25 top-100, at most 500 seeded test queries each)", "",
+             "With the five sets of comparison 02, 13 of BEIR's 18 sets (the rest are licensed, unavailable, or "
+             "CQADupStack's 12 forums). A document whose id equals the query's own is removed, as BEIR does.", ""]
+            + _table(["System"] + [BEIR_SHORT[b] for b in BEIR_EXTRA] + ["Average (8)", "Average (13)"],
+                     _bold_best(rows)))
+
+
+def sec_rank_agreement(systems: list[str]) -> list[str]:
+    """Kendall tau between the in-domain ranking of the models and their ranking elsewhere."""
+    from scipy.stats import kendalltau
+    models = [s for s in systems if s != "bm25"]
+    base = {s: _group(s, ["trec-dl19", "trec-dl20"], "ndcg@10") for s in models}
+    targets = [("TREC DL full collection (passages)", lambda s: _pooled(FULL, s)),
+               ("TREC DL documents (FirstP)", lambda s: _pooled(DOC, s)),
+               ("BEIR (13 sets)", lambda s: _group(s, BEIR13, "ndcg@10")),
+               ("BRIGHT (12 tasks)", lambda s: _group(s, BRIGHT_NAMES, "ndcg@10")),
+               ("FreshStack (5 domains)", lambda s: _group(s, FRESH, "alpha-ndcg@10")),
+               ("NevIR", _nevir), ("Queries with a typo", lambda s: _pooled(TYPO, s))]
+    rows = []
+    for label, f in targets:
+        pairs = [(base[s], v) for s in models if base[s] is not None and (v := f(s)) is not None]
+        if len(pairs) >= 4:
+            tau, p = kendalltau(*zip(*pairs))
+            rows.append([label, str(len(pairs)), f"{tau:+.2f}", f"{p:.3f}"])
+    return (["## Does the in-domain ranking of models carry over? (Kendall τ)", "",
+             "τ between the models' order on TREC DL 2019+2020 (course subset) and their order on each other "
+             "collection. Near 1: the in-domain winner wins there too; near 0: in-domain results say little.", ""]
+            + _table(["Collection", "Models", "Kendall τ", "p"], rows))
+
+
+def sec_typos(systems: list[str]) -> list[str]:
+    clean = ["trec-dl19", "trec-dl20"]
+    rows, drops = [], {"bi": [], "cross": []}
+    for s in [x for x in systems if x != "bm25"]:
+        a = _per_query(clean[0], s, "ndcg@10") | _per_query(clean[1], s, "ndcg@10")
+        b = {k.replace("trec-dl19:", "trec-dl19-typo:").replace("trec-dl20:", "trec-dl20-typo:"): v
+             for k, v in a.items()}
+        t = _per_query(TYPO[0], s, "ndcg@10") | _per_query(TYPO[1], s, "ndcg@10")
+        if not a or not t:
+            rows.append([_label(s), _fmt(_pooled(clean, s)), "—", "—", "—", "—"])
+            continue
+        r = metrics.paired_bootstrap(b, t)
+        ca = float(np.mean(list(a.values())))
+        rows.append([_label(s), _fmt(ca), _fmt(float(np.mean(list(t.values())))), f"{r['mean_diff']:+.3f}",
+                     f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]", f"{100 * r['mean_diff'] / ca:+.1f}%"])
+        if not ENCODERS[s].finetuned_from:
+            drops[ENCODERS[s].kind].append(r["mean_diff"] / ca)
+    summary = [[k, str(len(v)), "—" if not v else f"{100 * np.mean(v):+.1f}%"] for k, v in drops.items()]
+    return (["## One typo per query (TREC DL 2019+2020, 97 queries, same candidates)", "",
+             "Each query gets one deterministic typo (swap, drop, repeat or neighbouring key, in one word of four "
+             "or more letters; Zhuang & Zuccon 2021). The candidates stay the clean query's BM25 top-100, so the "
+             "change is the reranker's own sensitivity. The nine BERT-size released models were scored with typos on "
+             "CPU in fp32, everything else on a T4 in fp16; rescoring minilm-l12-ce's clean DL 2019 run in fp32 "
+             "changes nDCG@10 by 0.0008 per query on average (0.7465 vs 0.7458), far below the typo effects.", ""]
+            + _table(["System", "Clean nDCG@10", "With typo", "Change", "95% interval", "Relative"], rows)
+            + ["### Mean relative change by architecture (released and our own models)", ""]
+            + _table(["Architecture", "Models", "Mean relative change"], summary))
+
+
+SEED_MEASURES = [("Dev MRR@10", ["msmarco-dev"], "mrr@10"), ("DL19 nDCG@10", ["trec-dl19"], "ndcg@10"),
+                 ("DL20 nDCG@10", ["trec-dl20"], "ndcg@10"), ("BEIR (5) nDCG@10", list(BEIR), "ndcg@10"),
+                 ("DL19+20 with typo", TYPO, "pooled")]
+
+
+def _seed_value(key: str, names: list[str], m: str):
+    return _pooled(names, key) if m == "pooled" else _group(key, names, m)
+
+
+def sec_seeds() -> list[str]:
+    rows, gaps = [], []
+    for main in ("ours-modernbert-bi", "ours-modernbert-ce"):
+        keys = [main] + [k for k in ENCODERS if ENCODERS[k].seed_of == main]
+        vals = [[_seed_value(k, n, m) for k in keys] for _, n, m in SEED_MEASURES]
+        for k, col in zip(keys, zip(*vals)):
+            rows.append([k] + [_fmt(v) for v in col])
+        rows.append([f"{main}: mean ± sd"] + ["—" if None in v else f"{np.mean(v):.3f} ± {np.std(v, ddof=1):.3f}"
+                                              for v in vals])
+    bi = ["ours-modernbert-bi"] + [k for k in ENCODERS if ENCODERS[k].seed_of == "ours-modernbert-bi"]
+    ce = ["ours-modernbert-ce"] + [k for k in ENCODERS if ENCODERS[k].seed_of == "ours-modernbert-ce"]
+    for label, n, m in SEED_MEASURES:
+        d = [None if None in (x := _seed_value(c, n, m), y := _seed_value(b, n, m)) else x - y for b, c in zip(bi, ce)]
+        gaps.append([label] + [_fmt(v) for v in d]
+                    + ["—" if None in d else f"{np.mean(d):+.3f} ± {np.std(d, ddof=1):.3f}"])
+    return (["## Training seeds 13 (the main models), 14 and 15", "",
+             "The ModernBERT pair retrained twice more with only the seed changed (initialisation, data order, "
+             "negative sampling).", ""]
+            + _table(["Model"] + [l for l, _, _ in SEED_MEASURES], rows)
+            + ["### Cross − bi, paired by seed", ""]
+            + _table(["Measure", "Seed 13", "Seed 14", "Seed 15", "Mean ± sd"], gaps))
+
+
 # ------------------------------------------------------------------- build
+
+LATE = available(_ALL_LATE)
+LATE_GROUPS = [  # (label, collections, metric, pooled over queries?)
+    ("MS MARCO dev, MRR@10", ["msmarco-dev"], "mrr@10", True),
+    ("TREC DL 2019+2020, 100 candidates", ["trec-dl19", "trec-dl20"], "ndcg@10", True),
+    ("TREC DL 2019+2020, full collection (top 1,000)", FULL, "ndcg@10", True),
+    ("TREC DL documents, FirstP", DOC, "ndcg@10", True),
+    ("BEIR, 13 sets (mean)", BEIR13, "ndcg@10", False),
+    ("BRIGHT, 12 tasks (mean)", BRIGHT_NAMES, "ndcg@10", False),
+    ("FreshStack (mean, alpha-nDCG@10)", FRESH, "alpha-ndcg@10", False),
+    ("BRIGHT long documents, FirstP (mean)", LONG, "ndcg@10", False),
+    ("TREC DL 2019+2020 with one typo", TYPO, "ndcg@10", True),
+]
+
+
+def _late_value(system: str, names: list[str], metric: str, pooled: bool):
+    return _pooled(names, system, metric) if pooled else _group(system, names, metric)
+
+
+def sec_late(late: list[str] | None = None) -> list[str]:
+    """Late interaction against the best published bi-encoder and cross-encoder of each row."""
+    late = late if late is not None else LATE
+    pub = [s for s in PUBLISHED if s != "bm25"]
+    rows = []
+    for label, names, metric, pooled in LATE_GROUPS:
+        best = {}
+        for kind, members in (("bi", [s for s in pub if s in BI]), ("cross", [s for s in pub if s in CROSS])):
+            vals = [(v, s) for s in members if (v := _late_value(s, names, metric, pooled)) is not None]
+            best[kind] = max(vals) if vals else (None, "—")
+        for m in late:
+            v = _late_value(m, names, metric, pooled)
+            rows.append([label, _fmt(v), f"{_fmt(best['bi'][0])} ({best['bi'][1]})",
+                         f"{_fmt(best['cross'][0])} ({best['cross'][1]})"])
+    nv = [[m, _fmt(_nevir(m)), _fmt(max((v for s in pub if s in BI and (v := _nevir(s)) is not None), default=None)),
+           _fmt(max((v for s in pub if s in CROSS and (v := _nevir(s)) is not None), default=None))] for m in late]
+    tests = []
+    for m in late:                                # paired bootstrap on the 97 TREC DL queries
+        a = _per_query("trec-dl19", m, "ndcg@10") | _per_query("trec-dl20", m, "ndcg@10")
+        for kind, members in (("best bi-encoder", [s for s in pub if s in BI]), ("best cross-encoder", [s for s in pub if s in CROSS])):
+            vals = [(v, s) for s in members if (v := _pooled(["trec-dl19", "trec-dl20"], s)) is not None]
+            if not a or not vals:
+                continue
+            ref = max(vals)[1]
+            b = _per_query("trec-dl19", ref, "ndcg@10") | _per_query("trec-dl20", ref, "ndcg@10")
+            common = sorted(set(a) & set(b))
+            r = metrics.paired_bootstrap({q: b[q] for q in common}, {q: a[q] for q in common})   # second − first
+            tests.append([f"{m} − {ref} ({kind})", f"{r['mean_diff']:+.3f}", f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]",
+                          str(len(common))])
+    return (["## Late interaction (ColBERTv2) against the best bi-encoder and cross-encoder", "",
+             "ColBERTv2 encodes query and passage separately, like a bi-encoder, but keeps one 128-d vector per token "
+             "and scores by MaxSim: each query token's best match in the passage, summed. Passage token vectors can be "
+             "stored, so it sits between the two architectures in cost. It reranks the same candidates as every other "
+             "model. Best = best published model of that architecture on that row.", ""]
+            + _table(["Collection", "ColBERTv2", "Best bi-encoder", "Best cross-encoder"], rows)
+            + ["### NevIR (negation, pairwise accuracy)", ""]
+            + _table(["System", "Accuracy", "Best bi-encoder", "Best cross-encoder"], nv)
+            + ["### Paired difference on TREC DL 2019+2020 (nDCG@10, 95% bootstrap interval)", ""]
+            + _table(["Comparison", "Difference", "95% interval", "Queries"], tests)
+            + sec_efficiency(late))
+
 
 FOLDERS = {
     "01-pretrained-bi-vs-cross": ("Published bi-encoders vs cross-encoders on MS MARCO",
@@ -372,11 +589,20 @@ FOLDERS = {
                                + sec_bootstrap(list(BEIR), PUBLISHED)),
     "03-first-stage-retrieval": ("First stage: bi-encoders vs BM25", sec_first_stage),
     "04-document-ranking": ("Document ranking: FirstP vs MaxP", lambda: sec_documents(SYSTEMS)),
-    "05-trained-bi-vs-cross": ("Our own encoders: controlled bi vs cross, and an LLM reranker",
-                               lambda: sec_controlled() + sec_ours_vs_published() + sec_training(OURS)),
+    "05-trained-bi-vs-cross": ("Our own encoders: controlled bi vs cross on an encoder and on an LLM backbone",
+                               lambda: sec_controlled() + sec_controlled("ours-qwen3-bi", "ours-qwen3-ce", "Qwen3-0.6B")
+                               + sec_ours_vs_published() + sec_training(OURS)),
     "06-efficiency": ("Efficiency: latency and GPU memory", lambda: sec_efficiency(SYSTEMS)),
     "07-finetuned-existing": ("Existing systems fine-tuned on our training data",
                               lambda: sec_finetuned() + sec_ft_bootstrap() + sec_three_way() + sec_training(FT)),
+    "08-standard-benchmarks": ("Standard benchmarks: TREC DL on the full collections and 13 BEIR sets",
+                               lambda: sec_model_cards() + sec_trec_full(PUBLISHED + OURS) + sec_beir13(PUBLISHED + OURS)
+                               + sec_bootstrap(FULL + DOC + list(BEIR_EXTRA), PUBLISHED + OURS)
+                               + sec_rank_agreement(PUBLISHED + OURS)),
+    "09-query-typos": ("Robustness to query typos", lambda: sec_typos(PUBLISHED + OURS + FT)),
+    "10-training-seeds": ("How much is seed noise? Our ModernBERT pair over three training seeds",
+                          lambda: sec_seeds() + sec_training([k for k in ENCODERS if ENCODERS[k].seed_of])),
+    "11-late-interaction": ("Late interaction: ColBERTv2 as a third architecture", lambda: sec_late()),
 }
 
 

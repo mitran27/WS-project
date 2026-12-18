@@ -19,13 +19,13 @@ from __future__ import annotations
 import argparse
 
 from baseline import datasets, runner
-from baseline.encoders import BI, CROSS, ENCODERS, Encoder, available
+from baseline.encoders import BI, CROSS, ENCODERS, LATE, Encoder, available
 
 
 def _models(names: list[str]) -> list[str]:
     """Expand groups (all, bi, cross, ours); groups skip our own models until they are trained."""
     ours = [k for k in ENCODERS if ENCODERS[k].trained_on == "ours"]
-    groups = {"all": available(BI + CROSS), "bi": available(BI), "cross": available(CROSS),
+    groups = {"all": available(BI + CROSS), "bi": available(BI), "cross": available(CROSS), "late": available(LATE),
               "ours": available(ours)}
     out: list[str] = []
     for n in names:
@@ -136,6 +136,11 @@ def cmd_comparison(args) -> None:
     run_comparison(args.name)
 
 
+def cmd_fetch(args) -> None:
+    from baseline.fetch import fetch
+    fetch(args.sources)
+
+
 def cmd_report(args) -> None:
     from baseline.report import build
     print(build())
@@ -151,7 +156,7 @@ def main(argv=None) -> None:
     s.add_argument("--no-report", action="store_true")
     s.add_argument("--maxp", nargs="+", help="also rank long documents by MaxP with these models")
     s.set_defaults(fn=cmd_run)
-    s = sub.add_parser("train", help="train our own encoders (ours-modernbert-ce, ours-modernbert-bi, ours-qwen3-ce)")
+    s = sub.add_parser("train", help="train our own encoders (ours-modernbert-{bi,ce}, ours-qwen3-{bi,ce}, the seeds -s14/-s15, ft-*)")
     s.add_argument("keys", nargs="+"); s.add_argument("--steps", type=int)
     s.add_argument("--force", action="store_true"); s.set_defaults(fn=cmd_train)
     s = sub.add_parser("dense"); s.add_argument("collections", nargs="+")
@@ -163,6 +168,8 @@ def main(argv=None) -> None:
     s = sub.add_parser("evaluate"); s.add_argument("collections", nargs="+"); s.set_defaults(fn=cmd_evaluate)
     s = sub.add_parser("pools", help="build BM25 candidate pools only (CPU)")
     s.add_argument("collections", nargs="+"); s.set_defaults(fn=cmd_pools)
+    s = sub.add_parser("fetch", help="download external data at pinned revisions (beir-extra, msmarco-full, msmarco-doc)")
+    s.add_argument("sources", nargs="+", choices=["beir-extra", "msmarco-full", "msmarco-doc"]); s.set_defaults(fn=cmd_fetch)
     s = sub.add_parser("report"); s.set_defaults(fn=cmd_report)
     from baseline.plan import COMPARISONS
     s = sub.add_parser("comparison", help="run what is still missing for one comparison folder")

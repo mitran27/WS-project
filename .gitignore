@@ -12,3 +12,6 @@ __pycache__/
 .DS_Store
 *.zip
 kaggletoken
+/work
+/.venv-kaggle
+/.venv

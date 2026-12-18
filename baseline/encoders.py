@@ -1,7 +1,9 @@
 """The encoders under comparison, with each model's own pooling and prompt conventions.
 
 Every model scores a list of (query, passage) pairs. Bi-encoders embed queries and
-passages separately and score by similarity; cross-encoders read each pair jointly.
+passages separately and score by similarity; cross-encoders read each pair jointly;
+late-interaction models (ColBERTv2) embed each side separately but keep one vector per
+token and score by MaxSim (each query token's best match in the passage, summed).
 `trained_on` records each model card's training data, which is what the robustness
 question turns on: MS MARCO only, or broad multi-source data.
 """
@@ -20,16 +22,24 @@ import torch
 class EncoderSpec:
     key: str
     repo: str
-    kind: str                    # "bi" or "cross"
+    kind: str                    # "bi", "cross" or "late" (late interaction, ColBERT)
     params_m: int                # parameter count, millions (model card)
     trained_on: str              # "MS MARCO only", "broad", or "ours" (trained in this project)
-    pooling: str = "cls"         # bi-encoders: "cls" or "mean"
+    pooling: str = "cls"         # bi-encoders: "cls", "mean", or "last" (decoder LLMs: the final token, an end token)
     normalize: bool = True       # bi-encoders: cosine (True) or raw dot product
     query_prefix: str = ""
     passage_prefix: str = ""
     max_length: int = 512
-    fmt: str = "pair"            # cross-encoders: tokenizer "pair", or "prompt" for decoder LLMs
+    fmt: str = "pair"            # cross-encoders: tokenizer "pair", "prompt" (our decoder LLM with a score head),
+                                 # or "yesno" (Qwen3-Reranker: a language model scored on its "yes" vs "no" logits)
     finetuned_from: str = ""     # for our fine-tunes of published models: the source key
+    seed_of: str = ""            # extra training seeds of one of our models: the main model's key
+    revision: str | None = None  # published models: pinned Hugging Face commit
+
+    @property
+    def decoder(self) -> bool:
+        """Decoder LLMs (Qwen3): bf16 where the GPU has it, else fp16 with an fp32 re-run of non-finite batches."""
+        return self.fmt in ("prompt", "yesno") or self.pooling == "last"
 
     @property
     def available(self) -> bool:
@@ -40,6 +50,13 @@ MODELS_DIR = Path(os.environ.get("BASELINE_MODELS_DIR",
                                   Path(__file__).resolve().parents[1] / "work" / "baseline" / "models"))
 PROMPT_HEAD = "Query: {q}\nDocument: "
 PROMPT_TAIL = "\nIs the document relevant to the query?"
+# Qwen3-Reranker's own input format (model card): a system prompt, the instruction, query and document, and an
+# empty think block; the score is the "yes" logit minus the "no" logit at the answer position.
+YESNO_PREFIX = ("<|im_start|>system\nJudge whether the Document meets the requirements based on the Query and the "
+                "Instruct provided. Note that the answer can only be \"yes\" or \"no\".<|im_end|>\n<|im_start|>user\n")
+YESNO_SUFFIX = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+YESNO_INSTRUCT = "Given a web search query, retrieve relevant passages that answer the query"
+QWEN3_EMBED_QUERY = f"Instruct: {YESNO_INSTRUCT}\nQuery:"   # Qwen3-Embedding's query prompt (documents: none)
 CHARS_PER_TOKEN = 64   # texts are cut to max_length * this many characters before tokenizing
 
 
@@ -118,6 +135,70 @@ def prompt_inputs(tok, queries: list[str], passages: list[str], max_length: int)
     return {"input_ids": ids, "attention_mask": mask}
 
 
+def yesno_inputs(tok, queries: list[str], passages: list[str], max_length: int) -> dict:
+    """Qwen3-Reranker input, built as its model card builds it and left-padded so the answer position is the last
+    column. When a pair does not fit, the card cuts the joined text from the end, which drops the whole document
+    once a query (some BRIGHT queries are whole forum posts) fills the window; here the query instead keeps at
+    most a third of the room and the document the rest. Pairs that fit get exactly the card's token ids."""
+    pre = tok(YESNO_PREFIX, add_special_tokens=False)["input_ids"]
+    suf = tok(YESNO_SUFFIX, add_special_tokens=False)["input_ids"]
+    room = max_length - len(pre) - len(suf)
+    head = f"<Instruct>: {YESNO_INSTRUCT}\n<Query>: "
+    n_head = len(tok(head.rstrip(), add_special_tokens=False)["input_ids"])
+    seqs = []
+    for q, d in zip(clip(queries, max_length), clip(passages, max_length)):
+        ids = tok(f"{head}{q}\n<Document>: {d}", add_special_tokens=False)["input_ids"]
+        if len(ids) > room:
+            hq = tok(f"{head}{q}", add_special_tokens=False)["input_ids"]
+            hq = hq[: max(n_head + room // 3, room - len(tok(f"\n<Document>: {d}", add_special_tokens=False)["input_ids"]))]
+            ids = hq + tok(f"\n<Document>: {d}", add_special_tokens=False)["input_ids"][: room - len(hq)]
+        seqs.append(pre + ids + suf)
+    width = max(map(len, seqs))
+    pad = tok.pad_token_id
+    ids = torch.full((len(seqs), width), pad, dtype=torch.long)
+    mask = torch.zeros((len(seqs), width), dtype=torch.long)
+    for i, s in enumerate(seqs):
+        ids[i, width - len(s):] = torch.tensor(s)
+        mask[i, width - len(s):] = 1
+    return {"input_ids": ids, "attention_mask": mask}
+
+
+def end_token(tok) -> int | None:
+    """The end token a last-token-pooling encoder reads. Qwen3-Embedding's tokenizer appends <|endoftext|> itself;
+    for tokenizers that append nothing (Qwen3-0.6B, our bi-encoder) we append that same token, in training and at
+    evaluation alike. Returns None when the tokenizer already appends it."""
+    ids = tok("a")["input_ids"]
+    end = tok.convert_tokens_to_ids("<|endoftext|>")
+    if end is None or end == tok.unk_token_id:
+        end = tok.eos_token_id
+    return None if ids and ids[-1] == end else end
+
+
+def last_token_inputs(tok, texts: list[str], max_length: int) -> dict:
+    """Right-padded ids ending in the end token, for last-token pooling."""
+    end = end_token(tok)
+    if end is None:
+        return tok(clip(texts, max_length), padding=True, truncation=True, max_length=max_length, return_tensors="pt")
+    seqs = [ids[: max_length - 1] + [end] for ids in tok(clip(texts, max_length), add_special_tokens=False)["input_ids"]]
+    width = max(map(len, seqs))
+    ids = torch.full((len(seqs), width), tok.pad_token_id, dtype=torch.long)
+    mask = torch.zeros((len(seqs), width), dtype=torch.long)
+    for i, s in enumerate(seqs):
+        ids[i, : len(s)] = torch.tensor(s)
+        mask[i, : len(s)] = 1
+    return {"input_ids": ids, "attention_mask": mask}
+
+
+def pool(hidden: torch.Tensor, mask: torch.Tensor, pooling: str) -> torch.Tensor:
+    if pooling == "cls":
+        return hidden[:, 0]
+    if pooling == "last":                    # the last real token of each row, whichever side was padded
+        last = (mask * torch.arange(mask.shape[1], device=mask.device)).argmax(1)
+        return hidden[torch.arange(hidden.shape[0], device=hidden.device), last]
+    m = mask.unsqueeze(-1).to(hidden.dtype)
+    return (hidden * m).sum(1) / m.sum(1).clamp(min=1)
+
+
 ENCODERS: dict[str, EncoderSpec] = {s.key: s for s in [
     # Bi-encoders
     EncoderSpec("msmarco-minilm-bi", "sentence-transformers/msmarco-MiniLM-L6-cos-v5", "bi", 23, "MS MARCO only",
@@ -134,12 +215,24 @@ ENCODERS: dict[str, EncoderSpec] = {s.key: s for s in [
     EncoderSpec("minilm-l12-ce", "cross-encoder/ms-marco-MiniLM-L12-v2", "cross", 33, "MS MARCO only"),
     EncoderSpec("bge-reranker-base", "BAAI/bge-reranker-base", "cross", 278, "broad"),
     EncoderSpec("gte-reranker-modernbert", "Alibaba-NLP/gte-reranker-modernbert-base", "cross", 149, "broad"),
+    # Recent LLM-based pair (Qwen3, June 2025): the same 0.6B decoder trained as an embedder and as a reranker
+    EncoderSpec("qwen3-embedding-0.6b", "Qwen/Qwen3-Embedding-0.6B", "bi", 596, "broad", pooling="last",
+                query_prefix=QWEN3_EMBED_QUERY, revision="97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"),
+    EncoderSpec("qwen3-reranker-0.6b", "Qwen/Qwen3-Reranker-0.6B", "cross", 596, "broad", fmt="yesno",
+                revision="e61197ed45024b0ed8a2d74b80b4d909f1255473"),
+    # Late interaction (Santhanam et al. 2022): BERT-base, 128-d token vectors, MaxSim; trained on MS MARCO with
+    # cross-encoder distillation. Its own settings (artifact.metadata): queries 32 tokens padded with [MASK]
+    # (query augmentation, not attended to), documents 180 tokens, punctuation masked out of documents.
+    EncoderSpec("colbertv2", "colbert-ir/colbertv2.0", "late", 110, "MS MARCO only", max_length=180,
+                revision="c1e84128e85ef755c096a95bdb06b47793b13acf"),
     # Trained in this project on the MS MARCO training split of the 1M course subset (baseline/train.py)
     EncoderSpec("ours-modernbert-bi", str(MODELS_DIR / "ours-modernbert-bi"), "bi", 149, "ours",
                 pooling="mean", max_length=256),
     EncoderSpec("ours-modernbert-ce", str(MODELS_DIR / "ours-modernbert-ce"), "cross", 149, "ours"),
     EncoderSpec("ours-qwen3-ce", str(MODELS_DIR / "ours-qwen3-ce"), "cross", 596, "ours",
                 max_length=384, fmt="prompt"),
+    EncoderSpec("ours-qwen3-bi", str(MODELS_DIR / "ours-qwen3-bi"), "bi", 596, "ours", pooling="last",
+                query_prefix="Query: ", passage_prefix="Document: ", max_length=256),
 ]}
 
 # Published models fine-tuned by us on exactly LayaRanker's training data (same queries, hard negatives and
@@ -151,10 +244,19 @@ for _src in FINETUNE_SOURCES:
     ENCODERS[f"ft-{_src}"] = replace(_s, key=f"ft-{_src}", repo=str(MODELS_DIR / f"ft-{_src}"),
                                      trained_on="ours", finetuned_from=_src)   # same input limit as released
 
+# Two more training seeds of our ModernBERT pair (seed 13 is the main model): how much of the bi/cross gap is seed noise.
+SEEDS = (14, 15)
+for _src in ("ours-modernbert-bi", "ours-modernbert-ce"):
+    for _seed in SEEDS:
+        ENCODERS[f"{_src}-s{_seed}"] = replace(ENCODERS[_src], key=f"{_src}-s{_seed}",
+                                                repo=str(MODELS_DIR / f"{_src}-s{_seed}"), seed_of=_src)
+
 # Project rule: the Mac GPU (MPS) is never used, at any cost: pick_device() returns only CUDA or CPU,
 # and refuses an explicit MPS request.
 BI = [k for k, s in ENCODERS.items() if s.kind == "bi"]
 CROSS = [k for k, s in ENCODERS.items() if s.kind == "cross"]
+LATE = [k for k, s in ENCODERS.items() if s.kind == "late"]
+COLBERT_QUERY_LEN = 32
 
 
 def available(keys: list[str]) -> list[str]:
@@ -183,16 +285,25 @@ class Encoder:
         half = self.device.type != "cpu" if half is None else half
         dtype = torch.float16 if half else torch.float32
         self._fp32_fallback = None
-        if half and self.spec.fmt == "prompt":     # decoder LLMs can overflow fp16: bf16 where available,
+        if half and self.spec.decoder:             # decoder LLMs can overflow fp16: bf16 where available,
             if self.device.type == "cuda" and torch.cuda.get_device_capability(self.device)[0] >= 8:
                 dtype = torch.bfloat16
             else:                                  # else fp16 with an fp32 re-run of any non-finite batch
                 self._fp32_fallback = True
-        self.tok = AutoTokenizer.from_pretrained(self.spec.repo)
+        self.tok = AutoTokenizer.from_pretrained(self.spec.repo, revision=self.spec.revision)
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
-        loader = AutoModelForSequenceClassification if self.spec.kind == "cross" else AutoModel
-        model = loader.from_pretrained(self.spec.repo, use_safetensors=True)
+        if self.spec.kind == "late":
+            self._init_late(dtype)
+            self.batch_size = batch_size
+            return
+        if self.spec.fmt == "yesno":
+            from transformers import AutoModelForCausalLM
+            self.yes, self.no = self.tok.convert_tokens_to_ids("yes"), self.tok.convert_tokens_to_ids("no")
+            loader = AutoModelForCausalLM
+        else:
+            loader = AutoModelForSequenceClassification if self.spec.kind == "cross" else AutoModel
+        model = loader.from_pretrained(self.spec.repo, revision=self.spec.revision, use_safetensors=True)
         if getattr(model.config, "pad_token_id", None) is None:
             model.config.pad_token_id = self.tok.pad_token_id
         if hasattr(model.config, "reference_compile"):
@@ -218,19 +329,64 @@ class Encoder:
         out = np.zeros((len(texts), self.model.config.hidden_size), dtype=np.float32)
         for b in range(0, len(order), self.batch_size):
             idx = order[b: b + self.batch_size]
-            enc = self.tok(clip([prefix + texts[i] for i in idx], s.max_length), padding=True, truncation=True,
-                           max_length=s.max_length, return_tensors="pt").to(self.device)
-            hidden = self.model(**enc).last_hidden_state
-            if s.pooling == "cls":
-                vec = hidden[:, 0]
+            batch = [prefix + texts[i] for i in idx]
+            if s.pooling == "last":
+                enc = {k: v.to(self.device) for k, v in last_token_inputs(self.tok, batch, s.max_length).items()}
             else:
-                mask = enc["attention_mask"].unsqueeze(-1).to(hidden.dtype)
-                vec = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1)
-            vec = vec.float()
+                enc = self.tok(clip(batch, s.max_length), padding=True, truncation=True,
+                               max_length=s.max_length, return_tensors="pt").to(self.device)
+            vec = pool(self.model(**enc).last_hidden_state, enc["attention_mask"], s.pooling).float()
+            if getattr(self, "_fp32_fallback", None) and not bool(torch.isfinite(vec).all()):
+                vec = pool(self._fp32_model()(**enc).last_hidden_state, enc["attention_mask"], s.pooling).float()
             if s.normalize:
                 vec = torch.nn.functional.normalize(vec, dim=-1)
             out[idx] = vec.cpu().numpy()
         return out
+
+    # ------------------------------------------------------- late interaction
+    def _init_late(self, dtype) -> None:
+        """ColBERTv2: the BERT body plus its 768 -> 128 projection (`linear.weight` in the checkpoint)."""
+        import string
+        from huggingface_hub import hf_hub_download
+        from safetensors.torch import load_file
+        from transformers import AutoModel
+        s = self.spec
+        self.model = AutoModel.from_pretrained(s.repo, revision=s.revision, use_safetensors=True).to(self.device, dtype).eval()
+        w = load_file(hf_hub_download(s.repo, "model.safetensors", revision=s.revision))["linear.weight"]
+        self.linear = torch.nn.Linear(w.shape[1], w.shape[0], bias=False)
+        self.linear.weight.data.copy_(w)
+        self.linear = self.linear.to(self.device, dtype).eval()
+        self.markers = {True: self.tok.convert_tokens_to_ids("[unused0]"), False: self.tok.convert_tokens_to_ids("[unused1]")}
+        self.skip = torch.tensor(sorted({self.tok.encode(c, add_special_tokens=False)[0] for c in string.punctuation}))
+
+    @torch.inference_mode()
+    def late_embed(self, texts: list[str], is_query: bool) -> list[torch.Tensor]:
+        """Per text, its normalised token vectors [n_tokens, 128] (float16, CPU), in input order. As in the ColBERT
+        code: '. ' + text with the '.' replaced by the [Q] / [D] marker; queries padded to 32 with [MASK] (attention
+        mask 0 there, but their vectors are kept); documents lose padding and punctuation tokens."""
+        n = COLBERT_QUERY_LEN if is_query else self.spec.max_length
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+        out: list = [None] * len(texts)
+        for b in range(0, len(order), self.batch_size):
+            idx = order[b: b + self.batch_size]
+            enc = self.tok([". " + t for t in clip([texts[i] for i in idx], n)], padding="max_length" if is_query else True,
+                           truncation=True, max_length=n, return_tensors="pt")
+            ids, am = enc["input_ids"], enc["attention_mask"]
+            ids[:, 1] = self.markers[is_query]
+            if is_query:
+                ids[ids == self.tok.pad_token_id] = self.tok.mask_token_id
+                keep = torch.ones_like(ids, dtype=torch.bool)
+            else:
+                keep = am.bool() & ~torch.isin(ids, self.skip)
+            h = self.model(input_ids=ids.to(self.device), attention_mask=am.to(self.device)).last_hidden_state
+            v = torch.nn.functional.normalize(self.linear(h).float(), dim=-1).cpu()
+            for j, i in enumerate(idx):
+                out[i] = v[j][keep[j]].half()
+        return out
+
+    @staticmethod
+    def maxsim(q: torch.Tensor, d: torch.Tensor) -> float:
+        return float((q.float() @ d.float().T).max(1).values.sum())
 
     # ---------------------------------------------------------- cross-encoder
     @torch.inference_mode()
@@ -240,6 +396,14 @@ class Encoder:
         out = np.zeros(len(queries), dtype=np.float32)
         for b in range(0, len(order), self.batch_size):
             idx = order[b: b + self.batch_size]
+            if self.spec.fmt == "yesno":
+                enc = yesno_inputs(self.tok, [queries[i] for i in idx], [passages[i] for i in idx], self.spec.max_length)
+                enc = {k: v.to(self.device) for k, v in enc.items()}
+                last = self.model(**enc, logits_to_keep=1).logits[:, -1].float()
+                if getattr(self, "_fp32_fallback", None) and not bool(torch.isfinite(last).all()):
+                    last = self._fp32_model()(**enc, logits_to_keep=1).logits[:, -1].float()
+                out[idx] = (last[:, self.yes] - last[:, self.no]).cpu().numpy()
+                continue
             if self.spec.fmt == "prompt":
                 enc = prompt_inputs(self.tok, [queries[i] for i in idx], [passages[i] for i in idx],
                                     self.spec.max_length)
@@ -253,10 +417,7 @@ class Encoder:
                                return_tensors="pt").to(self.device)
             logits = self.model(**enc).logits[:, 0].float()
             if getattr(self, "_fp32_fallback", None) and not bool(torch.isfinite(logits).all()):
-                if self._fp32_fallback is True:
-                    import copy
-                    self._fp32_fallback = copy.deepcopy(self.model).float()
-                logits = self._fp32_fallback(**enc).logits[:, 0].float()
+                logits = self._fp32_model()(**enc).logits[:, 0].float()
             out[idx] = logits.cpu().numpy()
         return out
 
@@ -266,9 +427,28 @@ class Encoder:
             return self.score_pairs(queries, passages)
         uq = list(dict.fromkeys(queries))
         up = list(dict.fromkeys(passages))
+        if self.spec.kind == "late":           # passages in chunks: token vectors are dropped once scored
+            qv = dict(zip(uq, self.late_embed(uq, is_query=True)))
+            pairs: dict[str, list[int]] = {}
+            for i, p in enumerate(passages):
+                pairs.setdefault(p, []).append(i)
+            out = np.zeros(len(queries), dtype=np.float32)
+            for c in range(0, len(up), 8192):
+                chunk = up[c: c + 8192]
+                for p, d in zip(chunk, self.late_embed(chunk, is_query=False)):
+                    for i in pairs[p]:
+                        out[i] = self.maxsim(qv[queries[i]], d)
+            return out
         qv = dict(zip(uq, self.embed(uq, is_query=True)))
         pv = dict(zip(up, self.embed(up, is_query=False)))
         return np.array([float(qv[q] @ pv[p]) for q, p in zip(queries, passages)], dtype=np.float32)
+
+    def _fp32_model(self):
+        """An fp32 copy of the model, made on first need (fp16 GPUs, decoder LLMs only)."""
+        if self._fp32_fallback is True:
+            import copy
+            self._fp32_fallback = copy.deepcopy(self.model).float()
+        return self._fp32_fallback
 
     def sync(self) -> None:
         if self.device.type == "cuda":

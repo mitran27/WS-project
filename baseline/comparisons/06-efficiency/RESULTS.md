@@ -12,11 +12,14 @@ Models we fine-tuned (comparison 07) keep the released architecture and input li
 | bge-small (bi, 33M, broad) | cuda | 93.8 | 118.4 | 7.9 | 257 |
 | bge-base (bi, 109M, broad) | cuda | 205.5 | 250.3 | 8.1 | 585 |
 | e5-base (bi, 109M, broad) | cuda | 215.0 | 257.9 | 8.3 | 588 |
+| qwen3-embedding-0.6b (bi, 596M, broad) | cuda | 1566.9 | 1914.7 | 45.0 | 5187 |
 | ours-modernbert-bi (ours, bi, 149M) | cuda | 494.5 | 599.6 | 17.9 | 799 |
+| ours-qwen3-bi (ours, bi, 596M) | cuda | 1510.7 | 1844.0 | 45.9 | 4602 |
 | tinybert-ce (cross, 4M, MS MARCO only) | cuda | 35.7 | 41.1 | n/a | 86 |
 | minilm-l6-ce (cross, 23M, MS MARCO only) | cuda | 63.0 | 82.0 | n/a | 247 |
 | minilm-l12-ce (cross, 33M, MS MARCO only) | cuda | 96.1 | 122.3 | n/a | 268 |
 | bge-reranker-base (cross, 278M, broad) | cuda | 231.7 | 274.7 | n/a | 971 |
 | gte-reranker-modernbert (cross, 149M, broad) | cuda | 479.6 | 585.9 | n/a | 827 |
+| qwen3-reranker-0.6b (cross, 596M, broad) | cuda | 2444.0 | 2891.1 | n/a | 6280 |
 | ours-modernbert-ce (ours, cross, 149M) | cuda | 541.7 | 665.6 | n/a | 826 |
 | ours-qwen3-ce (ours, cross, 596M) | cuda | 2185.5 | 2808.9 | n/a | 5526 |

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 OUT=work/deliverables/p0; NODE=work/deliverables/node
 SK=$(ls -d ~/.claude/skills/synced/*/pptx 2>/dev/null | head -1)
 [ -d $NODE/node_modules/pptxgenjs ] || (mkdir -p $NODE && cd $NODE && npm init -y >/dev/null && npm install -q pptxgenjs marked)
-.venv/bin/python -I -m baseline.deliver.build
+.venv/bin/python -m baseline.deliver.build
 node baseline/deliver/render_report.js $NODE $OUT
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer \
   --print-to-pdf=$OUT/REPORT.pdf "file://$PWD/$OUT/REPORT.html" 2>/dev/null
@@ -23,6 +23,7 @@ for d in work/baseline/*/; do
   c=$(basename $d); [ -f $d/eval.json ] || continue
   mkdir -p $STAGE/results/$c && cp $d/eval.json $STAGE/results/$c/ && cp -r $d/runs $STAGE/results/$c/ 2>/dev/null || true
 done
+find $STAGE/results -name "*.run" -exec gzip -9 {} +    # run files are ~90% of the size; the zip itself stays stored (-0)
 [ -d work/baseline/nevir ] && cp -r work/baseline/nevir $STAGE/results/
 [ -d work/baseline/latency ] && cp -r work/baseline/latency $STAGE/results/
 (cd work/deliverables && rm -f $NAME.zip && zip -q -r -0 $NAME.zip $NAME)

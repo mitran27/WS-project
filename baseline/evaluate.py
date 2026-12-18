@@ -15,7 +15,8 @@ from rerank.data import io
 from rerank.eval import metrics
 
 PRIMARY = {"msmarco-dev": "mrr@10", "msmarco": "ndcg@10", "beir": "ndcg@10", "bright": "ndcg@10",
-           "bright-long": "ndcg@10", "freshstack": "alpha-ndcg@10"}
+           "bright-long": "ndcg@10", "freshstack": "alpha-ndcg@10", "msmarco-full": "ndcg@10",
+           "msmarco-doc": "ndcg@10", "msmarco-typo": "ndcg@10"}
 
 
 def primary_metric(col: Collection) -> str:
