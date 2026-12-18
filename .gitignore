@@ -14,3 +14,5 @@ hpc_handoff/
 keys
 *.zip
 .DS_Store
+# Old transfer bundles kept locally
+archive/
