@@ -73,7 +73,7 @@ The original G1–G20 estimates sum to **46–48 A100 hours** and **44.3 CPU job
 
 The original pick was G1, G3, G13, G11, G7, G8, G2 and G14 for 13.2 hours plus 0.8 in reserve. At the stated +30% uncertainty, the jobs alone could take **17.16 hours**. G21 replaces G2, G8 moves to a CPU check, and G3, G11 and G13 get smaller scopes.
 
-The [existing efficiency table](baseline/comparisons/06-efficiency/RESULTS.md) already reports bi- and cross-encoder latency and memory. The useful addition is a single matched plot that shows **how much extra time the decision head costs per query**. Separate cached and live scoring, warm up each model, fix precision, record batch size and report median, p95, peak memory and nDCG@10 at each depth. Report the actual measured overhead even if it is large.
+The [existing efficiency table](../../baseline/comparisons/06-efficiency/RESULTS.md) already reports bi- and cross-encoder latency and memory. The useful addition is a single matched plot that shows **how much extra time the decision head costs per query**. Separate cached and live scoring, warm up each model, fix precision, record batch size and report median, p95, peak memory and nDCG@10 at each depth. Report the actual measured overhead even if it is large.
 
 ## 4. Reviewer's pick
 
@@ -104,7 +104,7 @@ I count the [remaining Qwen-8B cache](nextplan.md#L176-L187) inside the 14 hours
 
 ### G21 · Give the large head realistic competition
 
-[Training](src/rerank/data/splits.py#L170-L197) keeps marked positives and samples distractors. [Inference](src/rerank/q/train.py#L58-L83) picks the highest-scoring 32 from up to 100 and applies the resulting calibration to the full pool. A head trained on random distractors may see an unusually clear winner.
+[Training](../../src/rerank/data/splits.py#L170-L197) keeps marked positives and samples distractors. [Inference](../../src/rerank/q/train.py#L58-L83) picks the highest-scoring 32 from up to 100 and applies the resulting calibration to the full pool. A head trained on random distractors may see an unusually clear winner.
 
 I joined the local `qtrain.tsv` and `train58.tsv` manifests on query and passage ID. All **383,975** sampled rows matched, with zero grade discrepancies. Completing those 12,000 pools adds **815,609 pairs**. At the measured 734.8 pairs/s, the raw scoring estimate is **0.31 A100 hours**. The one-hour allowance includes setup and writing. Check the cache revision and IDs first and write a separate cache. If full extraction is simpler, 1,199,584 pairs project to 0.45 hours of raw scoring.
 
@@ -163,5 +163,5 @@ Use Ettin-400M, one fixed learning rate of $10^{-4}$ for neural heads, seeds 13�
 
 1. **Is G3 allowed?** Yes, provided the student learns only aggregate decision behavior. Keep teacher passage scores out of the relevance loss, ranking loss and input features.
 2. **Which course experiments deserve time?** Prioritize G13 and G14. Add G11 only with a ready scorer. A matched cost comparison answers the course question more directly than G4 or G9.
-3. **Should G16 run?** Drop it this round. Existing [same-data encoder experiments](baseline/comparisons/05-trained-bi-vs-cross/RESULTS.md) already give the report a training comparison.
+3. **Should G16 run?** Drop it this round. Existing [same-data encoder experiments](../../baseline/comparisons/05-trained-bi-vs-cross/RESULTS.md) already give the report a training comparison.
 4. **What is missing under three GPU hours?** G21 plus the CPU score-only baseline. Together they test whether better candidate selection or simple score statistics explain the gain attributed to a large head.

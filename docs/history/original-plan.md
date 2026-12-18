@@ -28,9 +28,9 @@ Pin the Laya revision and verify that its published weights expose the decision-
 
 ## 2. Build the transformer and relevance head
 
-![Overview of the pointwise and candidate-aware rerankers](architecture.svg)
+![Overview of the pointwise and candidate-aware rerankers](../architecture.svg)
 
-![Laya transformer backbone, candidate attention, and relevance head](transformer-head.svg)
+![Laya transformer backbone, candidate attention, and relevance head](../transformer-head.svg)
 
 1. Format each query–passage pair with Laya's ModernBERT tokenizer and read the final hidden state of the initial classification token. Start with a 256-token budget and preserve the query when truncating the passage. Joint encoding lets query and passage tokens interact before pooling. [Passage Re-ranking with BERT](https://arxiv.org/abs/1901.04085)
 2. Project the N pooled passage vectors to width 256. The pointwise variant applies layer normalization and scores each vector independently. The candidate-aware variant adds one pre-normalized transformer block with four attention heads and a width-1,024 feed-forward layer before the shared final normalization. Use residual connections, mask padding, and omit candidate position embeddings and BM25 rank features. Start with one block as a pilot setting. If attention helps, add a parameter-matched pointwise feed-forward control to check whether the gain comes from candidate interaction or extra capacity. [Set Transformer](https://proceedings.mlr.press/v97/lee19d.html) · [SetRank](https://arxiv.org/abs/1912.05891) · [Groupwise Scoring Functions](https://research.google/pubs/learning-groupwise-scoring-functions-using-deep-neural-networks/)
@@ -67,7 +67,7 @@ Report latency and peak GPU memory with the same hardware, batch settings, and c
 
 ## Fallback project
 
-[`baseline/`](baseline/README.md) is the original Project 16 done on its own. It compares four pretrained bi-encoders and five cross-encoders on MS MARCO and TREC DL, then tests transfer to BEIR, BRIGHT, FreshStack and NevIR. If the main project fails at any stage, the baseline study is a complete deliverable by itself. Its best score on every collection, listed in [`baseline/RESULTS.md`](baseline/RESULTS.md), is the bar the candidate-aware model must beat. All findings so far are in [`findings.md`](findings.md).
+[`baseline/`](../../baseline/README.md) is the original Project 16 done on its own. It compares four pretrained bi-encoders and five cross-encoders on MS MARCO and TREC DL, then tests transfer to BEIR, BRIGHT, FreshStack and NevIR. If the main project fails at any stage, the baseline study is a complete deliverable by itself. Its best score on every collection, listed in [`baseline/RESULTS.md`](../../baseline/RESULTS.md), is the bar the candidate-aware model must beat. All findings so far are in [`findings.md`](../../findings.md).
 
 ## Code architecture
 

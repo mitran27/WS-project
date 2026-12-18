@@ -10,7 +10,7 @@ CARE turns a frozen cross-encoder into a decision model. Ettin-400m (`cross-enco
 - the expected number of relevant candidates;
 - a return count k* in 0–10 that maximises expected F1, where k* = 0 means abstain.
 
-The returned list is always a prefix of the reranker's ranking. The report (`paper/main.pdf`, Part II) covers the design, the experiments and the results. Our proposal called this system LayaRanker-Q, and the planning documents keep that name. The old project plan is in `docs/original-plan.md`.
+The returned list is always a prefix of the reranker's ranking. The report (`paper/main.pdf`, Part II) covers the design, the experiments and the results. Our proposal called this system LayaRanker-Q, and the planning documents keep that name. The old project plan is in `docs/history/original-plan.md`.
 
 ## Using the final model
 
@@ -41,10 +41,12 @@ It runs on a CPU. On an Apple M5 a query with 100 candidates takes about 9 s, of
 | `src/rerank/data/` | BM25, query splits, TREC DL 2021–23, external collections |
 | `work/round3/` | GPU training of the 1024-wide heads (`worker.py` trains CARE's head), validation scoring, and the selection protocol |
 | `work/round4/` | The locked test: `manifest.json` (23 SHA-256 hashes), `locked_test.py`, `locked_results.md` |
-| `experiments/` | GPU launchers: NYU cluster jobs, Modal, Kaggle |
+| `work/final/care/` | The model card, `model.json`, the calibration report and the reliability figure (the weights are in the model archive, not in git) |
+| `experiments/` | GPU launchers: NYU cluster jobs, Modal, Kaggle (in the code archive; kept out of git) |
 | `paper/` | The report's LaTeX source; `SOURCES.md` maps every number in the report to its file |
-| `proposal.md`, `LAYARANKER_PLAN.md`, `findings.md` | The proposal, the plan history and the lab notebook |
-| `ask*.md`, `reply*.md` | Four rounds of review of the experimental protocol |
+| `proposal.md`, `findings.md` | The proposal and the lab notebook |
+| `docs/history/` | The planning documents, in the order they were written |
+| `docs/review/` | Four rounds of review of the experimental protocol (`ask*.md`, `reply*.md`) |
 
 `baseline/` is the copy of the Part I code that `rerank.data.extra` imports for the external collections. The Part I study itself is on the baseline branch.
 
@@ -82,4 +84,4 @@ As the course syllabus requires, we disclose that we used Claude Code (Anthropic
 - to analyse results;
 - to draft the report, which we then reviewed and edited.
 
-A second LLM agent reviewed our experimental protocol in four written rounds (`ask*.md`, `reply*.md`). The design decisions, the choice of what to run and what to report, and the final text were ours.
+A second LLM agent reviewed our experimental protocol in four written rounds (`docs/review/`). The design decisions, the choice of what to run and what to report, and the final text were ours.

@@ -3,10 +3,10 @@
 *NYU CS 6913 Project 16 (Mitran Ramesh Kumar, Sanchusri Kavitha Babu). Branch `feature/experiments`, commit 33c1e75 plus uncommitted data collection in `work/`.*
 
 **To the reviewer.** Please read this file and write your review to **`reply.md`** in the same folder. The format is at the end (§9). Earlier context, if you need it:
-- [plan.md](plan.md): full design and phase 2 results (13 Dec);
-- [nextplan.md](nextplan.md): the count-correction plan;
+- [plan.md](../history/plan.md): full design and phase 2 results (13 Dec);
+- [nextplan.md](../history/nextplan.md): the count-correction plan;
 - `src/rerank/q/dense.py`: the main experiment's docstring;
-- [findings.md](findings.md): the Nov–Dec history.
+- [findings.md](../../findings.md): the Nov–Dec history.
 
 Treat §1's rules as fixed. Everything else is open to challenge.
 
