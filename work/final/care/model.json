@@ -1,0 +1,87 @@
+{
+ "name": "CARE (Candidate-Aware Relevance Estimation)",
+ "formerly": "LayaRanker-Q (the proposal's name; Laya ended up a teacher only, not the backbone)",
+ "version": "1.0 (18 Dec 2026)",
+ "backbone": {
+  "config": {
+   "kind": "st-crossencoder",
+   "fallback": "cross-encoder/ettin-reranker-400m-v1",
+   "fallback_revision": "5dca36282a5d85f368d2544002513a29159b4c9e",
+   "max_length": 512,
+   "batch_size": 32
+  },
+  "tag": "ettin-reranker-400m-v1-L512",
+  "frozen": true,
+  "score": "r_i = the published Ettin reranker score (ranking)",
+  "vector": "h_i = input of the final Dense layer, 1024-d, rounded to float16 as in training"
+ },
+ "head": {
+  "file": "head.pt",
+  "sha256": "6d176b62e3422e6d0715b99c65c8f85389dc7b4f996683e5002f10b160a3a5e3",
+  "dim": 1024,
+  "width": 1024,
+  "depth": 4,
+  "heads": 8,
+  "parameters": 51439620,
+  "source": "work/round3/replay_h100/heavy-labels-13.pt key _state_100 (seed 13; count classifier dropped)",
+  "inputs": "h_i and z_i = (r_i - mu) / sd for every candidate; no position embeddings",
+  "output": "delta(c_i) + shift(mean_i c_i), added to the calibrated logit"
+ },
+ "calibration": {
+  "A": 1.7761304674609517,
+  "B": -21.185543219222133,
+  "offset": 2.5140366554260254,
+  "mu": 6.294528484344482,
+  "sd": 2.5794966220855713,
+  "logit": "A r_i + B + offset + head",
+  "domain": "TREC DL 2022-23 judged BM25 top-100 pools (MS MARCO v2 passages); Platt A, B from MS MARCO calib queries",
+  "note": "refit the offset on labelled pools of a new domain: CARE.recalibrate"
+ },
+ "decision": {
+  "kmax": 10,
+  "rule": "k in 0..10 maximising exact expected F1 of the top-k prefix in ranking order under independent p_i; k = 0 abstains"
+ },
+ "ranking": "sort by r_i rounded to 6 decimals, descending; ties by descending passage id",
+ "training": {
+  "pretraining": "MS MARCO qtrain pools (11,991 queries, up to 32 candidates): cross-entropy on the one-hot capped count of judged positives (0..9+) through a count classifier that is discarded afterwards; 750 updates at batch 32, AdamW 1e-4",
+  "adaptation": "TREC DL 2022-23 (158 queries, top-100): passage BCE on judged rows + log-count error + answerability NLL; output layers only for 50 steps (3e-5), then the body at 3e-6; checkpoint 100",
+  "selection": "DL 2021 (53 queries): lowest mean count MAE over seeds 13-15 among guard-passing rows (round-3 protocol); no DL 2019-20 data used for training or selection"
+ },
+ "evaluation": {
+  "locked_test": "work/round4/locked_results.md (DL 2019-20, mean over seeds 13-15)",
+  "row": "heavy-labels@100",
+  "results": {
+   "dl19": {
+    "count_mae": 13.007902145385742,
+    "count_signed": -10.30876636505127,
+    "pass_brier": 0.17479494214057922,
+    "weak_brier": 0.12878741323947906,
+    "ans_brier": 0.019432565197348595,
+    "f1": 0.4565189562972974,
+    "mean_k": 7.9224806201550395,
+    "abstain": 0.031007751937984496
+   },
+   "dl20": {
+    "count_mae": 5.905551433563232,
+    "count_signed": -1.8708794116973877,
+    "pass_brier": 0.10144606232643127,
+    "weak_brier": 0.07135533541440964,
+    "ans_brier": 0.024132631719112396,
+    "f1": 0.5326948128526612,
+    "mean_k": 7.993827160493828,
+    "abstain": 0.018518518518518517
+   },
+   "pooled": {
+    "count_mae": 9.05401611328125,
+    "count_signed": -5.611386775970459,
+    "pass_brier": 0.1339615434408188,
+    "weak_brier": 0.09681492298841476,
+    "ans_brier": 0.02204909548163414,
+    "f1": 0.4989261341734794,
+    "mean_k": 7.962199312714777,
+    "abstain": 0.024054982817869417
+   },
+   "seed_sd_mae": 0.2738359570503235
+  }
+ }
+}

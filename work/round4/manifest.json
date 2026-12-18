@@ -1,0 +1,102 @@
+{
+  "locked_at": "2026-12-18 01:41 EST",
+  "status": "locked before any further DL19/20 display; exploratory evaluation with partial test exposure (see disclosure)",
+  "backbone": "ettin-reranker-400m-v1-L512 (frozen; ranking = raw score, report tie rule)",
+  "test": [
+    "dl19",
+    "dl20"
+  ],
+  "seeds": [
+    13,
+    14,
+    15
+  ],
+  "metrics": {
+    "primary": "count MAE over the full top-100 (qrel proxy: unjudged = not relevant)",
+    "secondary": "realised F1 at the exact expected-F1 cutoff k in 0..10",
+    "also": "passage Brier (judged rows), answerability Brier, abstentions"
+  },
+  "aggregation": "per-query metric averaged over seeds 13-15, then paired differences; both years and query-weighted pool",
+  "intervals": "95% bootstrap, 10,000 resamples of queries stratified within year",
+  "tests": "two-sided paired sign-flip, 10,000 flips, on pooled per-query count-MAE differences; Holm within family",
+  "final_system": {
+    "row": "heavy-labels@100",
+    "desc": "1024x4 attention head pretrained on MS MARCO human capped counts (12k pools), adapted on DL22/23; DL21-selected under the round-3 rule",
+    "weights": "work/round3/replay_h100/heavy-labels-{13,14,15}.pt key _state_100, replay bit-identical to the archived run; applied on CPU fp32 (max |dp| vs GPU 3.2e-5 on DL21)"
+  },
+  "fallback": "offset",
+  "final_vs_fallback": "paired MAE and F1 difference heavy-labels@100 - offset (estimate with interval and sign-flip p; not in a Holm family)",
+  "descriptive_rows": [
+    "platt",
+    "offset",
+    "shift3",
+    "att-512x2@300 (CPU dense v2)"
+  ],
+  "families": {
+    "direct_teaching (Holm, 3)": [
+      [
+        "att-512x3+jev+gemini@0",
+        "att-512x3@0"
+      ],
+      [
+        "att-512x3+jev@0",
+        "att-512x3@0"
+      ],
+      [
+        "att-512x3+gemini@300",
+        "att-512x3@0"
+      ]
+    ],
+    "distillation (Holm, 4)": [
+      [
+        "g2-mix",
+        "g2-labels"
+      ],
+      [
+        "g2-mix",
+        "g0-mix"
+      ],
+      [
+        "heavy-mix (selected)",
+        "heavy-labels (selected)"
+      ],
+      [
+        "heavy-mix (selected)",
+        "heavy-scratch (selected)"
+      ]
+    ]
+  },
+  "missing_handling": "heavy-mix has no guard-eligible checkpoint: its two contrasts are 'unavailable', kept in the family with p = 1 placeholders for Holm; common-step DL21 results shown descriptively. Rows with step 0 equal offset exactly (identical predictions, diff 0, p = 1).",
+  "students": "CPU student.py v3 (API window), count prior on shift3 with one weight per seed fitted on DL22/23",
+  "not_on_test": [
+    "50/50 average of heavy-labels @100/@300 (post-hoc, validation only)",
+    "cross-year transfer experiments",
+    "GPU direct rows (implementation sensitivity, appendix, validation only)",
+    "stacks (robustness appendix)"
+  ],
+  "sha256": {
+    "work/dense/ettin-reranker-400m-v1-L512/snaps_v2_att-512x2.pt": "bf4b3e4fd7afec45b28ec7b7ce58d601101745b47f264ea6e94bbfb993d4d32c",
+    "work/dense/ettin-reranker-400m-v1-L512/snaps_v2_att-512x3.pt": "b05df49d55bb31335cf3ef1ef48d5e80895b643e43ab003b1ccb70dd80e67525",
+    "work/dense/ettin-reranker-400m-v1-L512/snaps_v2_att-512x3+jev.pt": "bf10e6174c1828b4a080b01d6ad56c9ce0699650a5aa90c8e40a9043de7f2ce6",
+    "work/dense/ettin-reranker-400m-v1-L512/snaps_v2_att-512x3+gemini.pt": "ac573ff3c70d02379af3bf12d7fda89d30674dbae1e3cb81e9cc72a1886463be",
+    "work/dense/ettin-reranker-400m-v1-L512/snaps_v2_att-512x3+jev+gemini.pt": "1bf69a4130bac66b336f92a7f37b6f683ad6faa4f78096c9b4da3fe763e35266",
+    "work/student/ettin-reranker-400m-v1-L512/student_v3apiwin_qtrain_g2-teacher.pt": "0796be628304b68fceb71587ce75117970435e1191f0ee797bf885b506221464",
+    "work/student/ettin-reranker-400m-v1-L512/student_v3apiwin_qtrain_g2-labels.pt": "17b2fc7f07467bd62b55740f24eb5fe899b6cec64168e2793cb74b36db1ced4b",
+    "work/student/ettin-reranker-400m-v1-L512/student_v3apiwin_qtrain_g0-teacher.pt": "c908875a9bbeb89b8b3f59eff2342e6c3122c3ce8e7aa7702c48c01189615110",
+    "work/round3/replay_h100/heavy-labels-13.pt": "47fc65f61ad6ae42d38eab60e286362c125e8564f1a0dc9d9ff8e43c2df0c911",
+    "work/round3/replay_h100/heavy-labels-14.pt": "0938329df6467b1020154e4490d771a8aeb0ae83ef956e4302a918d9465dc574",
+    "work/round3/replay_h100/heavy-labels-15.pt": "b9039cf1ca8c74c46109e6b71d6e73155537c3b02a853f6b3dd606fe64df29d9",
+    "work/round3/replay_h100/heavy-scratch-13.pt": "a849689439511bfff2b2959b5df69cb71b9a0ab88e088f086c072bad155d4103",
+    "work/round3/replay_h100/heavy-scratch-14.pt": "667834dc4e15c6120ad3e0683a8c5401aa5953229f21f63becbfe8820e9c6163",
+    "work/round3/replay_h100/heavy-scratch-15.pt": "bbb60cea14e72da395456e2c11a15831d71535ff342e14460fee6361457d248e",
+    "work/round3/replay_h100/heavy-mix-13.pt": "f8b836cad078c3184fb1045ae0a605fdb68e52c5a84b1ed03c1528097ccd6cdb",
+    "work/round3/replay_h100/heavy-mix-14.pt": "711676951ea02c6781abb93b7e3adb4d6348dc23baf9ce7e38c1441f9e48f38b",
+    "work/round3/replay_h100/heavy-mix-15.pt": "484df0d595943849c58812e3e9850e9cc1581774621b8d368e859f8c09e1efdb",
+    "work/round3/local.pt": "2f14d396525602529b7b93b00a15e64e238f9a9ee3c218e9a71a444cf38e1b91",
+    "work/round3/numeric.pt": "551282201da2595fcdc3a05f0924cb2f7e9e566d3e49e8c7860e849175177f49",
+    "work/round3/worker.py": "ada85ec92bb64336bea6a30fd27c2b09db16e6abf6c5618ca30bddcb806c5e89",
+    "work/round4/heavy_apply.py": "68bb1376912b4b6c97303f66e50e484539dcaadfa1897c0983a9b0dc4eaafd74",
+    "src/rerank/q/dense.py": "3aaec0194e3b77826f4d00c76d204efeffd501cee4beef7be6ae3ba6b1f9042c",
+    "src/rerank/q/student.py": "b85efcb105a22d8c056c963ddf4375e44f76f101d94d382da1fd39ac7a19a773"
+  }
+}

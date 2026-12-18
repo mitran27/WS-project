@@ -238,9 +238,41 @@ def cmd_qexport(cfg, args):
     _print(export_pools(cfg, args.splits, args.pools_from, args.shuffle, Path(args.out)))
 
 
+def cmd_qstudent(cfg, args):
+    from rerank.q.student import run
+    run(cfg, args.backbone, tuple(args.kinds), args.train_split)
+
+
 def cmd_qdense(cfg, args):
     from rerank.q.dense import run
     _print(run(cfg, args.backbone, tuple(args.teachers)))
+
+
+def cmd_qfinal(cfg, args):
+    from rerank.q import serve
+    if args.action == "build":
+        _print(serve.build(cfg, args.seed))
+    elif args.action == "check":
+        _print(serve.verify_live(cfg, queries=args.queries))
+    elif args.action == "calib":
+        _print(serve.calibration_report(cfg))
+    else:                                               # ask: query text -> BM25 top-depth -> CARE
+        if not args.query:
+            raise SystemExit("qfinal ask needs a query")
+        out = serve.Search(cfg, serve.CARE.load())(" ".join(args.query), args.depth)
+        if args.json:
+            _print({k: v for k, v in out.items() if k != "texts"})
+            return
+        print(f"query: {out['query']}\ncandidates: {out['candidates']} (BM25 top-{args.depth}, course corpus)")
+        print(f"answerability P(any relevant) = {out['answerability']:.3f} | expected relevant = "
+              f"{out['expected_count']:.2f} | return {out['return_count']}"
+              f"{' (ABSTAIN)' if out['abstain'] else ''} | expected F1 = {out['expected_f1']:.3f}")
+        for x in out["ranking"][:args.show]:
+            mark = "*" if x["rank"] <= out["return_count"] else " "
+            print(f"{mark}{x['rank']:>3}  p={x['p_relevant']:.3f}  r={x['score']:+.3f}  {x['id']:>8}  "
+                  f"{out['texts'][x['id']][:90]}")
+        print(f"(* = returned)  bm25 {out['bm25_ms']:.0f} ms, reranker {out['reranker_ms']:.0f} ms, "
+              f"head {out['head_ms']:.0f} ms | {out['model']['backbone']} | calibration: {out['model']['calibration_domain']}")
 
 
 def cmd_qdrank(cfg, args):
@@ -537,6 +569,15 @@ def main(argv=None) -> None:
     s = sub.add_parser("qdense", help="main experiment: decision heads on dense TREC DL labels (DL22/23 fit, DL21 "
                        "selection, DL19/20 test) vs calibration and score-only controls; optional teacher rows")
     s.add_argument("backbone"); s.add_argument("--teachers", nargs="*", default=[]); s.set_defaults(fn=cmd_qdense)
+    s = sub.add_parser("qfinal", help="CARE, the final model (rerank.q.serve): build the folder, ask a query "
+                       "(BM25 -> frozen Ettin-400m -> head), live-vs-cache check, calibration report")
+    s.add_argument("action", choices=("build", "ask", "check", "calib")); s.add_argument("query", nargs="*")
+    s.add_argument("--seed", type=int, default=13); s.add_argument("--depth", type=int, default=100)
+    s.add_argument("--show", type=int, default=10); s.add_argument("--queries", type=int, default=10)
+    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_qfinal)
+    s = sub.add_parser("qstudent", help="count student distilled from the API teachers, used as a count prior (CPU)")
+    s.add_argument("backbone"); s.add_argument("--kinds", nargs="*", default=["g0", "g2"])
+    s.add_argument("--train-split", default="qtrain"); s.set_defaults(fn=cmd_qstudent)
     s = sub.add_parser("qdrank", help="candidate-aware ranking on dense graded TREC DL labels: two-backbone fusion "
                        "baselines (incl. per-query oracle) vs residual LambdaRank + grade heads")
     s.add_argument("a"); s.add_argument("b"); s.set_defaults(fn=cmd_qdrank)

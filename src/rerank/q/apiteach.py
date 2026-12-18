@@ -43,13 +43,17 @@ QUESTIONS = {
 
 
 class Budget:
+    """Spend shared by every concurrent process: each add re-reads the file under an flock."""
     def __init__(self, path, cap: float) -> None:
         self.path, self.cap, self.lock = path, cap, threading.Lock()
         self.spent = json.loads(path.read_text())["usd"] if path.exists() else 0.0
 
     def add(self, usd: float) -> None:
-        with self.lock:
-            self.spent += usd
+        import fcntl
+        with self.lock, open(str(self.path) + ".lock", "w") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            cur = json.loads(self.path.read_text())["usd"] if self.path.exists() else 0.0
+            self.spent = cur + usd
             self.path.write_text(json.dumps({"usd": round(self.spent, 6)}))
 
     def over(self) -> bool:

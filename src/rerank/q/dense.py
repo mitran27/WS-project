@@ -39,12 +39,14 @@ from torch import nn
 
 from rerank.config import Config
 from rerank.data.splits import split_spec
-from rerank.q.decide import fit_platt_raw
+from rerank.decision import expected_f1_curve
+from rerank.q.decide import fit_platt_raw, ranking
 from rerank.q.store import Cache
 
 TRAIN, SELECT, TEST, GUARD = ("dl22", "dl23"), "dl21", ("dl19", "dl20"), "seldev"
 SEEDS, STEPS, LR, QPS, KMAX, WINDOW = (13, 14, 15), (0, 100, 300, 500), 1e-4, 8, 10, 32
-TOL_PASS, TOL_ANS = 1.02, 0.005   # selection slack vs offset: passage Brier x1.02 (DL21 and seldev), ans. Brier +0.005
+TOL_PASS, TOL_ANS = 1.02, 0.005   # selection slack vs offset: passage Brier x1.02 (DL21 judged, seldev weak-label), ans. Brier +0.005
+CAPK = 9                          # API teachers answer counts 0..9, where 9 means "9 or more"
 SIZES = {"att-256x2": (256, 2), "att-512x2": (512, 2), "att-512x3": (512, 3)}
 W_COUNT, W_ANS, W_TEACH = 1.0, 1.0, 0.5
 
@@ -58,7 +60,8 @@ class Split:
         self.name, self.thr = split, split_spec(cfg, split).threshold
         self.qids = list(c.by_qid)
         rows = [c.by_qid[q] for q in self.qids]
-        rows = [rw[np.argsort(-c.r[rw], kind="stable")[:depth]] for rw in rows]     # ranked by r (never changed)
+        # ranked by r, ties by descending passage id: the report's rule (decide.ranking), so every prefix matches it
+        rows = [rw[ranking(c.r[rw], np.array([c.pids[j] for j in rw]))[:depth]] for rw in rows]
         n, w = len(rows), max(len(rw) for rw in rows)
         self.feats = torch.zeros(n, w, c.dim)
         self.r = torch.zeros(n, w)
@@ -77,23 +80,39 @@ class Split:
         self.n_rel = self.rel.sum(1).float()
         self.dim = c.dim
 
-    def teacher(self, cfg: Config, name: str) -> torch.Tensor | None:
-        """Teacher expected count per pool (its top-32 window mapped to our rows by pid), NaN where missing."""
+    def teacher(self, cfg: Config, name: str) -> tuple:
+        """One teacher's count distribution [pools, 10] (NaN where missing) and its window mask [pools, width]: the
+        rows the teacher saw, matched by passage id. Raises if the file is missing (a named row must test its teacher)."""
         f = cfg.work / "teachers" / name / f"{self.name}.npz"
         if not f.exists():
-            return None
+            raise FileNotFoundError(f"teacher {name}: no {f}")
         z = np.load(f, allow_pickle=False)
         offs, pid, probs = z["offs"], z["pid"], z["probs"]
-        by_q = {str(q): (set(pid[offs[i]:offs[i + 1]].tolist()), probs[i]) for i, q in enumerate(z["qid"])}
-        exp = torch.full((len(self.qids),), float("nan"))
-        self.twin = torch.zeros_like(self.valid)                 # teacher window: rows the teacher saw
+        by_q = {str(q): (frozenset(pid[offs[i]:offs[i + 1]].tolist()), probs[i]) for i, q in enumerate(z["qid"])}
+        dist = torch.full((len(self.qids), 10), float("nan"))
+        win = torch.zeros_like(self.valid)
+        seen = []
         for i, q in enumerate(self.qids):
-            if q in by_q and not np.isnan(by_q[q][1][0]):
-                exp[i] = float(by_q[q][1] @ np.arange(10))
-                seen = by_q[q][0]
-                for j, p in enumerate(self.pids[i]):
-                    self.twin[i, j] = p in seen
-        return exp
+            ids, pr = by_q.get(q, (frozenset(), None))
+            seen.append(ids)
+            if pr is not None and not np.isnan(pr[0]):
+                dist[i] = torch.from_numpy(pr.astype(np.float32))
+            for j, p in enumerate(self.pids[i]):
+                win[i, j] = p in ids
+        return dist, win, seen
+
+
+def load_teacher(cfg: Config, split: Split, spec: str) -> dict:
+    """`jev`, `gemini` or a mixture `jev+gemini` (equal-weight mixture of the count distributions, only where every
+    member answered, and only if every member saw the same passages)."""
+    parts = [split.teacher(cfg, n) for n in spec.split("+")]
+    dist, win, seen = parts[0]
+    for d2, w2, s2 in parts[1:]:
+        bad = sum(a != b for a, b in zip(seen, s2))
+        if bad:
+            raise ValueError(f"teacher mixture {spec} on {split.name}: {bad} pools with different windows")
+        dist = dist + d2                                          # NaN where any member is missing
+    return {"dist": dist / len(parts), "win": win}
 
 
 # ----------------------------------------------------------------------------------------------------- models
@@ -150,27 +169,43 @@ def losses(o: dict, logit: torch.Tensor, s: Split, idx: torch.Tensor, teach: tor
     l_pass = ((bce * j).sum(1) / j.sum(1).clamp(min=1)).mean()
     l_cnt = ((torch.log1p(o["count"]) - torch.log1p(s.n_rel[idx])) ** 2).mean()
     has = (s.n_rel[idx] > 0).float()
-    l_ans = nn.functional.binary_cross_entropy(o["ans"].clamp(1e-6, 1 - 1e-6), has)
+    L = o["log_none"]                                            # log P(no relevant), exact: no clamp, no dead gradients
+    l_ans = (has * -torch.log((-torch.expm1(L)).clamp(min=1e-30)) + (1 - has) * -L).mean()
     out = {"pass": l_pass, "count": l_cnt, "ans": l_ans}
     if teach is not None:
-        t = teach[idx]
-        ok = ~torch.isnan(t)
+        dist, win = teach["dist"][idx], teach["win"][idx]
+        ok = ~torch.isnan(dist[:, 0])
         if ok.any():
-            cw = (o["p"] * s.twin[idx]).sum(1)                   # expected count on the teacher's window
-            out["teach"] = ((torch.log1p(cw[ok]) - torch.log1p(t[ok])) ** 2).mean()
+            if teach.get("kind", "thr") == "mean":               # ablation: capped mean count on the window
+                cw = tail(count_pmf(o["p"] * win)).sum(1)            # capped like the teacher's mean
+                tm = dist @ torch.arange(10, dtype=dist.dtype)
+                out["teach"] = ((torch.log1p(cw[ok]) - torch.log1p(tm[ok])) ** 2).mean()
+            else:                                                # P(count >= k), k = 1..9, 9 = "9 or more"
+                st = tail(count_pmf(o["p"] * win))
+                tt = dist.flip(1).cumsum(1).flip(1)[:, 1:]
+                out["teach"] = ((st[ok] - tt[ok]) ** 2).mean()
     return out
 
 
+def count_pmf(p: torch.Tensor) -> torch.Tensor:
+    """Distribution of the number of positives among independent Bernoullis p [b, w], on 0..CAPK (CAPK absorbs >=)."""
+    pmf = torch.zeros(p.shape[0], CAPK + 1, dtype=p.dtype)
+    pmf[:, 0] = 1.0
+    for j in range(p.shape[1]):
+        q = p[:, j:j + 1]
+        up = torch.cat([torch.zeros_like(pmf[:, :1]), pmf[:, :-1]], 1)
+        up[:, -1] = up[:, -1] + pmf[:, -1]                       # absorbing top bin
+        pmf = pmf * (1 - q) + up * q
+    return pmf
+
+
+def tail(pmf: torch.Tensor) -> torch.Tensor:
+    return pmf.flip(1).cumsum(1).flip(1)[:, 1:]
+
+
 def cutoff(p: np.ndarray) -> int:
-    """k in 0..KMAX maximising expected F1 (p in rank order)."""
-    tot = p.sum()
-    best, kb = float(np.prod(1 - p)), 0
-    cs = np.cumsum(p)
-    for k in range(1, min(KMAX, len(p)) + 1):
-        v = 2 * cs[k - 1] / (k + tot)
-        if v > best:
-            best, kb = v, k
-    return kb
+    """k in 0..KMAX maximising exact expected F1 of the top-k prefix in raw rank order (k = 0: abstain)."""
+    return int(np.argmax(expected_f1_curve(p, max_k=KMAX)))
 
 
 def metrics(p: torch.Tensor, s: Split) -> dict:
@@ -180,22 +215,25 @@ def metrics(p: torch.Tensor, s: Split) -> dict:
     ans = 1 - torch.prod(1 - p, 1)
     j = s.judged
     pb = (((p - s.rel.float()) ** 2) * j).sum(1) / j.sum(1).clamp(min=1)
-    f1 = []
+    v = s.valid.float()                                          # weak-label Brier: unjudged rows count as negatives
+    wb = (((p - s.rel.float()) ** 2) * v).sum(1) / v.sum(1).clamp(min=1)
+    f1, ks = [], []
     for i in range(len(s.qids)):
-        pi = p[i][s.valid[i]].numpy()
+        pi = p[i][s.valid[i]].double().numpy()
         k = cutoff(pi)
+        ks.append(k)
         n = float(s.n_rel[i])
         hit = float(s.rel[i, :k].sum())
         f1.append((1.0 if n == 0 else 0.0) if k == 0 else 2 * hit / (k + n))
     return {"count_err": (cnt - s.n_rel).numpy(), "count_ae": (cnt - s.n_rel).abs().numpy(),
-            "pass_brier": pb.numpy(), "ans_brier": ((ans - (s.n_rel > 0).float()) ** 2).numpy(),
-            "f1": np.array(f1), "k": np.array([cutoff((p[i][s.valid[i]]).numpy()) for i in range(len(s.qids))])}
+            "pass_brier": pb.numpy(), "weak_brier": wb.numpy(), "ans_brier": ((ans - (s.n_rel > 0).float()) ** 2).numpy(),
+            "f1": np.array(f1), "k": np.array(ks, dtype=float), "abstain": (np.array(ks) == 0).astype(float)}
 
 
 def summary(m: dict) -> dict:
     return {"count_mae": float(m["count_ae"].mean()), "count_signed": float(m["count_err"].mean()),
-            "pass_brier": float(m["pass_brier"].mean()), "ans_brier": float(m["ans_brier"].mean()),
-            "f1": float(m["f1"].mean()), "mean_k": float(m["k"].mean()), "abstain": float((m["k"] == 0).mean())}
+            "pass_brier": float(m["pass_brier"].mean()), "weak_brier": float(m["weak_brier"].mean()), "ans_brier": float(m["ans_brier"].mean()),
+            "f1": float(m["f1"].mean()), "mean_k": float(m["k"].mean()), "abstain": float(m["abstain"].mean())}
 
 
 def bootstrap(a: np.ndarray, b: np.ndarray, reps: int = 2000, seed: int = 13) -> dict:
@@ -222,6 +260,33 @@ def fit_offset(ref: dict, splits: dict) -> float:
         return tot
     opt.step(closure)
     return float(d.detach())
+
+
+def fit_shift3(ref: dict, splits: dict) -> float:
+    """One global logit shift on DL22/23 with the heads' own three human losses (passage + count + answerability):
+    the fair 'no per-query variation' baseline for every learned head."""
+    d = torch.zeros(1, requires_grad=True)
+    opt = torch.optim.LBFGS([d], max_iter=100)
+
+    def closure():
+        opt.zero_grad()
+        tot = 0
+        for n in TRAIN:
+            s = splits[n]
+            lg = ref[n] + d
+            ls = losses(outputs(lg, s.valid), lg, s, torch.arange(len(s.qids)))
+            tot = tot + (ls["pass"] + W_COUNT * ls["count"] + W_ANS * ls["ans"]) / len(TRAIN)
+        tot.backward()
+        return tot
+    opt.step(closure)
+    return float(d.detach())
+
+
+def parse_row(row: str) -> tuple:
+    """'att-512x3+jev+gemini~mean' -> ('att-512x3', 'jev+gemini', 'mean'); teacher None for plain rows."""
+    base, _, rest = row.partition("+")
+    spec, _, kind = rest.partition("~")
+    return base, (spec or None), (kind or "thr")
 
 
 def fit_glm(ref: dict, splits: dict) -> tuple:
@@ -251,11 +316,12 @@ def train_head(row: str, splits: dict, ref: dict, teach: dict | None, seed: int,
     """Returns {step: {split: probabilities}} for the checkpoint steps."""
     torch.manual_seed(seed)
     dim = splits[TRAIN[0]].dim
-    if row.startswith("ffn"):
+    base = parse_row(row)[0]
+    if base.startswith("ffn"):
         head = Head(dim, "ffn", 512, 1)
     else:
-        width, depth = SIZES[row.split("+")[0].replace("-nocount", "")]
-        head = Head(dim, "att", width, depth, count="-nocount" not in row)
+        width, depth = SIZES[base.replace("-nocount", "")]
+        head = Head(dim, "att", width, depth, count="-nocount" not in base)
     opt = torch.optim.AdamW(head.parameters(), lr=LR, weight_decay=0.01)
     rng = np.random.default_rng(seed)                           # same query batches for every row of a seed
     tq = [(n, i) for n in TRAIN for i in range(len(splits[n].qids))]
@@ -300,6 +366,12 @@ def _apply(head: Head, s: Split, bs: int = 64) -> torch.Tensor:
 
 
 # ----------------------------------------------------------------------------------------------------- driver
+def seed_metrics(plist: list, s: Split) -> dict:
+    """Per-query metrics averaged over seeds (what selection averages too); plist = one probability tensor per seed."""
+    ms = [metrics(p, s) for p in plist]
+    return {m: np.mean([x[m] for x in ms], 0) for m in ms[0]}
+
+
 def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) -> dict:
     out = cfg.work / "dense" / tag
     out.mkdir(parents=True, exist_ok=True)
@@ -308,7 +380,7 @@ def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) 
     def log(msg):
         print(msg, flush=True); logf.write(msg + "\n"); logf.flush()
     t0 = time.time()
-    log(f"== dense decision experiment on {tag} ({time.strftime('%F %T')})")
+    log(f"== dense decision experiment v2 on {tag} ({time.strftime('%F %T')})")
     calib = Cache(cfg.work / "features" / tag / "calib")
     cthr = split_spec(cfg, "calib").threshold
     A, B = fit_platt_raw(calib.r, (calib.grades >= cthr).astype(np.float32))   # judged positive vs the rest
@@ -317,70 +389,96 @@ def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) 
     ref0 = {n: A * s.r + B for n, s in splits.items()}
     d = fit_offset(ref0, splits)
     ref1 = {n: v + d for n, v in ref0.items()}
-    log(f"platt A={A:.4f} B={B:.4f}; DL22/23 offset {d:+.4f}")
+    d3 = fit_shift3(ref0, splits)
+    log(f"platt A={A:.4f} B={B:.4f}; DL22/23 offset (passage BCE) {d:+.4f}; shift (all three losses) {d3:+.4f}")
     glm = fit_glm(ref1, splits)
-    probs = {"platt": {n: torch.sigmoid(v) * splits[n].valid for n, v in ref0.items()},
-             "offset": {n: torch.sigmoid(v) * splits[n].valid for n, v in ref1.items()},
-             "scoreglm": {n: torch.sigmoid(v) * splits[n].valid for n, v in glm.items()}}
+    sig = lambda ref: {n: torch.sigmoid(v) * splits[n].valid for n, v in ref.items()}
+    seeds = {"platt": [sig(ref0)], "offset": [sig(ref1)], "shift3": [sig({n: v + d3 for n, v in ref0.items()})],
+             "scoreglm": [sig(glm)]}
+    specs = {spec for spec in teachers}
     teach = {}
-    for t in teachers:
-        tt = {n: splits[n].teacher(cfg, t) for n in TRAIN}
-        if all(v is not None for v in tt.values()):
-            teach[t] = tt
-            log(f"teacher {t}: " + ", ".join(f"{n} {int((~torch.isnan(v)).sum())} pools" for n, v in tt.items()))
-        else:
-            log(f"teacher {t}: no DL22/23 scores, row skipped")
-    rows = rows or (("ffn",) + tuple(SIZES) + ("att-512x3-nocount",) + tuple(f"att-512x3+{t}" for t in teach))
-    sel_ref = {k: summary(metrics(probs["offset"][k], splits[k])) for k in (SELECT, GUARD)}
-    chosen, seldetail, fixed = {}, {}, {}
+    for spec in sorted(specs):
+        teach[spec] = {n: load_teacher(cfg, splits[n], spec) for n in TRAIN}
+        log(f"teacher {spec}: " + ", ".join(f"{n} {int((~torch.isnan(v['dist'][:, 0])).sum())}/{len(splits[n].qids)} pools"
+                                           for n, v in teach[spec].items()))
+    rows = rows or (("ffn",) + tuple(SIZES) + ("att-512x3-nocount",) + tuple(f"att-512x3+{t}" for t in sorted(specs))
+                    + tuple(f"att-512x3+{t}~mean" for t in sorted(specs) if "+" in t))
+    ref_sel = {SELECT: summary(metrics(seeds["offset"][0][SELECT], splits[SELECT])),
+               GUARD: summary(metrics(seeds["offset"][0][GUARD], splits[GUARD]))}
+    chosen, seldetail, sel_mae = {}, {}, {}
     for row in rows:
-        tname = row.split("+")[1] if "+" in row else None
-        cache = out / f"snaps_{row}.pt"
+        _, spec, kind = parse_row(row)
+        if spec and spec not in teach:
+            raise ValueError(f"row {row}: teacher {spec} not loaded (pass it in teachers)")
+        tch = {n: {**v, "kind": kind} for n, v in teach[spec].items()} if spec else None
+        cache = out / f"snaps_v2_{row}.pt"
         if cache.exists():
             snaps = torch.load(cache)
         else:
-            snaps = {sd: train_head(row, splits, ref1, teach.get(tname) if tname else None, sd, log) for sd in SEEDS}
+            snaps = {sd: train_head(row, splits, ref1, tch, sd, log) for sd in SEEDS}
             torch.save(snaps, cache)
         cand = []
         for st in STEPS:
             ms = {k: [summary(metrics(snaps[sd][st][k], splits[k])) for sd in SEEDS] for k in (SELECT, GUARD)}
             avg = {k: {m: float(np.mean([x[m] for x in v])) for m in v[0]} for k, v in ms.items()}
-            ok = (avg[SELECT]["pass_brier"] <= TOL_PASS * sel_ref[SELECT]["pass_brier"]
-                  and avg[SELECT]["ans_brier"] <= sel_ref[SELECT]["ans_brier"] + TOL_ANS
-                  and avg[GUARD]["pass_brier"] <= TOL_PASS * sel_ref[GUARD]["pass_brier"])
-            cand.append((st, ok, avg[SELECT]["count_mae"], avg[SELECT]["pass_brier"], avg[GUARD]["pass_brier"]))
-        good = [c for c in cand if c[1]]
-        best = min(good, key=lambda c: (c[2], c[3], c[0])) if good else cand[0]
-        chosen[row] = best[0]
+            ok = (avg[SELECT]["pass_brier"] <= TOL_PASS * ref_sel[SELECT]["pass_brier"]
+                  and avg[SELECT]["ans_brier"] <= ref_sel[SELECT]["ans_brier"] + TOL_ANS
+                  and avg[GUARD]["weak_brier"] <= TOL_PASS * ref_sel[GUARD]["weak_brier"])
+            cand.append((st, ok, avg[SELECT]["count_mae"], avg[SELECT]["pass_brier"], avg[GUARD]["weak_brier"]))
+        # promote a later step only if strictly better DL21 count MAE than the start; ties -> earlier step
+        good = [c for c in cand if c[1] and (c[0] == 0 or c[2] < cand[0][2])]
+        # a warm-started head may fail every guard at step 0 too: fall back to the reference (offset) explicitly
+        best = min(good, key=lambda c: (c[2], c[3], c[0])) if good else None
+        if best is None:                                          # no eligible checkpoint at all: reference stands
+            chosen[row], sel_mae[row] = "ref", ref_sel[SELECT]["count_mae"]
+            seeds[row] = seeds["offset"] * len(SEEDS)
+            seeds[f"{row}@{STEPS[-1]}"] = [snaps[sd][STEPS[-1]] for sd in SEEDS]
+            chosen[f"{row}@{STEPS[-1]}"] = STEPS[-1]
+            seldetail[row] = [{"step": c[0], "eligible": c[1], "dl21_count_mae": round(c[2], 4),
+                               "dl21_pass_brier": round(c[3], 5), "seldev_weak_brier": round(c[4], 5)} for c in cand]
+            log(f"{row}: no eligible checkpoint, reference (offset) kept")
+            continue
+        chosen[row], sel_mae[row] = best[0], best[2]
         seldetail[row] = [{"step": c[0], "eligible": c[1], "dl21_count_mae": round(c[2], 4),
-                           "dl21_pass_brier": round(c[3], 5), "seldev_pass_brier": round(c[4], 5)} for c in cand]
-        probs[row] = {k: torch.stack([snaps[sd][best[0]][k] for sd in SEEDS]).mean(0) for k in TEST + (SELECT, GUARD)}
-        fixed[row] = {k: torch.stack([snaps[sd][STEPS[-1]][k] for sd in SEEDS]).mean(0) for k in TEST + (SELECT, GUARD)}
-        log(f"{row}: chosen step {best[0]} ({'eligible' if good else 'no eligible checkpoint: reference kept'})")
-    for row, pr in fixed.items():                                # no selection: every head at its last step
-        probs[f"{row}@{STEPS[-1]}"] = pr
+                           "dl21_pass_brier": round(c[3], 5), "seldev_weak_brier": round(c[4], 5)} for c in cand]
+        seeds[row] = [snaps[sd][best[0]] for sd in SEEDS]
+        seeds[f"{row}@{STEPS[-1]}"] = [snaps[sd][STEPS[-1]] for sd in SEEDS]
         chosen[f"{row}@{STEPS[-1]}"] = STEPS[-1]
-    # ------------------------------------------------------------- test (DL19, DL20, pooled), paired vs offset
-    res = {"backbone": tag, "platt": [A, B], "offset": d, "chosen_step": chosen, "selection": seldetail,
-           "selection_reference": sel_ref, "teachers": list(teach), "rows": {}}
-    base = {k: metrics(probs["offset"][k], splits[k]) for k in TEST}
-    for row, pr in probs.items():
-        ms = {k: metrics(pr[k], splits[k]) for k in TEST}
+        log(f"{row}: chosen step {best[0]}" + ("" if best[0] else " (start kept: no step cleared the rule)"))
+    # ------------------------------------------------------------- test: DL19, DL20, pooled; seeds averaged per query
+    res = {"version": 2, "backbone": tag, "platt": [A, B], "offset": d, "shift3": d3, "chosen_step": chosen,
+           "selection": seldetail, "selection_reference": ref_sel, "teachers": sorted(teach), "rows": {}}
+    M = ("count_ae", "pass_brier", "ans_brier", "f1")
+    per = {row: {k: seed_metrics([p[k] for p in pl], splits[k]) for k in TEST + (SELECT,)} for row, pl in seeds.items()}
+    for row, pl in list(seeds.items()):                       # the seed ensemble, labelled separately
+        if len(pl) > 1 and "@" not in row:
+            per[f"{row}-ens"] = {k: metrics(torch.stack([p[k] for p in pl]).mean(0), splits[k]) for k in TEST + (SELECT,)}
+            chosen[f"{row}-ens"] = chosen[row]
+    pool = lambda m: {x: np.concatenate([m[k][x] for k in TEST]) for x in m[TEST[0]]}
+    for row, ms in per.items():
         r = {k: summary(ms[k]) for k in TEST}
-        pooled = {m: np.concatenate([ms[k][m] for k in TEST]) for m in ms[TEST[0]]}
-        bpooled = {m: np.concatenate([base[k][m] for k in TEST]) for m in base[TEST[0]]}
-        r["pooled"] = summary(pooled)
-        r["vs_offset"] = {m: {**{k: bootstrap(ms[k][m], base[k][m]) for k in TEST},
-                              "pooled": bootstrap(pooled[m], bpooled[m])}
-                          for m in ("count_ae", "pass_brier", "ans_brier", "f1")}
-        r["dl21"] = summary(metrics(pr[SELECT], splits[SELECT]))
-        twin = row.split("+")[0] + (row[row.index("@"):] if "@" in row else "") if "+" in row else None
-        if twin in probs:                                        # teacher row vs the same head without the teacher
-            tm = {k: metrics(probs[twin][k], splits[k]) for k in TEST}
-            r["vs_twin"] = {"twin": twin, **{m: bootstrap(pooled[m], np.concatenate([tm[k][m] for k in TEST]))
-                                             for m in ("count_ae", "pass_brier", "ans_brier", "f1")}}
+        pooled = pool(ms)
+        r["pooled"], r["dl21"] = summary(pooled), summary(ms[SELECT])
+        for refname in ("offset", "shift3"):
+            bp = pool(per[refname])
+            r[f"vs_{refname}"] = {m: {**{k: bootstrap(ms[k][m], per[refname][k][m]) for k in TEST},
+                                      "pooled": bootstrap(pooled[m], bp[m])} for m in M}
+        base, spec, kind = parse_row(row.split("@")[0].replace("-ens", ""))
+        if spec:
+            suffix = row[len(row.split("@")[0].replace("-ens", "")):] if ("@" in row or row.endswith("-ens")) else ""
+            twin = base + suffix
+            if twin in per:
+                tp = pool(per[twin])
+                r["vs_twin"] = {"twin": twin, **{m: bootstrap(pooled[m], tp[m]) for m in M}}
+                if row in sel_mae and base in sel_mae:
+                    r["promoted_over_twin_on_dl21"] = bool(sel_mae[row] < sel_mae[base])
         res["rows"][row] = r
-        np.savez_compressed(out / f"preds_{row}.npz", **{k: pr[k].numpy() for k in TEST})
+        np.savez_compressed(out / f"perquery_{row}.npz", qids=np.array(sum((splits[k].qids for k in TEST), [])),
+                            **{m: pooled[m] for m in pooled})
+    for row, pl in seeds.items():                              # per-seed, per-query test metrics (for seed spread)
+        if len(pl) > 1:
+            np.savez_compressed(out / f"perseed_{row}.npz", **{f"s{sd}_{m}": np.concatenate(
+                [metrics(p[k], splits[k])[m] for k in TEST]) for sd, p in zip(SEEDS, pl) for m in M})
     res["seconds"] = round(time.time() - t0, 1)
     (out / "results.json").write_text(json.dumps(res, indent=2))
     (out / "tables.md").write_text(tables(res))
@@ -389,24 +487,45 @@ def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) 
 
 
 def tables(res: dict) -> str:
-    L = [f"# Dense decision experiment: {res['backbone']}", "",
-         f"Platt on calib A={res['platt'][0]:.4f} B={res['platt'][1]:.4f}; DL22/23 global offset {res['offset']:+.4f}. "
-         "Test = DL19 + DL20 (pooled), seeds averaged per query; differences vs `offset` with 95% paired bootstrap.", "",
-         "| row | step | count MAE | signed | passage Brier | ans. Brier | F1 | mean k | ΔMAE [95% CI] | ΔF1 [95% CI] |",
+    """Validation-only unless RERANK_OPEN_TEST=1 (review round 3: lock choices before reading DL19/20)."""
+    import os
+    if os.environ.get("RERANK_OPEN_TEST") != "1":
+        L = [f"# Dense decision experiment v2: {res['backbone']} (validation only; test sealed)", "",
+             f"offset {res['offset']:+.4f}; shift3 {res['shift3']:+.4f}. Selection on DL21 with guards.", "",
+             "| row | step | DL21 count MAE | DL21 signed | DL21 passage Brier | DL21 ans. Brier | DL21 F1 | DL21 abstain |",
+             "|---|---|---|---|---|---|---|---|"]
+        for row, r in res["rows"].items():
+            d = r["dl21"]
+            L.append(f"| {row} | {res['chosen_step'].get(row, '-')} | {d['count_mae']:.3f} | {d['count_signed']:+.3f} | "
+                     f"{d['pass_brier']:.4f} | {d['ans_brier']:.4f} | {d['f1']:.3f} | {d['abstain']:.2f} |")
+        tw = {row: r for row, r in res["rows"].items() if "promoted_over_twin_on_dl21" in r}
+        if tw:
+            L += ["", "| teacher row | promoted over its human-only twin on DL21 |", "|---|---|"]
+            L += [f"| {row} | {r['promoted_over_twin_on_dl21']} |" for row, r in tw.items()]
+        return "\n".join(L) + "\n"
+    L = [f"# Dense decision experiment v2: {res['backbone']}", "",
+         f"Platt on calib A={res['platt'][0]:.4f} B={res['platt'][1]:.4f}; DL22/23 offset {res['offset']:+.4f} "
+         f"(passage BCE); shift3 {res['shift3']:+.4f} (passage + count + answerability). Test = DL19 + DL20 pooled; "
+         "per-query metrics averaged over seeds (`-ens` rows: seed ensemble). Count and F1 are over the full top 100 "
+         "(qrel proxy: unjudged = not relevant). Differences with 95% paired bootstrap; negative ΔMAE is better.", "",
+         "| row | step | count MAE | signed | passage Brier | ans. Brier | F1 | mean k | ΔMAE vs shift3 | ΔF1 vs shift3 |",
          "|---|---|---|---|---|---|---|---|---|---|"]
     ci = lambda x: f"{x['diff']:+.3f} [{x['lo']:+.3f}, {x['hi']:+.3f}]"
     for row, r in res["rows"].items():
-        p, v = r["pooled"], r["vs_offset"]
+        p, v = r["pooled"], r["vs_shift3"]
         L.append(f"| {row} | {res['chosen_step'].get(row, '-')} | {p['count_mae']:.3f} | {p['count_signed']:+.3f} | "
                  f"{p['pass_brier']:.4f} | {p['ans_brier']:.4f} | {p['f1']:.3f} | {p['mean_k']:.2f} | "
                  f"{ci(v['count_ae']['pooled'])} | {ci(v['f1']['pooled'])} |")
-    tw = {row: r["vs_twin"] for row, r in res["rows"].items() if "vs_twin" in r}
+    tw = {row: r for row, r in res["rows"].items() if "vs_twin" in r}
     if tw:
-        L += ["", "Teacher vs the same head without it (pooled DL19+20, 95% paired bootstrap; negative ΔMAE = better):", "",
-              "| row | twin | ΔMAE [95% CI] | ΔF1 [95% CI] | Δpassage Brier [95% CI] |", "|---|---|---|---|---|"]
+        L += ["", "Teacher vs the same head without it (pooled DL19+20):", "",
+              "| row | twin | promoted on DL21 | ΔMAE [95% CI] | ΔF1 [95% CI] | Δpassage Brier [95% CI] |",
+              "|---|---|---|---|---|---|"]
         ci4 = lambda x: f"{x['diff']:+.4f} [{x['lo']:+.4f}, {x['hi']:+.4f}]"
-        for row, v in tw.items():
-            L.append(f"| {row} | {v['twin']} | {ci(v['count_ae'])} | {ci(v['f1'])} | {ci4(v['pass_brier'])} |")
+        for row, r in tw.items():
+            v = r["vs_twin"]
+            L.append(f"| {row} | {v['twin']} | {r.get('promoted_over_twin_on_dl21', '-')} | {ci(v['count_ae'])} | "
+                     f"{ci(v['f1'])} | {ci4(v['pass_brier'])} |")
     L += ["", "Per year (count MAE / F1):", "", "| row | DL19 | DL20 | DL21 (selection) |", "|---|---|---|---|"]
     for row, r in res["rows"].items():
         L.append(f"| {row} | {r['dl19']['count_mae']:.3f} / {r['dl19']['f1']:.3f} | "

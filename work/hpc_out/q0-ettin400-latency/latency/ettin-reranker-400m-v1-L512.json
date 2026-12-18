@@ -1,0 +1,71 @@
+{
+  "backbone": "ettin-reranker-400m-v1-L512",
+  "device": "NVIDIA A100-SXM4-40GB",
+  "dtype": "torch.bfloat16",
+  "batch_size": 128,
+  "split": "dl19",
+  "reranker": {
+    "20": {
+      "queries": 40,
+      "ms_median": 34.0,
+      "ms_p95": 44.4,
+      "peak_gpu_mb": 884
+    },
+    "50": {
+      "queries": 40,
+      "ms_median": 83.2,
+      "ms_p95": 104.5,
+      "peak_gpu_mb": 1110
+    },
+    "100": {
+      "queries": 40,
+      "ms_median": 168.4,
+      "ms_p95": 203.4,
+      "peak_gpu_mb": 1464
+    }
+  },
+  "head_gpu": {
+    "anchor 64x1": {
+      "params_m": 0.12,
+      "ms_per_query": 0.638
+    },
+    "default 256x1": {
+      "params_m": 1.05,
+      "ms_per_query": 0.659
+    },
+    "M 256x2": {
+      "params_m": 1.84,
+      "ms_per_query": 1.286
+    },
+    "L 512x2": {
+      "params_m": 6.83,
+      "ms_per_query": 1.219
+    },
+    "XL 512x3": {
+      "params_m": 9.98,
+      "ms_per_query": 1.792
+    }
+  },
+  "head_cpu_1thread": {
+    "anchor 64x1": {
+      "params_m": 0.12,
+      "ms_per_query": 0.67
+    },
+    "default 256x1": {
+      "params_m": 1.05,
+      "ms_per_query": 1.628
+    },
+    "M 256x2": {
+      "params_m": 1.84,
+      "ms_per_query": 2.896
+    },
+    "L 512x2": {
+      "params_m": 6.83,
+      "ms_per_query": 8.954
+    },
+    "XL 512x3": {
+      "params_m": 9.98,
+      "ms_per_query": 14.223
+    }
+  }
+}
