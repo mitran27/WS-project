@@ -1,0 +1,218 @@
+{
+  "BeIR/scifact": {
+    "revision": "b3b5335604bf5ee3c4447671af975ea25143d4f5",
+    "path": "data/external/beir/scifact/data",
+    "mb": 4.5
+  },
+  "BeIR/scifact-qrels": {
+    "revision": "2938d17dc3b09882fdb8c12bbbe2e2dc0e75a029",
+    "path": "data/external/beir/scifact/qrels",
+    "mb": 0.0
+  },
+  "BeIR/nfcorpus": {
+    "revision": "b5026a0e96e8a7ac4f95f482a596389289d46269",
+    "path": "data/external/beir/nfcorpus/data",
+    "mb": 3.3
+  },
+  "BeIR/nfcorpus-qrels": {
+    "revision": "a451b3b26d3ae1358f259c1a3a4dd61fcea35a65",
+    "path": "data/external/beir/nfcorpus/qrels",
+    "mb": 3.1
+  },
+  "BeIR/trec-covid": {
+    "revision": "7e16fde3016c639c7f856e803f4bab92645562c4",
+    "path": "data/external/beir/trec-covid/data",
+    "mb": 110.6
+  },
+  "BeIR/trec-covid-qrels": {
+    "revision": "532ac68ee6756ac22c9346eebf65bd3c6a042e10",
+    "path": "data/external/beir/trec-covid/qrels",
+    "mb": 1.0
+  },
+  "BeIR/webis-touche2020": {
+    "revision": "7ebed360c2743a0024cb96a404eb89e27c931ebc",
+    "path": "data/external/beir/webis-touche2020/data",
+    "mb": 356.8
+  },
+  "BeIR/webis-touche2020-qrels": {
+    "revision": "dea3c4c7339f61c3e1abc42b9bdbf337b115aa97",
+    "path": "data/external/beir/webis-touche2020/qrels",
+    "mb": 0.1
+  },
+  "BeIR/dbpedia-entity": {
+    "revision": "6029bd92b4a912ce92b2b0972999e297f76dbcbc",
+    "path": "data/external/beir/dbpedia-entity/data",
+    "mb": 984.2
+  },
+  "BeIR/dbpedia-entity-qrels": {
+    "revision": "c81f61ac54bbd5f162f9dc6ad36e236e2aeb8d82",
+    "path": "data/external/beir/dbpedia-entity/qrels",
+    "mb": 2.4
+  },
+  "orionweller/NevIR": {
+    "revision": "6263585072ce3b435ed09658613553fbf4e74184",
+    "path": "data/external/nevir",
+    "mb": 4.2
+  },
+  "freshstack/queries-oct-2024": {
+    "revision": "023ac3a14caf9d6ebb13d01adcfb8fa05e5a9630",
+    "path": "data/external/freshstack/queries",
+    "mb": 1.9
+  },
+  "freshstack/corpus-oct-2024": {
+    "revision": "069f66dc323e163b48b10d08408d282733d4393b",
+    "path": "data/external/freshstack/corpus",
+    "mb": 257.9
+  },
+  "xlangai/BRIGHT": {
+    "revision": "8c3fa985016abc6b0e914d82dd01950e0669c0b7",
+    "path": "data/external/bright",
+    "mb": 574.8
+  },
+  "url:msmarco-passagetest2019-top1000.tsv.gz": {
+    "url": "https://msmarco.z22.web.core.windows.net/msmarcoranking/msmarco-passagetest2019-top1000.tsv.gz",
+    "sha256": "360406fb796f5d22735c940d1bfa21558aca7282e1464feb402f3f58ecda5d9e",
+    "path": "data/external/msmarco-full/msmarco-passagetest2019-top1000.tsv.gz",
+    "mb": 26.6
+  },
+  "url:msmarco-test2019-queries.tsv.gz": {
+    "url": "https://msmarco.z22.web.core.windows.net/msmarcoranking/msmarco-test2019-queries.tsv.gz",
+    "sha256": "d66f01dfa8a3e60fe375ba645efc004f97ff4dd2a424536b8d5810c16182a3b5",
+    "path": "data/external/msmarco-doc/msmarco-test2019-queries.tsv.gz",
+    "mb": 0.0
+  },
+  "url:2019qrels-pass.txt": {
+    "url": "https://trec.nist.gov/data/deep/2019qrels-pass.txt",
+    "sha256": "8a1f10d550732e4cd91d7fc49846a3784de4040972f583e69285a88f3c5fee92",
+    "path": "data/external/msmarco-full/2019qrels-pass.txt",
+    "mb": 0.2
+  },
+  "url:msmarco-passagetest2020-top1000.tsv.gz": {
+    "url": "https://msmarco.z22.web.core.windows.net/msmarcoranking/msmarco-passagetest2020-top1000.tsv.gz",
+    "sha256": "f9e426ec2a254fc3aa4b18724885b4fd0e2eb4871959bf5d711f194b31fdc867",
+    "path": "data/external/msmarco-full/msmarco-passagetest2020-top1000.tsv.gz",
+    "mb": 26.2
+  },
+  "url:msmarco-test2020-queries.tsv.gz": {
+    "url": "https://msmarco.z22.web.core.windows.net/msmarcoranking/msmarco-test2020-queries.tsv.gz",
+    "sha256": "0c749b29fd8ca0ccbf129a1bdd283e4081d6c49e96d6bf6290ba554d5d71f7f1",
+    "path": "data/external/msmarco-doc/msmarco-test2020-queries.tsv.gz",
+    "mb": 0.0
+  },
+  "url:2020qrels-pass.txt": {
+    "url": "https://trec.nist.gov/data/deep/2020qrels-pass.txt",
+    "sha256": "60d4c34561f9687f8f73e0a752ba80ab80159b3e9c1bedd0a351f747ed6f5684",
+    "path": "data/external/msmarco-full/2020qrels-pass.txt",
+    "mb": 0.2
+  },
+  "url:msmarco-doctest2019-top100.gz": {
+    "url": "https://msmarco.z22.web.core.windows.net/msmarcoranking/msmarco-doctest2019-top100.gz",
+    "sha256": "44982e0825834a108baf07739acba26e9804e21acf1a8e9f7193fdcb320acf5e",
+    "path": "data/external/msmarco-doc/msmarco-doctest2019-top100.gz",
+    "mb": 0.2
+  },
+  "url:2019qrels-docs.txt": {
+    "url": "https://trec.nist.gov/data/deep/2019qrels-docs.txt",
+    "sha256": "0ba937b76cf869fc784ed85f604a9f1644b68961ec0197a4b81abc637bbfd791",
+    "path": "data/external/msmarco-doc/2019qrels-docs.txt",
+    "mb": 0.3
+  },
+  "url:msmarco-doctest2020-top100.gz": {
+    "url": "https://msmarco.z22.web.core.windows.net/msmarcoranking/msmarco-doctest2020-top100.gz",
+    "sha256": "971cabe4731d502ef78a940f753e9b815a273f7570776a4ee6d2382d9ec50fda",
+    "path": "data/external/msmarco-doc/msmarco-doctest2020-top100.gz",
+    "mb": 0.2
+  },
+  "url:2020qrels-docs.txt": {
+    "url": "https://trec.nist.gov/data/deep/2020qrels-docs.txt",
+    "sha256": "ebcd8fd48b6432456ba4d198ba8b63ef2894ab98bb4bcb335db22beeb8e287e2",
+    "path": "data/external/msmarco-doc/2020qrels-docs.txt",
+    "mb": 0.2
+  },
+  "BeIR/fiqa": {
+    "revision": "979c07a7cb5ccc6ca009792241fa1250b98055dd",
+    "path": "data/external/beir/fiqa/data",
+    "mb": 28.0
+  },
+  "BeIR/fiqa-qrels": {
+    "revision": "252958f2d646e22cab6d0c72dd3f0d5de6d0655a",
+    "path": "data/external/beir/fiqa/qrels",
+    "mb": 0.0
+  },
+  "BeIR/arguana": {
+    "revision": "9bcf8fc0320c4e3860e25b8b85fa205fcdd7078f",
+    "path": "data/external/beir/arguana/data",
+    "mb": 6.0
+  },
+  "BeIR/arguana-qrels": {
+    "revision": "ae5468c6f1c198109a8af5f0d4dc58bd18b6fea7",
+    "path": "data/external/beir/arguana/qrels",
+    "mb": 0.1
+  },
+  "BeIR/scidocs": {
+    "revision": "acebceec772628c6679d76d6cff30ad517d17f4e",
+    "path": "data/external/beir/scidocs/data",
+    "mb": 18.8
+  },
+  "BeIR/scidocs-qrels": {
+    "revision": "735ea1048e37b1ebce14c6dc3d33a5edaf66d3dc",
+    "path": "data/external/beir/scidocs/qrels",
+    "mb": 2.6
+  },
+  "BeIR/quora": {
+    "revision": "54934c6ffc800b0928b057f047315b5d1a1d71d8",
+    "path": "data/external/beir/quora/data",
+    "mb": 24.3
+  },
+  "BeIR/quora-qrels": {
+    "revision": "7906857d63e4b4d41fd16c954c929c3ff3c580d9",
+    "path": "data/external/beir/quora/qrels",
+    "mb": 0.3
+  },
+  "BeIR/nq": {
+    "revision": "b7253e6c379163d024ddb1d6948152a91a2e3b46",
+    "path": "data/external/beir/nq/data",
+    "mb": 764.3
+  },
+  "BeIR/nq-qrels": {
+    "revision": "519acd4e48bb3e5da22b2b888ce36c614f4f2bc9",
+    "path": "data/external/beir/nq/qrels",
+    "mb": 0.1
+  },
+  "BeIR/hotpotqa": {
+    "revision": "a7e8bab212f5a89f9be1bc9b654aa6dfa317f32b",
+    "path": "data/external/beir/hotpotqa/data",
+    "mb": 984.4
+  },
+  "BeIR/hotpotqa-qrels": {
+    "revision": "b15429e9244c8ec966985d7778427c3b1543b314",
+    "path": "data/external/beir/hotpotqa/qrels",
+    "mb": 0.5
+  },
+  "BeIR/fever": {
+    "revision": "426aea4d30c65c041f093ae072e25fb5a0e64659",
+    "path": "data/external/beir/fever/data",
+    "mb": 1951.5
+  },
+  "BeIR/fever-qrels": {
+    "revision": "64cd0e4ef9b63a88ac8e69d1133a2f649acd4745",
+    "path": "data/external/beir/fever/qrels",
+    "mb": 0.2
+  },
+  "BeIR/climate-fever": {
+    "revision": "d4edc15f76aef202e29b730b4d6801a7dd70df01",
+    "path": "data/external/beir/climate-fever/data",
+    "mb": 1946.7
+  },
+  "BeIR/climate-fever-qrels": {
+    "revision": "ca2c7ed51cf8b40c10c23a099a27eceb3678156b",
+    "path": "data/external/beir/climate-fever/qrels",
+    "mb": 0.1
+  },
+  "url:msmarco-docs.tsv.gz": {
+    "url": "https://msmarco.z22.web.core.windows.net/msmarcoranking/msmarco-docs.tsv.gz",
+    "sha256": "78f5cbaae6be4376561a3a16f475c9be6dbcd50e696a67b08fd825c21a263b35",
+    "path": "(streamed; only the documents in data/external/msmarco-doc/docs.tsv kept)",
+    "mb": 8446.3
+  }
+}

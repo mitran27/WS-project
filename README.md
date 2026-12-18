@@ -1,87 +1,113 @@
-# DecisionRanker: deciding how many ranked results to return
+# DecisionRanker: Teaching a Frozen Reranker How Many Results to Return
 
-CS-GY 6913 Web Search Engines (Prof. Torsten Suel), Fall 2026 · Project 16, Part II
-Mitran Ramesh Kumar and Sanchusri Kavitha Babu
+**Mitran Ramesh Kumar, Sanchusri Kavitha Babu**
+CS-GY 6913 Web Search Engines (Prof. Torsten Suel), NYU Tandon, Fall 2026 · Project 16
 
-DecisionRanker turns a frozen cross-encoder into a decision model. Ettin-400m (`cross-encoder/ettin-reranker-400m-v1`, revision `5dca362`) scores the BM25 top 100 of the course corpus and fixes the ranking. A 51.4M-parameter self-attention head then reads every candidate's pair vector at once and returns, for each query:
+[Paper (PDF)](paper/main.pdf) · [Where every number comes from](paper/SOURCES.md) · [Model card](paper/results/model/README.md)
+
+A reranker sorts candidates but cannot say how many of them are worth returning. **DecisionRanker** keeps a frozen cross-encoder's ranking and adds a 51.4M-parameter self-attention head that reads all candidates of a query at once. For every query it returns:
 
 - a calibrated probability that each passage is relevant;
 - the probability that any candidate is relevant (answerability);
 - the expected number of relevant candidates;
-- a return count k* in 0–10 that maximises expected F1, where k* = 0 means abstain.
+- a return count k in 0–10 that maximises the exact expected F1, where k = 0 abstains.
 
-The returned list is always a prefix of the reranker's ranking. The report (`paper/main.pdf`, Part II) covers the design, the experiments and the results. Our proposal called this system LayaRanker-Q, and the planning documents keep that name. The old project plan is in `docs/history/original-plan.md`.
+The returned list is always a prefix of the reranker's ranking.
 
-## Using the final model
+The project has two parts:
 
-```bash
-uv sync                                    # Python 3.12 environment (pyproject.toml)
-python -m rerank index                     # BM25 index of the course corpus (see Data)
-python -m rerank qfinal ask "how many moons does neptune have"
-python -m rerank qfinal ask --json "how many moons does neptune have"   # the full response as JSON
+- **Part I** is the course's bi-encoder vs. cross-encoder study. It compares eleven published encoders, ColBERTv2 and our own encoders on identical candidates, in domain and on BEIR, BRIGHT, FreshStack and NevIR.
+- **Part II** is DecisionRanker.
+
+## Results
+
+**Part II: locked test on TREC DL 2019 + 2020** (97 queries; nothing trained on or selected with them). The test ran once, against 23 SHA-256 hashes locked beforehand:
+
+| Model | Count MAE ↓ | Return-count F1 ↑ | Passage Brier ↓ | Answerability Brier ↓ | ECE ↓ |
+|---|---|---|---|---|---|
+| Platt scaling on MS MARCO | 14.39 | 0.315 | 0.193 | 0.101 | 0.210 |
+| Platt + one TREC DL offset | **8.79** | **0.507** | **0.131** | 0.023 | **0.067** |
+| **DecisionRanker** (seeds 13–15) | 9.05 | 0.499 | 0.134 | **0.022** | 0.091 |
+
+Dense TREC labels fix calibration, while sparse MS MARCO labels cannot. On held-out data, the trained head matches the one-parameter offset; it does not beat it. Section 5 of the paper explains why.
+
+**Part I.** In domain, cross-encoders win (best vs. best: +0.031 MRR@10 on MS MARCO dev, +0.036 nDCG@10 on full-collection TREC DL). They also lead on BEIR and NevIR negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Models trained only on MS MARCO transfer worst, for both architectures.
+
+<p align="center"><img src="paper/results/model/reliability_dl19_dl20.png" width="820" alt="Reliability of DecisionRanker's probabilities on TREC DL 2019+2020"></p>
+
+## Repository layout
+
+```text
+main.py                 use the model, build data and features, run Part I    (python main.py -h)
+train.py                every training step, in the paper's order              (python train.py)
+paper/                  the paper (main.pdf, main.tex) and paper/results/, the files behind its numbers
+src/decisionranker/     Part II, our components
+  model.py              DecisionRanker: frozen reranker + head + calibration + decision
+  decision.py           exact expected F1 of every prefix (Poisson-binomial)
+  heads/                decision heads: Phase 1 (MS MARCO), Phase 2 (dense TREC DL), learned ranking
+  teachers/             LLM decision teachers (OpenRouter) and reranker teachers
+  students/             count students distilled from the teachers
+  core/                 feature cache, Platt calibration, evaluation reports, latency
+  pipeline/             GPU training of the final head, validation, the locked test
+  data/ eval/ models/   BM25, query splits, TREC DL 2021–23, metrics, backbones
+  configs/pilot.toml    data paths and defaults
+src/baseline/           Part I: bi- vs cross-encoders (one folder per comparison under comparisons/)
 ```
 
-In Python, call `DecisionRanker.load()` from `rerank.q.serve`, then `.predict(query, passages, ids)`. The model folder `work/final/decisionranker/` holds:
-- the head, `head.pt`;
-- `model.json`: the backbone revision, the calibration constants and the domain they were fitted on, the training record, the locked evaluation rows and the head's SHA-256;
-- a model card;
-- the calibration report.
-
-It runs on a CPU. On an Apple M5 a query with 100 candidates takes about 9 s, of which the head takes 27 ms.
-
-## Code
-
-| Path | What it is |
-|---|---|
-| `src/rerank/q/serve.py` | DecisionRanker, the final model, and the `qfinal` actions (`build`, `ask`, `check`, `calib`) |
-| `src/rerank/decision.py` | The exact expected F1 of every prefix (Poisson-binomial), from which the return count is chosen |
-| `src/rerank/q/dense.py` | Phase 2: heads on dense TREC DL labels (fit on DL22/23, selected on DL21) and the calibration baselines |
-| `src/rerank/q/student.py`, `src/rerank/q/apiteach.py` | Count students, and the LLM decision teachers (via OpenRouter) |
-| `src/rerank/q/` (other modules) | Phase 1: heads trained on MS MARCO, distillation, RLCD, reports |
-| `src/rerank/data/` | BM25, query splits, TREC DL 2021–23, external collections |
-| `work/round3/` | GPU training of the 1024-wide heads (`worker.py` trains DecisionRanker's head), validation scoring, and the selection protocol |
-| `work/round4/` | The locked test: `manifest.json` (23 SHA-256 hashes), `locked_test.py`, `locked_results.md` |
-| `work/final/decisionranker/` | The model card, `model.json`, the calibration report and the reliability figure (the weights are in the model archive, not in git) |
-| `experiments/` | GPU launchers: NYU cluster jobs, Modal, Kaggle (in the code archive; kept out of git) |
-| `paper/` | The report's LaTeX source; `SOURCES.md` maps every number in the report to its file |
-| `proposal.md`, `findings.md` | The proposal and the lab notebook |
-| `docs/history/` | The planning documents, in the order they were written |
-| `docs/review/` | Four rounds of review of the experimental protocol (`ask*.md`, `reply*.md`) |
-
-`baseline/` is the copy of the Part I code that `rerank.data.extra` imports for the external collections. The Part I study itself is on the baseline branch.
-
-## Reproducing
+## Setup
 
 ```bash
-python -m rerank index; python -m rerank splits; python -m rerank retrieve <splits>
-bash experiments/A100/jobs/qcache.sh ettin400        # reranker scores and pair vectors -> work/features/
-python -m rerank qpick                               # backbone screen
-python -m rerank qheads; python -m rerank qext; python -m rerank q-report     # Phase 1
-python -m rerank qapi jev <splits>; python -m rerank qapi gemini <splits>    # LLM decision teachers
-python -m rerank qdense ettin-reranker-400m-v1-L512 --teachers jev gemini jev+gemini
-python -m rerank qstudent ettin-reranker-400m-v1-L512 --kinds g0 g2
-python work/round3/prepare.py
-python work/round3/worker.py --kinds heavy --arms labels    # DecisionRanker's head (H100)
-python work/round3/score_gpu.py                      # DL21 validation only
-python work/round4/locked_test.py                    # checks the 23 hashes, then tests once on DL19/20
-python -m rerank qfinal build; python -m rerank qfinal check; python -m rerank qfinal calib
+uv sync --extra baseline          # Python 3.12; or: pip install -e ".[baseline]"
 ```
 
-## Data
+The data is not included. Put the course data in `data/`, at the paths in `src/decisionranker/configs/pilot.toml`:
 
-The data is not included. Put the course data in `data/`, at the paths listed in `configs/pilot.toml`:
-- the 1M-passage MS MARCO subset, `collection_subset.tsv`;
+- the 1M-passage MS MARCO subset;
 - its queries and qrels;
 - the official MS MARCO training files.
 
-`rerank trecdl` reads TREC DL 2021–23 from the MS MARCO v2 passage release. Passage text never enters the repository, and result files hold only ids and numbers.
+`python main.py trecdl` reads TREC DL 2021–23 from the MS MARCO v2 release, and `python main.py baseline fetch` downloads the Part I collections at pinned revisions. Outputs go to `work/` and model weights to `checkpoints/`, both kept out of git. Passage text never enters the repository.
+
+## Using DecisionRanker
+
+Put the trained head in `checkpoints/decisionranker/`. It is the separate `Project16_DecisionRanker_model.zip` (head.pt, 206 MB), or you can build it with `python main.py build`. Then:
+
+```bash
+python main.py index                                        # BM25 index of the course corpus (once)
+python main.py ask "how many moons does neptune have"       # ranked list, probabilities, answerability, k
+python main.py ask --json "how many moons does neptune have"
+```
+
+```python
+from decisionranker.model import DecisionRanker             # with src/ on the path
+m = DecisionRanker.load("checkpoints/decisionranker")
+out = m.predict(query, passages, ids)                        # ranking, p_relevant, answerability, return_count
+```
+
+It runs on a CPU. On an Apple M5, a query with 100 candidates takes about 9 s, of which the head takes 27 ms. On an A100, the reranker takes 168 ms.
+
+## Training and reproducing the paper
+
+```bash
+python main.py retrieve <splits>; python main.py --backbone ettin400 encode <split>   # pools, cached reranker features
+python train.py phase1       # Phase 1: heads trained on MS MARCO
+python train.py teachers     # LLM decision teachers
+python train.py dense        # Phase 2: heads on dense TREC DL 2022-23 labels, selected on DL 2021
+python train.py students     # count students
+python train.py prepare && python train.py head && python train.py validate   # the final head (GPU), its selection
+python main.py build && python main.py evaluate                                # package it; the reliability figure
+python main.py baseline report                                                 # Part I: every results table
+```
+
+Appendix B of the paper lists every command. `paper/SOURCES.md` maps every number in the paper to its file. The locked test's hashes name the files as they were at commit `6893d6f`, before the code moved into `src/`. Check that commit out to verify them.
 
 ## Use of AI tools
 
-As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project:
-- to write and debug most of the code;
-- to run and monitor experiments on Kaggle, the NYU cluster and rented GPUs;
-- to analyse results;
-- to draft the report, which we then reviewed and edited.
+As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project, to:
 
-A second LLM agent reviewed our experimental protocol in four written rounds (`docs/review/`). The design decisions, the choice of what to run and what to report, and the final text were ours.
+- write and debug most of the code;
+- run and monitor experiments on Kaggle, the NYU cluster and rented GPUs;
+- analyse results;
+- draft the paper, which we then reviewed and edited.
+
+A second LLM agent reviewed our experimental protocol in four written rounds. Those rounds and our planning history (`docs/`) and the lab notebook (`findings.md`) are on the `feature/experiments` branch. The design decisions, the choice of what to run and what to report, and the final text were ours.

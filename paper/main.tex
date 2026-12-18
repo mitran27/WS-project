@@ -326,7 +326,7 @@ Teachers were used in two ways. As extra targets for the dense heads (matching t
 
 \subsection{\dranker{} as an application}
 \label{sec:app}
-\dranker{} is one model: the frozen Ettin-400m (revision \texttt{5dca362}) and one head (seed 13, the first of the predeclared seeds), with the calibration constants, the training record and the calibration domain stored beside it (\texttt{rerank.q.serve.DecisionRanker}; \texttt{rerank qfinal ask <query>} runs BM25, the reranker and the head). We checked three things.
+\dranker{} is one model: the frozen Ettin-400m (revision \texttt{5dca362}) and one head (seed 13, the first of the predeclared seeds), with the calibration constants, the training record and the calibration domain stored beside it (\texttt{decisionranker.model.DecisionRanker}; \texttt{python main.py ask <query>} runs BM25, the reranker and the head). We checked three things.
 \begin{itemize}\setlength\itemsep{1pt}
 \item \textbf{Exactness.} On all 53 DL21 pools the packaged model reproduces the locked evaluation path (largest probability difference $1.2\cdot10^{-7}$; identical rankings and return counts).
 \item \textbf{Live scoring.} Recomputing the reranker from raw text on an Apple M5 CPU in float32, against the cached bfloat16 GPU features used for training, the return count matched on all 10 DL21 queries checked; the returned set matched on 7 and differed by one passage at the cut on 3 (mean Jaccard 0.95); probabilities moved by at most 0.019 and near-tied neighbours could swap (Kendall $\tau \geq 0.97$).
@@ -412,43 +412,41 @@ $^b$ Trained with labels, Jev, Gemini or the teacher mixture as targets; checkpo
 
 \section{Reproducing the results}
 \label{app:repro}
-Part~I runs from the \texttt{baseline} code, Part~II from the \texttt{rerank} code. Passage text is never stored in the code archive; the commands rebuild everything from the public MS~MARCO and TREC files.
+The code has two entry points, \texttt{main.py} (data, evaluation, the model) and \texttt{train.py} (training); Part~I lives in \texttt{src/baseline}, Part~II in \texttt{src/decisionranker}. Passage text is never stored in the code archive; the commands rebuild everything from the public MS~MARCO and TREC files.
 
 \begin{small}
 \begin{verbatim}
 # Part I
-python -m baseline report             # rebuild every results table from the run files
-bash baseline/comparisons/<name>/run.sh       # rerun one comparison
+python main.py baseline report        # rebuild every results table from the run files
+sh src/baseline/comparisons/<name>/run.sh      # rerun one comparison
+python train.py encoders              # our ModernBERT and Qwen3 encoders
 
 # Part II: pools, cached reranker outputs, backbone screen
-python -m rerank index; python -m rerank splits; python -m rerank retrieve <splits>
-bash experiments/A100/jobs/qcache.sh ettin400   # scores, pair vectors -> work/features/
-python -m rerank qpick                # backbone screen
+python main.py index; python main.py splits; python main.py retrieve <splits>
+python main.py --backbone ettin400 encode <split>   # scores, pair vectors (GPU)
+python main.py qpick                  # backbone screen
 
-# Phase 1 (MS MARCO-trained heads; A100 jobs: experiments/A100/jobs/qwave.sh)
-python -m rerank qheads; python -m rerank qext; python -m rerank q-report
-
-# Phase 2
-python -m rerank qapi jev|gemini <splits>      # LLM decision teachers (OpenRouter)
-python -m rerank qdense ettin-reranker-400m-v1-L512 --teachers jev gemini jev+gemini
-python -m rerank qstudent ettin-reranker-400m-v1-L512 --kinds g0 g2
-python work/round3/prepare.py                  # inputs for the GPU heads
-python work/round3/worker.py --kinds heavy --arms labels   # DecisionRanker's head (H100)
-python work/round3/score_gpu.py                # DL21 validation only
-python work/round4/locked_test.py    # checks 23 SHA-256 hashes, then DL19/20 once
+# Phase 1 and Phase 2
+python train.py phase1                # MS MARCO-trained heads, distillation, RLCD
+python train.py teachers              # LLM decision teachers (OpenRouter)
+python train.py dense; python train.py students
+python train.py prepare               # inputs for the GPU heads
+python train.py head                  # DecisionRanker's head (H100)
+python train.py validate              # DL21 validation only
+PYTHONPATH=src python -m decisionranker.pipeline.locked_test  # ran once
 
 # DecisionRanker
-python -m rerank qfinal build         # model folder work/final/decisionranker
-python -m rerank qfinal check         # live scoring vs. cached features
-python -m rerank qfinal calib         # reliability figure
-python -m rerank qfinal ask "how many moons does neptune have"
+python main.py build                  # model folder checkpoints/decisionranker
+python main.py check                  # live scoring vs. cached features
+python main.py evaluate               # reliability figure
+python main.py ask "how many moons does neptune have"
 \end{verbatim}
 \end{small}
 
 
 \section{Encoders}
 \label{app:encoders}
-All published models load from the Hugging Face Hub at pinned revisions (\texttt{baseline/encoders.py}).
+All published models load from the Hugging Face Hub at the revisions pinned in \texttt{src/baseline/\allowbreak encoders.py}.
 
 \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrl}

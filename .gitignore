@@ -1,18 +1,13 @@
-# Course data, model weights, and generated artifacts stay outside version control.
-data/
-work/
-.venv/
+# Local only: course data, caches and outputs, model weights, old archives, keys.
+/data/
+/work/
+/checkpoints/
+/archive/
+/experiments/
+.venv*/
 __pycache__/
 *.egg-info/
-.pytest_cache/
-# Hosted-GPU launchers (Kaggle notebooks, A100 cluster jobs) stay out of main.
-experiments/
-.venv-kaggle/
-kaggletoken
-out.tgz
-hpc_handoff/
-keys
-*.zip
 .DS_Store
-# Old transfer bundles kept locally
-archive/
+keys
+kaggletoken
+*.zip
