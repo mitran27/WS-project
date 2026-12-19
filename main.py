@@ -7,7 +7,7 @@ Use the final model:
   python main.py evaluate                                     reliability report on TREC DL 2019+2020 (the paper's figure)
   python main.py check                                        live scoring on CPU against the cached GPU features
   python main.py build                                        write checkpoints/decisionranker from a trained head
-  python main.py serve                                        the support answer engine on http://127.0.0.1:8000
+  python main.py serve                                        DecisionRanker Search (Flask) on http://localhost:8000
 
 Data and features:
   python main.py index | splits | retrieve <splits> | trecdl  BM25 index, query splits, candidate pools, TREC DL 2021-23
@@ -51,7 +51,7 @@ def main(argv=None) -> None:
         from baseline.cli import main as baseline_main
         return baseline_main(argv[1:])
     if argv and argv[0] == "serve":
-        from decisionranker.app.server import main as serve
+        from decisionranker.app.web import main as serve
         return serve(argv[1:])
     if "--backbone" in argv:
         i = argv.index("--backbone")

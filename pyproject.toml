@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 baseline = ["pyarrow>=15", "freshstack>=0.0.6", "pytrec-eval-terrier>=0.5"]
+app = ["flask>=3.0", "pyarrow>=15"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -26,4 +27,4 @@ where = ["src"]
 include = ["decisionranker*", "baseline*"]
 
 [tool.setuptools.package-data]
-decisionranker = ["configs/*.toml"]
+decisionranker = ["configs/*.toml", "app/*.json", "app/templates/*.html", "app/static/*"]
