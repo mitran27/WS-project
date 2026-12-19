@@ -31,9 +31,14 @@ The project has two parts:
 
 Dense TREC labels fix calibration, while sparse MS MARCO labels cannot. On the test years we detected no improvement of the trained head over the one-parameter offset (MAE +0.26 [−0.38, +0.90]). Choosing the return length still helps: the expected-F1 cutoff beats always returning ten by +0.023 F1 on the test (interval touching zero) and by +0.063 [0.019, 0.109] across the development years.
 
-**After the test: a cross-year development study** (DL22 → DL23 and back; DL19/20 never loaded; arms and rule fixed before the run). Of five variants, only one passed: the same head with its body pretrained on the LLM teachers' count distributions instead of human counts. It lowered count MAE by 1.48 [0.65, 2.35] against a year-fitted offset with no loss of F1, and three fresh seeds repeated the result. This is the lead for the next model; it needs fresh judged queries to confirm (paper, Section 5.8; [table](paper/results/tables/crossyear.md)).
+**After the test: a cross-year development study** (DL22 → DL23 and back; DL19/20 never loaded; arms and rule fixed before the run). Of five variants, only one passed: the same head with its body pretrained on the LLM teachers' count distributions instead of human counts. It lowered count MAE by 1.48 [0.65, 2.35] against a year-fitted offset with no loss of F1, and three fresh seeds repeated the result. A second, larger study then held out each of DL21, DL22 and DL23 in turn (seven pre-registered bodies, five seeds each). Every learned head lowered count MAE against the offset, by 0.82 to 0.91 passages per query. Teacher pretraining did not lower it further than label pretraining, but only the teacher-pretrained heads kept F1 and answerability. 3.7× more teacher data (58k pools) added nothing measurable. The selected recipe is packaged as a development model, **DecisionRanker v2** (`checkpoints/decisionranker-v2`, not locked-tested). It needs fresh judged queries to confirm (paper, Section 5.8; tables: [two years](paper/results/tables/crossyear.md), [three years](paper/results/tables/teacher58.md)).
 
 **Part I.** In domain, cross-encoders win (best vs. best: +0.031 MRR@10 on MS MARCO dev, +0.036 nDCG@10 on full-collection TREC DL). They also lead on BEIR and NevIR negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Models trained only on MS MARCO transfer worst, for both architectures.
+
+Two controls with our own ModernBERT encoders separate architecture from supervision ([matched](src/baseline/comparisons/12-matched-supervision/RESULTS.md), [distilled](src/baseline/comparisons/13-distillation/RESULTS.md)):
+
+- **Identical supervision.** Retrained with the same batches, negatives and loss, the cross-encoder still leads by +0.089 MRR@10 on dev [0.072, 0.106] and +0.060 nDCG@10 on TREC DL. The gap is an effect of the architecture.
+- **Distillation from Ettin-400m.** Distilling the reranker on 58k MS MARCO queries lifts both architectures: +0.034 (cross) and +0.056 (bi) MRR@10 over the label-trained models. The distilled ModernBERT-large cross-encoder reaches 0.645 MRR@10 and 0.737 nDCG@10, level with the best published reranker (0.636, 0.743). It has the highest BEIR (5) mean of any model in the study, above its own teacher (0.545 vs. 0.519, [per collection](paper/results/tables/distillation_beir.md)), but did not inherit the teacher's strength on BRIGHT and FreshStack.
 
 <p align="center"><img src="paper/results/model/reliability_dl19_dl20.png" width="820" alt="Reliability of DecisionRanker's probabilities on TREC DL 2019+2020"></p>
 
@@ -100,6 +105,8 @@ python train.py prepare && python train.py grid && python train.py validate   # 
 python train.py head                                                           # the selected head, steps 50/100/300 (GPU)
 python main.py build && python main.py evaluate                                # package it; the reliability figure
 python train.py crossyear                                                      # after the test: DL22 <-> DL23 study
+python train.py teacher58                                                      # three held-out years, more teacher data; v2
+python train.py matched; python train.py distill                               # Part I: identical supervision; distillation (GPU)
 python main.py baseline report                                                 # Part I: every results table
 ```
 

@@ -34,8 +34,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from baseline.encoders import (ENCODERS, FINETUNE_SOURCES, MODELS_DIR, SEEDS, Encoder, last_token_inputs,
-                               pick_device, pool, prompt_inputs)
+from baseline.encoders import (DISTILL_SIZES, ENCODERS, FINETUNE_SOURCES, MATCHED_LRS, MODELS_DIR, SEEDS, Encoder,
+                               last_token_inputs, pick_device, pool, prompt_inputs)
 from baseline.runner import log
 
 # `queries` is per micro-batch; `accum` micro-batches make one optimizer step. Activation
@@ -60,6 +60,48 @@ RECIPES = {
 for _src in ("ours-modernbert-bi", "ours-modernbert-ce"):
     for _seed in SEEDS:
         RECIPES[f"{_src}-s{_seed}"] = dict(RECIPES[_src], seed=_seed)
+
+# Matched supervision (comparison 12; keys from baseline.encoders): both architectures draw the same 8 queries per step and
+# the same group of 1 positive + 7 BM25 negatives per query (one rng stream, consumed identically), and minimise the same
+# listwise softmax cross-entropy over that group. The bi-encoder scores the group by cosine / temperature 0.05, without
+# in-batch negatives. Everything else as the original ModernBERT recipes.
+# no_cudnn_sdp: on an H100 (torch 2.11, transformers 5.24) ModernBERT's bf16 backward through the cuDNN attention kernel
+# returned NaN gradients within 70-150 steps for both architectures; the other attention kernels do not.
+_MATCHED = dict(base="answerdotai/ModernBERT-base", steps=2000, queries=8, accum=1, group=8, max_len=256, temp=0.05,
+                eval_every=250, val_queries=200, val_depth=100, matched=True, no_cudnn_sdp=True)
+for _key, _spec in ENCODERS.items():
+    if _spec.matched:
+        RECIPES[_key] = dict(_MATCHED, kind=_spec.kind, lr=MATCHED_LRS[_spec.matched], seed=int(_key.rsplit("-s", 1)[1]))
+
+# Distillation (comparison 13; keys from baseline.encoders): Ettin-400m's scores on 32 BM25 candidates of each of 58k MS
+# MARCO training queries (BASELINE_DISTILL_DIR, built by baseline.distill_data). Every step draws 16 queries and 16 of
+# their 32 candidates; both architectures minimise the same listwise KL divergence from the teacher's softmax over that
+# group (teacher temperature 1; the bi-encoder scores by cosine / 0.05). One pass over the queries; each architecture
+# at the learning rate of its original recipe (base) or about 2/3 of it (large).
+_DISTILL = dict(steps=None, queries=16, accum=1, group=16, max_len=256, temp=0.05, t_temp=1.0, eval_every=500,
+                val_queries=200, val_depth=100, distill=True, no_cudnn_sdp=True)
+_DISTILL_LR = {("base", "ce"): 3e-5, ("base", "bi"): 5e-5, ("large", "ce"): 2e-5, ("large", "bi"): 3e-5}
+for _key, _spec in ENCODERS.items():
+    if _spec.study == "student":
+        _, _size, _kind, _seed = _key.split("-")
+        RECIPES[_key] = dict(_DISTILL, base=DISTILL_SIZES[_size][0], kind="cross" if _kind == "ce" else "bi",
+                             lr=_DISTILL_LR[_size, _kind], seed=int(_seed[1:]))
+
+
+def load_distill_data(directory: str | None = None):
+    """Teacher-scored training pools: {qid: (pids, teacher scores)}, query texts and passage texts."""
+    import csv
+    import os
+    d = Path(directory or os.environ["BASELINE_DISTILL_DIR"])
+    pools: dict[str, tuple[list[str], list[float]]] = {}
+    with open(d / "distill.tsv") as f:
+        for qid, pid, score in csv.reader(f, delimiter="\t"):
+            ps, ts = pools.setdefault(qid, ([], []))
+            ps.append(pid); ts.append(float(score))
+    def table(name):
+        with open(d / name) as f:
+            return dict(line.rstrip("\n").split("\t", 1) for line in f)
+    return pools, table("queries.tsv"), table("collection.tsv")
 
 
 def _finetune_recipe(src: str) -> dict:
@@ -151,17 +193,26 @@ def train(key: str, steps: int | None = None, seed: int = 13, out_dir=None,
 
     r = dict(RECIPES[key])
     seed = r.get("seed", seed)                   # seed recipes carry their own
-    steps = steps or r["steps"]
+    steps = steps or r["steps"]                  # distillation: one pass over its queries, set once they are loaded
     r["val_queries"] = val_queries or r["val_queries"]
     r["val_depth"] = val_depth or r["val_depth"]
-    r["eval_every"] = min(r["eval_every"], steps)
+    r["eval_every"] = min(r["eval_every"], steps or r["eval_every"])
     spec = ENCODERS[key]
     out_dir = MODELS_DIR / key if out_dir is None else Path(out_dir)
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     rng = random.Random(seed)
     device = pick_device()
+    if r.get("no_cudnn_sdp"):
+        torch.backends.cuda.enable_cudnn_sdp(False)
 
     cands, qids, queries, texts, val, val_qrels = load_training_data(r["val_queries"], r["val_depth"], bundle)
+    if r.get("distill"):                         # train on the teacher's pools; validate exactly as the other models
+        cands, dq, dt = load_distill_data()
+        qids = sorted(cands)
+        queries, texts = {**queries, **dq}, {**texts, **dt}
+        steps = steps or len(qids) // r["queries"]
+        r["steps"] = steps
+        r["eval_every"] = min(r["eval_every"], steps)
     log(f"[train {key}] {len(qids):,} training queries, {len(val)} validation queries, device {device.type}")
 
     tok = AutoTokenizer.from_pretrained(r["base"])
@@ -194,7 +245,7 @@ def train(key: str, steps: int | None = None, seed: int = 13, out_dir=None,
     enc = Encoder.wrap(spec, model, tok, device, batch_size=32)
 
     order: list[str] = []
-    best, best_state, history = -1.0, None, []
+    best, best_state, history, skipped = -1.0, None, [], 0
     t0 = time.time()
     def next_batch() -> list[str]:
         nonlocal order
@@ -220,12 +271,15 @@ def train(key: str, steps: int | None = None, seed: int = 13, out_dir=None,
             (scaler.scale(scaled) if scaler else scaled).backward()
         if scaler:
             scaler.unscale_(opt)
-        torch.nn.utils.clip_grad_norm_(params, 1.0)
+        norm = torch.nn.utils.clip_grad_norm_(params, 1.0)
         if scaler:
             scaler.step(opt)
             scaler.update()
-        else:
+        elif torch.isfinite(norm):
             opt.step()
+        else:                                    # one non-finite gradient would turn every weight into NaN
+            skipped += 1
+            log(f"[train {key}] step {step}: non-finite gradient norm, update skipped")
         sched.step()
         if step % 50 == 0:
             log(f"[train {key}] step {step}/{steps} loss {loss.item():.4f} ({time.time() - t0:.0f}s)")
@@ -246,7 +300,7 @@ def train(key: str, steps: int | None = None, seed: int = 13, out_dir=None,
     model.save_pretrained(out_dir, safe_serialization=True)
     tok.save_pretrained(out_dir)
     meta = {"key": key, "recipe": r, "steps": steps, "best_val_mrr@10": best, "history": history,
-            "start_val_mrr@10": start, "finetuned_from": spec.finetuned_from,
+            "start_val_mrr@10": start, "finetuned_from": spec.finetuned_from, "skipped_nonfinite": skipped,
             "train_queries": len(qids), "seconds": round(time.time() - t0), "device": device.type}
     (out_dir / "training.json").write_text(json.dumps(meta, indent=2, default=str))
     log(f"[train {key}] saved {out_dir} (best validation MRR@10 {best:.4f})")
@@ -256,7 +310,42 @@ def train(key: str, steps: int | None = None, seed: int = 13, out_dir=None,
 def _micro_loss(r, spec, model, tok, batch, cands, queries, texts, rng, device):
     """Loss for one micro-batch of training queries."""
     from decisionranker.data.groups import sample_group
+    def pooled(txts, max_len, prefix):               # the model's own pooling and prefixes, as at evaluation
+        txts = [prefix + x for x in txts]
+        if spec.pooling == "last":
+            t = {k: v.to(device) for k, v in last_token_inputs(tok, txts, max_len).items()}
+        else:
+            t = tok(txts, padding=True, truncation=True, max_length=max_len, return_tensors="pt").to(device)
+        h = model(**t).last_hidden_state
+        v = pool(h, t["attention_mask"], spec.pooling).float()
+        return F.normalize(v, dim=-1) if spec.normalize else v
+
     with _autocast(device, r.get("amp_fp16", True)):
+        if r.get("distill"):                         # listwise KL from the teacher, same groups for both architectures
+            groups = []
+            for q in batch:
+                pids, ts = cands[q]
+                idx = rng.sample(range(len(pids)), min(r["group"], len(pids)))
+                groups.append(([pids[i] for i in idx], torch.tensor([ts[i] for i in idx], device=device)))
+            if r["kind"] == "cross":
+                qs = [queries[q] for q, (ps, _) in zip(batch, groups) for _ in ps]
+                ps = [texts[p] for ps_, _ in groups for p in ps_]
+                inputs = tok(qs, ps, padding=True, truncation="longest_first", max_length=r["max_len"],
+                             return_tensors="pt").to(device)
+                flat = model(**inputs).logits[:, 0].float()
+            else:
+                qv = pooled([queries[q] for q in batch], 64, spec.query_prefix)
+                pv = pooled([texts[p] for ps_, _ in groups for p in ps_], r["max_len"], spec.passage_prefix)
+                sizes = [len(ps_) for ps_, _ in groups]
+                flat = torch.cat([pv[sum(sizes[:i]): sum(sizes[:i + 1])] @ qv[i] for i in range(len(groups))]) / r["temp"]
+            loss, row = 0.0, 0
+            for ps_, t in groups:
+                s = flat[row: row + len(ps_)]
+                pt = torch.log_softmax(t.float() / r["t_temp"], 0)
+                loss = loss + (pt.exp() * (pt - torch.log_softmax(s, 0))).sum()
+                row += len(ps_)
+            return loss / len(groups)
+
         if r["kind"] == "cross":
             groups = [sample_group(cands[q], r["group"], 100, rng) for q in batch]
             qs = [queries[q] for q, g in zip(batch, groups) for _ in g]
@@ -275,6 +364,18 @@ def _micro_loss(r, spec, model, tok, batch, cands, queries, texts, rng, device):
                 row += len(g)
             return loss / len(groups)
 
+        if r.get("matched"):                         # bi-encoder, matched: the cross-encoder's groups and loss
+            groups = [sample_group(cands[q], r["group"], 100, rng) for q in batch]
+            qv = pooled([queries[q] for q in batch], 64, spec.query_prefix)
+            pv = pooled([texts[c.pid] for g in groups for c in g], r["max_len"], spec.passage_prefix)
+            loss, row = 0.0, 0
+            for i, g in enumerate(groups):
+                s = pv[row: row + len(g)] @ qv[i] / r["temp"]
+                pos = torch.tensor([c.grade >= 1 for c in g], device=device)
+                loss = loss + (torch.logsumexp(s, 0) - torch.logsumexp(s[pos], 0))
+                row += len(g)
+            return loss / len(groups)
+
         passages = []                                # bi-encoder: 1 positive + `hard` negatives per query
         for q in batch:
             cs = cands[q]
@@ -284,16 +385,6 @@ def _micro_loss(r, spec, model, tok, batch, cands, queries, texts, rng, device):
             passages += [texts[c.pid] for c in rng.sample(negatives, min(r["hard"], len(negatives)))]
             while len(passages) % (1 + r["hard"]):
                 passages.append(texts[rng.choice(cs).pid])   # rare: too few negatives
-
-        def pooled(txts, max_len, prefix):           # the model's own pooling and prefixes, as at evaluation
-            txts = [prefix + x for x in txts]
-            if spec.pooling == "last":
-                t = {k: v.to(device) for k, v in last_token_inputs(tok, txts, max_len).items()}
-            else:
-                t = tok(txts, padding=True, truncation=True, max_length=max_len, return_tensors="pt").to(device)
-            h = model(**t).last_hidden_state
-            v = pool(h, t["attention_mask"], spec.pooling).float()
-            return F.normalize(v, dim=-1) if spec.normalize else v
 
         qv = pooled([queries[q] for q in batch], 64, spec.query_prefix)
         pv = pooled(passages, r["max_len"], spec.passage_prefix)

@@ -15,6 +15,8 @@ Each comparison has its own folder with its question, commands and results:
 - [Robustness to query typos](comparisons/09-query-typos/RESULTS.md)
 - [How much is seed noise? Our ModernBERT pair over three training seeds](comparisons/10-training-seeds/RESULTS.md)
 - [Late interaction: ColBERTv2 as a third architecture](comparisons/11-late-interaction/RESULTS.md)
+- [Bi vs cross with matched supervision](comparisons/12-matched-supervision/RESULTS.md)
+- [Distilling Ettin-400m into our own bi- and cross-encoders](comparisons/13-distillation/RESULTS.md)
 
 ## Bar to beat for LayaRanker
 
@@ -22,14 +24,14 @@ The best baseline on each collection's headline metric. The main project has to 
 
 | Collection | Metric | Best baseline | Model |
 |---|---|---|---|
-| msmarco-dev | mrr@10 | 0.636 | bge-reranker-base |
-| trec-dl19 | ndcg@10 | 0.746 | minilm-l12-ce |
+| msmarco-dev | mrr@10 | 0.656 | ettin-reranker-400m |
+| trec-dl19 | ndcg@10 | 0.751 | distill-large-ce-s13 |
 | trec-dl20 | ndcg@10 | 0.750 | bge-reranker-base |
-| scifact | ndcg@10 | 0.747 | gte-reranker-modernbert |
+| scifact | ndcg@10 | 0.758 | distill-large-ce-s13 |
 | nfcorpus | ndcg@10 | 0.361 | qwen3-reranker-0.6b |
 | trec-covid | ndcg@10 | 0.839 | qwen3-reranker-0.6b |
-| webis-touche2020 | ndcg@10 | 0.365 | bm25 |
-| dbpedia-entity | ndcg@10 | 0.416 | ft-gte-reranker-modernbert |
+| webis-touche2020 | ndcg@10 | 0.390 | distill-large-ce-s13 |
+| dbpedia-entity | ndcg@10 | 0.427 | ettin-reranker-400m |
 | BRIGHT (12-task average) | ndcg@10 | 0.170 | qwen3-embedding-0.6b |
 | FreshStack (5-domain average) | alpha-ndcg@10 | 0.289 | qwen3-embedding-0.6b |
 | BRIGHT documents (8-task average) | ndcg@10 | 0.339 | bge-base.maxp |

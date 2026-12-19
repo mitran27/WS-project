@@ -17,8 +17,12 @@ from baseline.datasets import (BEIR, BEIR_EXTRA, BRIGHT, BRIGHT_LONG, FRESHSTACK
 from baseline.encoders import BI as _ALL_BI, CROSS as _ALL_CROSS, ENCODERS, LATE as _ALL_LATE, available
 from decisionranker.eval import metrics
 
-BI = [s for s in available(_ALL_BI) if not ENCODERS[s].seed_of]        # extra training seeds: section 10 only
-CROSS = [s for s in available(_ALL_CROSS) if not ENCODERS[s].seed_of]
+def _main_study(s: str) -> bool:                       # seeds: comparison 10; matched: 12; distillation: 13
+    return not (ENCODERS[s].seed_of or ENCODERS[s].matched or ENCODERS[s].study)
+
+
+BI = [s for s in available(_ALL_BI) if _main_study(s)]
+CROSS = [s for s in available(_ALL_CROSS) if _main_study(s)]
 SYSTEMS = ["bm25"] + BI + CROSS
 PUBLISHED = ["bm25"] + [s for s in BI + CROSS if ENCODERS[s].trained_on != "ours"]
 OURS = [s for s in BI + CROSS if ENCODERS[s].trained_on == "ours" and not ENCODERS[s].finetuned_from]
@@ -518,6 +522,151 @@ def sec_seeds() -> list[str]:
             + _table(["Measure", "Seed 13", "Seed 14", "Seed 15", "Mean ± sd"], gaps))
 
 
+# ------------------------------------------------------------- matched supervision (comparison 12)
+
+MATCHED_MEASURES = [("Dev MRR@10", ["msmarco-dev"], "mrr@10"), ("DL19+20 nDCG@10", ["trec-dl19", "trec-dl20"], "pooled"),
+                    ("BEIR (5)", list(BEIR), "ndcg@10"), ("BRIGHT (12)", BRIGHT_NAMES, "ndcg@10"),
+                    ("FreshStack α-nDCG@10", FRESH, "alpha-ndcg@10"), ("NevIR", [], "nevir")]
+MATCHED_SEEDS = (13, 14, 15)
+
+
+def _matched_value(key: str, names: list[str], m: str):
+    return _nevir(key) if m == "nevir" else _seed_value(key, names, m)
+
+
+def _matched_keys(kind: str, lr: str) -> list[str]:
+    if lr == "original":
+        main = f"ours-modernbert-{kind}"
+        return [main] + [k for k in ENCODERS if ENCODERS[k].seed_of == main]
+    return [f"matched-{kind}-{lr}-s{s}" for s in MATCHED_SEEDS]
+
+
+def _seed_mean_per_query(keys: list[str], names: list[str], metric: str) -> dict[str, float]:
+    per = {}
+    for k in keys:
+        d = {}
+        for n in names:
+            d |= _per_query(n, k, metric)
+        per[k] = d
+    if not per or not all(per.values()):
+        return {}
+    common = set.intersection(*(set(d) for d in per.values()))
+    return {q: float(np.mean([per[k][q] for k in keys])) for q in common}
+
+
+def _seed_cell(v: list, sign: str = "") -> str:
+    """mean ± sd over seeds; when only seed 13 exists (original recipes outside comparison 10's
+    collections), that one value in brackets."""
+    if None not in v:
+        return f"{np.mean(v):{sign}.3f} ± {np.std(v, ddof=1):.3f}"
+    return f"({v[0]:{sign}.3f}, seed 13)" if v[0] is not None and all(x is None for x in v[1:]) else "—"
+
+
+def sec_matched() -> list[str]:
+    rows, gaps, tests = [], [], []
+    recipes = [("original", "comparison 05/10 recipes"), ("lr3", "matched, lr 3e-5"), ("lr5", "matched, lr 5e-5")]
+    for lr, label in recipes:
+        for kind in ("bi", "ce"):
+            keys = _matched_keys(kind, lr)
+            vals = [[_matched_value(k, n, m) for k in keys] for _, n, m in MATCHED_MEASURES]
+            rows.append([f"{label}: {'bi' if kind == 'bi' else 'cross'}"] + [_seed_cell(v) for v in vals])
+        bi, ce = _matched_keys("bi", lr), _matched_keys("ce", lr)
+        row = [label]
+        for _, n, m in MATCHED_MEASURES:
+            d = [None if None in (x := _matched_value(c, n, m), y := _matched_value(b, n, m)) else x - y
+                 for b, c in zip(bi, ce)]
+            row.append(_seed_cell(d, "+"))
+        gaps.append(row)
+        for name, cols, metric in (("TREC DL 2019+2020 nDCG@10", ["trec-dl19", "trec-dl20"], "ndcg@10"),
+                                   ("MS MARCO dev MRR@10", ["msmarco-dev"], "mrr@10")):
+            a, b = _seed_mean_per_query(bi, cols, metric), _seed_mean_per_query(ce, cols, metric)
+            if a and b:
+                r = metrics.paired_bootstrap(a, b)                       # cross − bi
+                tests.append([label, name, f"{r['mean_diff']:+.3f}", f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]",
+                              str(r["queries"])])
+    header = [l for l, _, _ in MATCHED_MEASURES]
+    return (["## Bi vs cross under matched supervision", "",
+             "Our ModernBERT-base pair retrained so that only the architecture differs: both draw the same 8 queries "
+             "per step and the same group of 1 judged positive + 7 BM25 negatives per query, minimise the same "
+             "listwise softmax cross-entropy over that group (the bi-encoder scores it by cosine / 0.05, with no "
+             "in-batch negatives), and share steps (2,000), schedule, validation and checkpoint choice. Two learning "
+             "rates (the cross-encoder's original 3e-5 and the bi-encoder's original 5e-5), three seeds each. The "
+             "first rows repeat the original recipes of comparisons 05 and 10 (different batches, negatives and "
+             "losses) for reference. Values are mean ± sd over seeds 13, 14, 15. The original recipes' seeds 14 and 15 were "
+             "scored only on MS MARCO and BEIR (comparison 10), so their BRIGHT, FreshStack and NevIR cells give the "
+             "seed-13 value of comparison 05 in brackets.", ""]
+            + _table(["Recipe: model"] + header, rows)
+            + ["### Cross − bi, paired by seed (mean ± sd)", ""]
+            + _table(["Recipe"] + header, gaps)
+            + ["### Cross − bi on seed-averaged per-query scores (95% paired bootstrap interval)", ""]
+            + _table(["Recipe", "Collection", "Difference", "95% interval", "Queries"], tests))
+
+
+# ------------------------------------------------------------------ distillation (comparison 13)
+
+def _distill_keys(size: str, kind: str) -> list[str]:
+    return [k for k in ENCODERS if ENCODERS[k].study == "student" and k.startswith(f"distill-{size}-{kind}-")]
+
+
+def _best_published(kind: str, names: list[str], m: str):
+    pool = [s for s in PUBLISHED if s != "bm25" and (s in CROSS if kind == "cross" else s in BI)]
+    vals = [(v, s) for s in pool if (v := _matched_value(s, names, m)) is not None]
+    return max(vals) if vals else (None, "—")
+
+
+def sec_distill() -> list[str]:
+    header = [l for l, _, _ in MATCHED_MEASURES]
+    groups = [("Teacher: Ettin-400m (published, 400M)", ["ettin-reranker-400m"]),
+              ("Distilled ModernBERT-large cross (395M)", _distill_keys("large", "ce")),
+              ("Distilled ModernBERT-large bi (395M)", _distill_keys("large", "bi")),
+              ("Distilled ModernBERT-base cross (149M)", _distill_keys("base", "ce")),
+              ("Distilled ModernBERT-base bi (149M)", _distill_keys("base", "bi")),
+              ("Label-trained ModernBERT-base cross (comparison 05/10)", _matched_keys("ce", "original")),
+              ("Label-trained ModernBERT-base bi (comparison 05/10)", _matched_keys("bi", "original"))]
+    rows = []
+    for label, keys in groups:
+        vals = [[_matched_value(k, n, m) for k in keys] for _, n, m in MATCHED_MEASURES]
+        rows.append([f"{label}, {len(keys)} seed{'s' if len(keys) > 1 else ''}"]
+                    + [_seed_cell(v) if len(v) > 1 else _fmt(v[0]) for v in vals])
+    for kind in ("cross", "bi"):
+        best = [_best_published(kind, n, m) for _, n, m in MATCHED_MEASURES]
+        rows.append([f"Best published {kind}-encoder of each column"] + [f"{_fmt(v)} ({k})" for v, k in best])
+    tests = []
+    contrasts = [("base cross: distilled − label-trained", _distill_keys("base", "ce"), _matched_keys("ce", "original")),
+                 ("base bi: distilled − label-trained", _distill_keys("base", "bi"), _matched_keys("bi", "original")),
+                 ("large cross − base cross (distilled)", _distill_keys("large", "ce"), _distill_keys("base", "ce")),
+                 ("large cross − teacher", _distill_keys("large", "ce"), ["ettin-reranker-400m"]),
+                 ("base cross − base bi (distilled)", _distill_keys("base", "ce"), _distill_keys("base", "bi")),
+                 ("large cross − large bi (distilled)", _distill_keys("large", "ce"), _distill_keys("large", "bi"))]
+    for name, cols, metric in (("TREC DL 2019+2020 nDCG@10", ["trec-dl19", "trec-dl20"], "ndcg@10"),
+                               ("MS MARCO dev MRR@10", ["msmarco-dev"], "mrr@10")):
+        for label, a_keys, b_keys in contrasts:
+            a, b = _seed_mean_per_query(a_keys, cols, metric), _seed_mean_per_query(b_keys, cols, metric)
+            if a and b:
+                r = metrics.paired_bootstrap(b, a)                       # a − b
+                tests.append([label, name, f"{r['mean_diff']:+.3f}", f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]",
+                              str(r["queries"])])
+        for kind in ("cross", "bi"):
+            ref = max(((v, s) for s in PUBLISHED if s != "bm25" and (s in CROSS if kind == "cross" else s in BI)
+                       and (v := _pooled(cols, s, metric)) is not None), default=(None, None))[1]
+            student = _distill_keys("large", "ce" if kind == "cross" else "bi")
+            a, b = _seed_mean_per_query(student, cols, metric), _seed_mean_per_query([ref], cols, metric) if ref else {}
+            if a and b:
+                r = metrics.paired_bootstrap(b, a)
+                tests.append([f"large {kind} (distilled) − best published {kind} ({ref})", name,
+                              f"{r['mean_diff']:+.3f}", f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]", str(r["queries"])])
+    return (["## Distilling Ettin-400m into our own encoders", "",
+             "ModernBERT-base and ModernBERT-large students, each as a bi-encoder and as a cross-encoder, trained for one "
+             "pass over 58,199 MS MARCO training queries on the teacher's scores for 32 BM25 candidates per query "
+             "(16 sampled per step), with the same listwise KL loss and the same groups for both architectures. "
+             "Selection on the same 200 validation queries as every trained model. Base: mean ± sd over seeds 13-15; "
+             "large: seed 13. The label-trained rows are the comparison 05/10 models (seed-13 value in brackets where "
+             "only seed 13 was scored).", ""]
+            + _table(["Model"] + header, rows)
+            + ["### Paired differences on seed-averaged per-query scores (95% bootstrap interval)", ""]
+            + _table(["Contrast", "Collection", "Difference", "95% interval", "Queries"], tests))
+
+
 # ------------------------------------------------------------------- build
 
 LATE = available(_ALL_LATE)
@@ -603,6 +752,10 @@ FOLDERS = {
     "10-training-seeds": ("How much is seed noise? Our ModernBERT pair over three training seeds",
                           lambda: sec_seeds() + sec_training([k for k in ENCODERS if ENCODERS[k].seed_of])),
     "11-late-interaction": ("Late interaction: ColBERTv2 as a third architecture", lambda: sec_late()),
+    "12-matched-supervision": ("Bi vs cross with matched supervision",
+                               lambda: sec_matched() + sec_training([k for k in ENCODERS if ENCODERS[k].matched])),
+    "13-distillation": ("Distilling Ettin-400m into our own bi- and cross-encoders",
+                        lambda: sec_distill() + sec_training([k for k in ENCODERS if ENCODERS[k].study == "student"])),
 }
 
 

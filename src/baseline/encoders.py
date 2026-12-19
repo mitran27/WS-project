@@ -31,9 +31,12 @@ class EncoderSpec:
     passage_prefix: str = ""
     max_length: int = 512
     fmt: str = "pair"            # cross-encoders: tokenizer "pair", "prompt" (our decoder LLM with a score head),
-                                 # or "yesno" (Qwen3-Reranker: a language model scored on its "yes" vs "no" logits)
+                                 # "yesno" (Qwen3-Reranker: a language model scored on its "yes" vs "no" logits),
+                                 # or "st" (sentence-transformers reranker whose scoring layers sit outside the model)
     finetuned_from: str = ""     # for our fine-tunes of published models: the source key
     seed_of: str = ""            # extra training seeds of one of our models: the main model's key
+    matched: str = ""            # matched-supervision study (comparison 12): the shared recipe's name
+    study: str = ""              # distillation study (comparison 13): "teacher" or "student"
     revision: str | None = None  # published models: pinned Hugging Face commit
 
     @property
@@ -251,6 +254,30 @@ for _src in ("ours-modernbert-bi", "ours-modernbert-ce"):
         ENCODERS[f"{_src}-s{_seed}"] = replace(ENCODERS[_src], key=f"{_src}-s{_seed}",
                                                 repo=str(MODELS_DIR / f"{_src}-s{_seed}"), seed_of=_src)
 
+# Matched supervision (comparison 12): the ModernBERT pair trained on identical batches (the same 8 queries per step, each
+# with its positive and the same 7 BM25 negatives), the same listwise loss, schedule, steps and validation, no in-batch
+# negatives; at both learning rates of the original recipes (3e-5 cross, 5e-5 bi) and three seeds.
+MATCHED_LRS = {"lr3": 3e-5, "lr5": 5e-5}
+for _kind, _src in (("bi", "ours-modernbert-bi"), ("ce", "ours-modernbert-ce")):
+    for _lr in MATCHED_LRS:
+        for _seed in (13, 14, 15):
+            _k = f"matched-{_kind}-{_lr}-s{_seed}"
+            ENCODERS[_k] = replace(ENCODERS[_src], key=_k, repo=str(MODELS_DIR / _k), matched=_lr)
+
+# Distillation (comparison 13): Ettin-400m, the DecisionRanker backbone (best MRR@10 of the backbone screen), teaches
+# ModernBERT-base and ModernBERT-large students, each as a bi-encoder and as a cross-encoder, on 58k MS MARCO training
+# queries with 32 BM25 candidates each (the teacher-pool windows of Part II).
+ENCODERS["ettin-reranker-400m"] = EncoderSpec("ettin-reranker-400m", "cross-encoder/ettin-reranker-400m-v1", "cross", 400,
+                                              "published, the teacher", study="teacher", fmt="st",
+                                              revision="5dca36282a5d85f368d2544002513a29159b4c9e")
+DISTILL_SIZES = {"base": ("answerdotai/ModernBERT-base", 149, (13, 14, 15)),
+                 "large": ("answerdotai/ModernBERT-large", 395, (13,))}
+for _size, (_base, _params, _seeds) in DISTILL_SIZES.items():
+    for _kind, _src in (("bi", "ours-modernbert-bi"), ("ce", "ours-modernbert-ce")):
+        for _seed in _seeds:
+            _k = f"distill-{_size}-{_kind}-s{_seed}"
+            ENCODERS[_k] = replace(ENCODERS[_src], key=_k, repo=str(MODELS_DIR / _k), params_m=_params, study="student")
+
 # Project rule: the Mac GPU (MPS) is never used, at any cost: pick_device() returns only CUDA or CPU,
 # and refuses an explicit MPS request.
 BI = [k for k, s in ENCODERS.items() if s.kind == "bi"]
@@ -296,6 +323,16 @@ class Encoder:
         if self.spec.kind == "late":
             self._init_late(dtype)
             self.batch_size = batch_size
+            return
+        if self.spec.fmt == "st":                  # sentence-transformers reranker: its own scoring layers (Part II's loader)
+            from decisionranker.config import BackboneConfig
+            from decisionranker.models.frozen import STCrossEncoder
+            if half and self.device.type == "cuda" and torch.cuda.get_device_capability(self.device)[0] >= 8:
+                dtype = torch.bfloat16
+            self.st = STCrossEncoder(BackboneConfig(kind="st-crossencoder", fallback=self.spec.repo,
+                                                    fallback_revision=self.spec.revision,
+                                                    max_length=self.spec.max_length), self.device, dtype)
+            self.model, self.batch_size = self.st.model, batch_size
             return
         if self.spec.fmt == "yesno":
             from transformers import AutoModelForCausalLM
@@ -396,6 +433,9 @@ class Encoder:
         out = np.zeros(len(queries), dtype=np.float32)
         for b in range(0, len(order), self.batch_size):
             idx = order[b: b + self.batch_size]
+            if self.spec.fmt == "st":
+                out[idx] = self.st.score_pairs([queries[i] for i in idx], [passages[i] for i in idx])[1].numpy()
+                continue
             if self.spec.fmt == "yesno":
                 enc = yesno_inputs(self.tok, [queries[i] for i in idx], [passages[i] for i in idx], self.spec.max_length)
                 enc = {k: v.to(self.device) for k, v in enc.items()}

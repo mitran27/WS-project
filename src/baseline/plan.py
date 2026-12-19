@@ -29,9 +29,11 @@ DOCUMENTS = LONG + DOC                 # collections of long documents: FirstP a
 FAMILY_OF = {**{c: "msmarco" for c in MSMARCO}, **{c: "beir" for c in BEIR}, **{c: "bright" for c in BRIGHT},
              **{c: "freshstack" for c in FRESH}, **{c: "documents" for c in LONG}, **{c: "msmarco-full" for c in FULL},
              **{c: "msmarco-doc" for c in DOC}, **{c: "typo" for c in TYPO}, **{c: "beir-extra" for c in BEIR_X}}
-PUBLISHED = [k for k in BI + CROSS if ENCODERS[k].trained_on != "ours"]
+PUBLISHED = [k for k in BI + CROSS if ENCODERS[k].trained_on != "ours" and not ENCODERS[k].study]
 OURS = [k for k in BI + CROSS if ENCODERS[k].trained_on == "ours" and not ENCODERS[k].finetuned_from
-        and not ENCODERS[k].seed_of]
+        and not ENCODERS[k].seed_of and not ENCODERS[k].matched and not ENCODERS[k].study]
+MATCHED = [k for k in BI + CROSS if ENCODERS[k].matched]       # matched-supervision study of our ModernBERT pair
+DISTILL = [k for k in BI + CROSS if ENCODERS[k].study]         # distillation study: the Ettin-400m teacher and students
 FT = [k for k in BI + CROSS if ENCODERS[k].finetuned_from]      # published models fine-tuned on our split
 SEEDS = [k for k in BI + CROSS if ENCODERS[k].seed_of]          # further training seeds of our ModernBERT pair
 SMALL = [k for k in PUBLISHED if ENCODERS[k].params_m < 300]    # dense retrieval over whole corpora: BERT-size only
@@ -59,6 +61,10 @@ COMPARISONS = {
     # Late interaction (ColBERTv2) as a third architecture, on every collection the others ran on. Kept in its own
     # comparison so the bi-vs-cross results above never wait for it. No first-stage retrieval: that needs a
     # PLAID index, outside this study.
+    # Our ModernBERT pair under matched supervision: identical batches, groups, loss and schedule (two learning rates).
+    "12-matched-supervision": dict(rerank=MSMARCO + BEIR + BRIGHT + FRESH, models=MATCHED, nevir=MATCHED, trained=True),
+    # Ettin-400m distilled into ModernBERT-base and -large, bi and cross, with identical groups and loss.
+    "13-distillation": dict(rerank=MSMARCO + BEIR + BRIGHT + FRESH, models=DISTILL, nevir=DISTILL, trained=True),
     "11-late-interaction": dict(rerank=MSMARCO + BEIR + BRIGHT + FRESH + LONG + FULL + DOC + BEIR_X + TYPO,
                                 models=LATE, nevir=LATE, maxp=LATE, latency=LATE),
 }
