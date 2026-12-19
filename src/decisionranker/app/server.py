@@ -7,8 +7,8 @@ Each question is scored against all 56 articles by the frozen reranker on the CP
 no first stage). The head then turns the scores into calibrated probabilities and the decision. The order stays the
 reranker's, the answer is the top k with the highest expected F1, and k = 0 passes the question to a person. At start-up
 the offset is refitted on the 14 labelled calibration questions, as in Appendix D; a switch on the page shows the TREC DL
-offset instead. The 24 labelled questions are scored once and cached in work/answer_engine/scores.npz, which takes
-about 1.5 minutes on the first start. A new question takes a few seconds and is kept in memory while the server runs.
+offset instead. The 24 labelled questions are scored once and cached in work/answer_engine/scores.npz, which took
+about 5 minutes on a fresh clone. A new question takes a few seconds and is kept in memory while the server runs.
 Only the standard library serves the page; nothing is sent anywhere.
 """
 from __future__ import annotations
