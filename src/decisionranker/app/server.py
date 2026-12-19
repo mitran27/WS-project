@@ -1,0 +1,486 @@
+"""A local web page for the answer engine of Appendix D: the Quillfoot help centre, answered live by DecisionRanker.
+
+    python main.py serve                   # then open http://127.0.0.1:8000
+    python main.py serve --port 8080
+
+Each question is scored against all 56 articles by the frozen reranker on the CPU (the help centre is small, so there is
+no first stage). The head then turns the scores into calibrated probabilities and the decision. The order stays the
+reranker's, the answer is the top k with the highest expected F1, and k = 0 passes the question to a person. At start-up
+the offset is refitted on the 14 labelled calibration questions, as in Appendix D; a switch on the page shows the TREC DL
+offset instead. The 24 labelled questions are scored once and cached in work/answer_engine/scores.npz, which takes
+about 1.5 minutes on the first start. A new question takes a few seconds and is kept in memory while the server runs.
+Only the standard library serves the page; nothing is sent anywhere.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import threading
+import time
+from collections import OrderedDict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import torch
+
+from decisionranker.app.answer_engine import full, labels, load, score_all, score_decision
+from decisionranker.model import KMAX, DecisionRanker
+
+MAXQ = 300          # longest question accepted, in characters
+KEEP = 512          # new questions kept in memory
+
+
+def norm(q: str) -> str:
+    return " ".join(q.split())
+
+
+class Engine:
+    """DecisionRanker v1 with the help centre; one lock serialises the model."""
+
+    def __init__(self) -> None:
+        torch.set_num_threads(min(8, os.cpu_count() or 1))
+        self.kb = load()
+        self.ids = [a["id"] for a in self.kb["articles"]]
+        self.texts = [f'{a["title"]}. {a["text"]}' for a in self.kb["articles"]]
+        self.articles = {a["id"]: a for a in self.kb["articles"]}
+        self.m = DecisionRanker.load()
+        labelled = self.kb["calibration"] + self.kb["heldout"]
+        print(f"scoring the {len(labelled)} labelled questions (cached after the first start) ...", file=sys.stderr)
+        scores = score_all(self.m, self.kb)
+        trec = self.m.offset
+        pools = [(*scores[x["q"]], labels(self.kb, x["relevant"])) for x in self.kb["calibration"]]
+        hc = self.m.recalibrate(pools, f"Quillfoot help centre ({len(pools)} labelled queries)")
+        self.m.offset = trec
+        self.offsets = {"help_centre": hc, "trec_dl": trec}
+        self.cache = OrderedDict((norm(q), s) for q, s in scores.items())      # exact text -> (H, R)
+        self.fixed = len(self.cache)                                           # the labelled ones are never evicted
+        self.gold = {norm(x["q"]).casefold(): (x["relevant"], split)
+                     for split in ("calibration", "heldout") for x in self.kb[split]}
+        self.lock = threading.Lock()
+        print("loading the frozen reranker ...", file=sys.stderr)
+        self.m.score("warm up", self.texts[:2])
+
+    def config(self) -> dict:
+        return {"offsets": self.offsets, "articles": len(self.ids), "corpus": self.kb["name"],
+                "heldout": [x["q"] for x in self.kb["heldout"]],
+                "calibration": [x["q"] for x in self.kb["calibration"]],
+                "model": f'{self.m.info["name"]} {self.m.info["version"]}'}
+
+    def pairs(self, q: str) -> tuple:
+        with self.lock:
+            if q in self.cache:
+                return self.cache[q], 0.0
+            t0 = time.perf_counter()
+            s = self.m.score(q, self.texts)
+            ms = 1000 * (time.perf_counter() - t0)
+            self.cache[q] = s
+            while len(self.cache) > self.fixed + KEEP:
+                k = next(k for i, k in enumerate(self.cache) if i >= self.fixed)
+                del self.cache[k]
+            return s, ms
+
+    def answer(self, q: str) -> dict:
+        (H, R), ms = self.pairs(q)
+        with self.lock:
+            outs = {name: full(self.m, self.kb, H, R, off) for name, off in self.offsets.items()}
+        rel, split = self.gold.get(q.casefold(), (None, None))
+        top = outs["help_centre"]["ranking"][:KMAX]
+        assert [r["id"] for r in top] == [r["id"] for r in outs["trec_dl"]["ranking"][:KMAX]]   # offsets keep the order
+        arts = [{"rank": r["rank"], "id": r["id"], "title": self.articles[r["id"]]["title"],
+                 "text": self.articles[r["id"]]["text"], "score": r["score"]} for r in top]
+        dec = {}
+        for name, o in outs.items():
+            p = {r["id"]: r["p_relevant"] for r in o["ranking"]}
+            dec[name] = {"k": o["return_count"], "answerability": o["answerability"],
+                         "expected_count": o["expected_count"], "expected_f1": o["expected_f1"],
+                         "f1_curve": o["f1_curve"], "p": [p[a["id"]] for a in arts], "head_ms": o["head_ms"]}
+            if rel is not None:
+                dec[name]["f1"] = score_decision(o, rel)["f1"]
+        k = dec["help_centre"]["k"]
+        print(f'  k = {k}  {"cached" if not ms else f"{ms / 1000:.1f} s"}  {q}', file=sys.stderr)
+        return {"q": q, "articles": arts, "decisions": dec, "reranker_ms": round(ms),
+                "gold": None if rel is None else {"split": split, "relevant": rel}}
+
+
+def handler(engine: Engine, page: bytes):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "DecisionRankerDemo/1.0"
+
+        def send(self, code: int, body: bytes, ctype: str) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def json(self, code: int, obj: dict) -> None:
+            self.send(code, json.dumps(obj).encode(), "application/json; charset=utf-8")
+
+        def do_GET(self) -> None:
+            u = urlparse(self.path)
+            if u.path in ("/", "/index.html"):
+                return self.send(200, page, "text/html; charset=utf-8")
+            if u.path == "/api/ask":
+                q = norm(parse_qs(u.query).get("q", [""])[0])
+                if not q:
+                    return self.json(400, {"error": "Type a question first."})
+                if len(q) > MAXQ:
+                    return self.json(400, {"error": f"Questions are limited to {MAXQ} characters."})
+                try:
+                    return self.json(200, engine.answer(q))
+                except Exception as ex:                                        # shown on the page, server keeps going
+                    return self.json(500, {"error": f"{type(ex).__name__}: {ex}"})
+            if u.path == "/favicon.ico":
+                return self.send(204, b"", "image/x-icon")
+            self.json(404, {"error": "not found"})
+
+        def log_message(self, fmt, *args) -> None:                             # Engine.answer logs each question
+            pass
+    return Handler
+
+
+def main(argv: list | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="main.py serve", description="The answer engine of Appendix D on a local web page.")
+    ap.add_argument("--host", default="127.0.0.1", help="interface to listen on (default: this computer only)")
+    ap.add_argument("--port", type=int, default=8000)
+    a = ap.parse_args(argv)
+    engine = Engine()
+    cfg = json.dumps(engine.config()).replace("</", "<\\/")
+    server = ThreadingHTTPServer((a.host, a.port), handler(engine, PAGE.replace("__CONFIG__", cfg).encode()))
+    print(f"\nDecisionRanker answer engine: http://{a.host}:{a.port}   (Ctrl-C stops it)\n", file=sys.stderr)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+PAGE = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quillfoot Help · DecisionRanker demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%230f766e'/%3E%3Cpath d='M6 13 L10 5 L14 13' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root { --teal: #0f766e; --teal-d: #0f5e57; --teal-l: #e2f4f1; --ink: #12363a; --fg: #1f2933; --mut: #4b5763;
+        --mut2: #66727f; --faint: #98a2ad; --line: #e6e9ed; --bg: #f4f6f8; --amber: #b45309; --amber-d: #7a3a06 }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 Inter, "Helvetica Neue", Arial, sans-serif }
+button { font: inherit }
+.top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5 }
+.top .in, .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+                  padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.top .in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 12px }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; color: var(--teal-d);
+        white-space: nowrap }
+.logo span { color: var(--mut2); font-weight: 500 }
+form.search { flex: 1; min-width: 240px; display: flex; border: 1.5px solid var(--teal); border-radius: 9px;
+              overflow: hidden; background: #fff }
+form.search:focus-within { box-shadow: 0 0 0 3px rgba(15, 118, 110, .2) }
+form.search input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 10px 14px; font: inherit; font-size: 16px }
+form.search button { border: 0; background: var(--teal); color: #fff; font-weight: 600; padding: 0 22px; cursor: pointer }
+.demo { font-size: 12.5px; color: var(--mut2); padding-block: 0 10px }
+.wrap { padding-block: 16px 40px }
+.try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px }
+.label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut2); font-weight: 600 }
+.try .label { margin-right: 4px }
+.chip { border: 1px solid #d5dae1; background: #fff; border-radius: 16px; padding: 4px 11px; font-size: 13px;
+        color: var(--ink); cursor: pointer }
+.chip:hover, .chip:focus-visible { border-color: var(--teal); color: var(--teal-d) }
+details.more { margin-bottom: 14px; font-size: 13px; color: var(--mut) }
+details.more summary { cursor: pointer; color: var(--mut2) }
+details.more .try { margin-top: 8px }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start }
+@media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr) } }
+.card { background: #fff; border: 1px solid #dfe4e9; border-radius: 12px; padding: 16px 18px; min-width: 0 }
+.banner { display: flex; gap: 10px; align-items: flex-start; border-radius: 9px; padding: 10px 13px; margin-bottom: 8px }
+.banner.ok { background: #eefaf8; border: 1px solid #9fd8d0 }
+.banner.hand { background: #fff6e8; border: 1px solid #f0b257 }
+.banner b { font-size: 16px; display: block; color: var(--ink) }
+.banner.hand b { color: var(--amber-d) }
+.banner small { color: var(--mut); font-size: 13px; display: block }
+.icon { width: 24px; height: 24px; border-radius: 50%; flex: none; display: flex; align-items: center;
+        justify-content: center; color: #fff; font-weight: 700; font-size: 14px; margin-top: 1px }
+.ok .icon { background: var(--teal) }
+.hand .icon { background: var(--amber) }
+.btn2 { margin-top: 8px; border: 0; background: var(--amber); color: #fff; font-weight: 600; font-size: 13px;
+        padding: 6px 14px; border-radius: 7px; cursor: pointer }
+.hint { font-size: 12.5px; color: var(--amber-d); margin-top: 6px }
+.answer { border-left: 3px solid var(--teal); background: #fbfdfd; padding: 10px 14px; border-radius: 0 9px 9px 0;
+          margin: 4px 0 8px }
+.answer .t { display: flex; justify-content: space-between; gap: 12px; align-items: baseline }
+.answer h2 { margin: 0; font-size: 17px; color: var(--ink) }
+.answer p { margin: 5px 0 0; color: #33404c }
+.pchip { font-size: 12.5px; font-weight: 700; color: var(--teal-d); background: var(--teal-l); border-radius: 10px;
+         padding: 1px 9px; white-space: nowrap }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 88px; gap: 10px; padding: 9px 2px;
+        border-bottom: 1px solid #eef0f3; align-items: start }
+.rank { font-size: 12px; color: var(--mut2); font-weight: 600; padding-top: 2px }
+.title { font-weight: 600; color: var(--ink) }
+.meta { margin-top: 3px; line-height: 1.2 }
+.kid { font: 500 11px ui-monospace, Menlo, monospace; color: var(--faint); white-space: nowrap }
+.gold { font-size: 11px; font-weight: 600; color: var(--teal-d); background: var(--teal-l); border-radius: 8px;
+        padding: 0 7px; margin-left: 6px; white-space: nowrap }
+.text { font-size: 13.5px; color: var(--mut) }
+.muted .text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.prob { text-align: right; font-size: 11.5px; color: var(--mut) }
+.prob b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums }
+.track { height: 5px; background: #e3e7eb; border-radius: 3px; margin-top: 3px; overflow: hidden }
+.fill { height: 100%; background: var(--teal); border-radius: 3px }
+@media (max-width: 520px) { .item { grid-template-columns: 16px minmax(0, 1fr) 62px; gap: 8px } }
+.muted .title, .muted .prob b, .muted .rank { color: var(--faint) }
+.muted .text { color: #a3acb5 }
+.muted .fill { background: #a9b4be }
+.cut { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; color: #8a4b08; font-size: 12.5px;
+       font-weight: 600; text-align: center }
+.cut:before, .cut:after { content: ""; flex: 1; min-width: 16px; border-top: 1.5px dashed #c98a2b }
+details.rest summary { cursor: pointer; font-size: 12.5px; color: var(--mut2); padding: 8px 2px }
+.side h3 { margin: 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut2) }
+.side .sub { margin: 2px 0 10px; font-size: 12.5px; color: var(--mut2) }
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #cfd5dc; border-radius: 8px; overflow: hidden;
+       margin-bottom: 4px }
+.seg button { border: 0; background: #fff; padding: 6px 4px; font-size: 13px; font-weight: 600; color: var(--mut);
+              cursor: pointer; line-height: 1.2 }
+.seg button small { display: block; font-weight: 500; font-size: 11.5px; color: var(--mut2) }
+.seg button[aria-pressed="true"] { background: var(--teal); color: #fff }
+.seg button[aria-pressed="true"] small { color: #d6efeb }
+.stat { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0;
+        border-bottom: 1px solid #e3e7eb }
+.stat .v { font-size: 20px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap }
+.stat .l { font-size: 13px; color: var(--mut) }
+.stat .l i { font-style: normal; color: #7b8691; font-size: 11.5px; display: block }
+.chart { margin-top: 10px }
+.chart svg { display: block; width: 100%; height: auto }
+.note { font-size: 12.5px; color: var(--mut); margin: 8px 0 0 }
+.note b { color: var(--ink) }
+.goldbox { margin-top: 10px; background: #f6f8f9; border: 1px solid #e1e5e9; border-radius: 8px; padding: 8px 11px;
+           font-size: 12.5px; color: var(--mut) }
+.goldbox b { color: var(--ink) }
+.foot { font-size: 11.5px; color: #7b8691; margin-top: 10px }
+.how { margin: 0; padding-left: 18px; color: var(--mut) }
+.how li { margin: 4px 0 }
+.how b { color: var(--ink) }
+.wait { display: flex; gap: 12px; align-items: center; color: var(--mut) }
+.spin { width: 20px; height: 20px; border: 3px solid #cfe7e3; border-top-color: var(--teal); border-radius: 50%;
+        animation: spin .8s linear infinite; flex: none }
+@keyframes spin { to { transform: rotate(360deg) } }
+.err { color: #9b1c1c }
+footer { font-size: 12px; color: var(--mut2); margin-top: 18px }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#0f766e"/><path d="M6 13 L10 5 L14 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Quillfoot <span>Help</span></div>
+    <form class="search" id="f" role="search"><input id="q" name="q" maxlength="300" autocomplete="off"
+      placeholder="Ask about your e-bike, e.g. how long does a full charge take" aria-label="Your question"><button>Ask</button></form>
+  </div>
+  <div class="in demo" id="demo"></div>
+</header>
+<div class="wrap">
+  <div class="try" id="heldout"><span class="label">Held-out questions</span></div>
+  <details class="more"><summary>The 14 calibration questions (these fitted the help-centre offset)</summary>
+    <div class="try" id="calib"></div></details>
+  <div class="grid">
+    <section class="card" id="answer" aria-live="polite"></section>
+    <aside class="card side" id="signals"></aside>
+  </div>
+  <footer id="foot"></footer>
+</div>
+<script>
+const C = __CONFIG__;
+const NAMES = {help_centre: "help-centre", trec_dl: "TREC DL"};
+const params = new URLSearchParams(location.search);
+let cur = null, cal = params.get("offset") === "trec_dl" ? "trec_dl" : "help_centre", seq = 0;
+const $ = s => document.querySelector(s);
+const remember = q => history.replaceState(null, "", "?q=" + encodeURIComponent(q)
+                                                    + (cal === "trec_dl" ? "&offset=trec_dl" : ""));
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false)
+    n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+const pct = p => p < 0.005 ? "<1%" : p > 0.995 ? ">99%" : Math.round(100 * p) + "%";
+const fix = (x, d) => Number(x).toFixed(d);
+
+function banner(kind, icon, title, text, ...extra) {
+  return el("div", {class: "banner " + kind}, el("div", {class: "icon", "aria-hidden": "true"}, icon),
+            el("div", {}, el("b", {}, title), el("small", {}, text), ...extra));
+}
+function item(a, p, muted, gold) {
+  return el("div", {class: "item" + (muted ? " muted" : "")},
+    el("div", {class: "rank"}, a.rank),
+    el("div", {}, el("div", {class: "title"}, a.title), el("div", {class: "text"}, a.text), meta(a, gold)),
+    el("div", {class: "prob"}, el("b", {}, pct(p)), "relevant",
+       el("div", {class: "track"}, el("div", {class: "fill", style: `width:${fix(100 * p, 1)}%`}))));
+}
+function meta(a, gold) {
+  return el("div", {class: "meta"}, el("span", {class: "kid"}, a.id),
+            gold ? el("span", {class: "gold"}, "labelled relevant") : null);
+}
+function stat(label, hint, value) {
+  return el("div", {class: "stat"}, el("div", {class: "l"}, label, el("i", {}, hint)), el("div", {class: "v"}, value));
+}
+function f1chart(curve, k) {
+  const NS = "http://www.w3.org/2000/svg", w = 280, h = 100, top = 16, base = 82, bw = w / curve.length;
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  s.setAttribute("role", "img");
+  s.setAttribute("aria-label", `Expected F1 for list lengths 0 to ${curve.length - 1}; the highest is at k = ${k}`);
+  const add = (tag, at, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [a, v] of Object.entries(at)) n.setAttribute(a, v);
+    if (text !== undefined) n.textContent = text;
+    s.append(n);
+    return n;
+  };
+  add("line", {x1: 0, x2: w, y1: top, y2: top, stroke: "#e1e5e9", "stroke-dasharray": "3 3"});
+  add("text", {x: w, y: top - 4, "font-size": 9.5, "text-anchor": "end", fill: "#98a2ad"}, "1.0");
+  curve.forEach((v, i) => {
+    const x = i * bw + 3, bh = Math.max(v, 0) * (base - top), cx = fix(x + (bw - 6) / 2, 1);
+    const r = add("rect", {x: fix(x, 1), y: fix(base - bh, 1), width: fix(bw - 6, 1), height: fix(bh, 1), rx: 2,
+                           fill: i === k ? "#0f766e" : "#b9cfcc"});
+    const t = document.createElementNS(NS, "title");
+    t.textContent = `k = ${i}: expected F1 ${fix(v, 3)}`;
+    r.append(t);
+    add("text", {x: cx, y: base + 13, "font-size": 10, "text-anchor": "middle", fill: "#66727f"}, String(i));
+    if (i === k) add("text", {x: cx, y: fix(base - bh - 4, 1), "font-size": 10.5, "font-weight": 700,
+                              "text-anchor": "middle", fill: "#12363a"}, fix(v, 2));
+  });
+  add("line", {x1: 0, x2: w, y1: base, y2: base, stroke: "#9aa5b0"});
+  return s;
+}
+
+function welcome() {
+  $("#answer").replaceChildren(
+    el("div", {class: "label"}, "How the page decides"),
+    el("ul", {class: "how"},
+      el("li", {}, el("b", {}, "k = 0: "), "no article answers, so the question goes to a person instead of a guessed answer."),
+      el("li", {}, el("b", {}, "k = 1: "), "one article answers, and it is shown as the answer."),
+      el("li", {}, el("b", {}, "k ≥ 2: "), "the top k articles are listed in the reranker's order; the rest stay with the support team.")),
+    el("p", {class: "note"}, `k is the list length with the highest expected F1, computed from DecisionRanker's calibrated `
+      + `probabilities for all ${C.articles} articles. Ask your own question, or try a held-out one above.`));
+  $("#signals").replaceChildren(el("h3", {}, "Decision signals"),
+    el("p", {class: "sub"}, "The numbers behind each decision appear here."));
+}
+function waiting(q) {
+  $("#answer").replaceChildren(el("div", {class: "wait"}, el("div", {class: "spin", "aria-hidden": "true"}),
+    el("div", {}, el("b", {}, q), el("div", {class: "note"},
+      `Scoring all ${C.articles} articles with the frozen reranker on this computer's CPU; a new question takes a few seconds.`))));
+}
+function failed(msg) {
+  $("#answer").replaceChildren(el("p", {class: "err"}, msg));
+}
+
+function render() {
+  const d = cur.decisions[cal], k = d.k, A = cur.articles, P = d.p;
+  const other = cal === "help_centre" ? "trec_dl" : "help_centre", od = cur.decisions[other];
+  const rel = cur.gold ? new Set(cur.gold.relevant) : null, isRel = a => rel !== null && rel.has(a.id);
+  const main = [];
+  if (k === 0) {
+    const hint = el("div", {class: "hint", hidden: true},
+      "In a deployment this opens a ticket with the question attached; the demo stops here.");
+    main.push(banner("hand", "!", "No help article answers this",
+      "Returning nothing has the highest expected F1, so the question goes to the support team instead of a guessed answer.",
+      el("div", {}, el("button", {type: "button", class: "btn2", onclick: () => { hint.hidden = false; }},
+                       "Chat with support")), hint));
+  } else if (k === 1) {
+    const a = A[0];
+    main.push(banner("ok", "✓", "One article answers this", "k = 1, so it is shown as the answer."),
+      el("article", {class: "answer"},
+        el("div", {class: "t"}, el("h2", {}, a.title), el("span", {class: "pchip"}, pct(P[0]) + " relevant")),
+        el("p", {}, a.text), meta(a, isRel(a))));
+  } else {
+    main.push(banner("ok", "✓", `${k} help articles answer this`,
+      "The list stops where expected F1 is highest; the order is the reranker's."),
+      ...A.slice(0, k).map((a, i) => item(a, P[i], false, isRel(a))));
+  }
+  const rest = A.slice(k).map((a, j) => item(a, P[k + j], true, isRel(a)));
+  main.push(el("div", {class: "cut"}, k === 0 ? "Support-team view: the closest articles, not shown to the customer"
+                                              : `k = ${k}: articles below the line go to the support team, not the customer`),
+            ...rest.slice(0, 3));
+  if (rest.length > 3) main.push(el("details", {class: "rest"},
+    el("summary", {}, `Show the next ${rest.length - 3} candidates (down to rank ${A.length})`), ...rest.slice(3)));
+  $("#answer").replaceChildren(...main);
+
+  const seg = el("div", {class: "seg", role: "group", "aria-label": "Offset"},
+    ["help_centre", "trec_dl"].map(n => el("button", {type: "button", "aria-pressed": String(n === cal),
+      onclick: () => { cal = n; remember(cur.q); render(); }}, n === "help_centre" ? "Help-centre offset" : "TREC DL offset",
+      el("small", {}, `c = ${fix(C.offsets[n], 2)}`))));
+  let goldbox;
+  if (cur.gold) {
+    const g = cur.gold, labs = g.relevant.length ? g.relevant.join(", ") : "none (no article answers it)";
+    goldbox = el("div", {class: "goldbox"},
+      el("b", {}, g.split === "heldout" ? "Held-out labelled question. " : "Calibration question. "),
+      g.split === "heldout" ? "" : "It is one of the 14 that fitted the help-centre offset, so this is not a held-out result. ",
+      `Our labels: ${labs}. F1 of this answer: `, el("b", {}, fix(d.f1, 2)), ".");
+  } else {
+    goldbox = el("div", {class: "goldbox"}, el("b", {}, "A new question. "),
+      "It has no labels, so there is no score; the decision comes from the probabilities alone.");
+  }
+  const timing = cur.reranker_ms ? `Reranker ${fix(cur.reranker_ms / 1000, 1)} s for ${C.articles} articles on CPU`
+                                 : "Reranker scores cached";
+  $("#signals").replaceChildren(
+    el("h3", {}, "Decision signals"), el("p", {class: "sub"}, "What the support team and the logs see"), seg,
+    stat("Answerability", "P(at least one article answers)", fix(d.answerability, 3)),
+    stat("Expected relevant articles", `sum of the ${C.articles} probabilities`, fix(d.expected_count, 2)),
+    stat("Return count", "argmax of expected F1; 0 = hand off", `k = ${k}`),
+    el("div", {class: "chart"}, el("div", {class: "label"}, "Expected F1 by list length"), f1chart(d.f1_curve, k)),
+    el("p", {class: "note"}, `With the ${NAMES[other]} offset (c = ${fix(C.offsets[other], 2)}) this question gets `,
+       el("b", {}, `k = ${od.k}`), ` (answerability ${fix(od.answerability, 2)}).`),
+    goldbox,
+    el("div", {class: "foot"}, `${timing}; head and decision ${fix(d.head_ms, 0)} ms.`));
+}
+
+async function ask(q) {
+  q = q.trim().replace(/\s+/g, " ");
+  if (!q) return;
+  $("#q").value = q;
+  remember(q);
+  const mine = ++seq;
+  waiting(q);
+  try {
+    const r = await fetch("/api/ask?q=" + encodeURIComponent(q));
+    const data = await r.json();
+    if (mine !== seq) return;
+    if (!r.ok) return failed(data.error || r.statusText);
+    cur = data;
+    render();
+  } catch (e) {
+    if (mine === seq) failed("The server did not answer: is it still running? (" + e.message + ")");
+  }
+}
+
+$("#f").addEventListener("submit", e => { e.preventDefault(); ask($("#q").value); });
+$("#heldout").append(...C.heldout.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
+$("#calib").append(...C.calibration.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
+$("#demo").textContent = `A fictional e-bike help centre we wrote (${C.articles} articles), answered live on this `
+  + `computer's CPU by ${C.model}: a frozen Ettin-400m reranker and a 51.4M-parameter head. `
+  + `CS-GY 6913 Project 16, paper Appendix D.`;
+$("#foot").textContent = `Offsets: help-centre c = ${fix(C.offsets.help_centre, 2)} (refitted at start-up on the `
+  + `${C.calibration.length} calibration questions), TREC DL c = ${fix(C.offsets.trec_dl, 2)} (the released model). `
+  + `The head and the ranking are the released model's; only the offset differs.`;
+const q0 = params.get("q");
+if (q0) ask(q0); else welcome();
+</script>
+</body>
+</html>
+"""
+
+
+if __name__ == "__main__":
+    main()

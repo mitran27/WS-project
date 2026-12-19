@@ -108,6 +108,8 @@ It runs on a CPU. On an Apple M5, a query with 100 candidates takes about 9 s, o
 
 Only the offset is refitted, with `recalibrate` on 14 labelled questions. On 10 held-out questions this raised the F1 of the returned set from 0.71 to 0.82, and it also produced one wrong answer to an unanswerable question (paper, Appendix D). `PYTHONPATH=src python -m decisionranker.app.answer_engine` (CPU, about 3 minutes) writes the outputs and the figure.
 
+To try it in a browser, run `python main.py serve` and open http://127.0.0.1:8000. The page answers any question live on the CPU, in about 3 s on an Apple M5, and has a switch that shows the TREC DL offset instead of the help-centre one.
+
 <p align="center"><img src="paper/figs/answer-engine.png" width="820" alt="DecisionRanker in a support answer engine: a cut list, a single answer and a hand-off"></p>
 
 ## Training and reproducing the paper
