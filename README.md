@@ -77,7 +77,13 @@ The data is not included. Put the course data in `data/`, at the paths in `src/d
 
 ## Using DecisionRanker
 
-Put the trained head in `checkpoints/decisionranker/`. It is the separate `Project16_DecisionRanker_model.zip` (head.pt, 206 MB), or you can build it with `python main.py build`. Then:
+The trained head is on Hugging Face at [Mitrannyu/decisionranker](https://huggingface.co/Mitrannyu/decisionranker). Download it into `checkpoints/decisionranker/` (206 MB):
+
+```bash
+hf download Mitrannyu/decisionranker --local-dir checkpoints/decisionranker --exclude "v2-dev/*"
+```
+
+The same weights are in the separate `Project16_DecisionRanker_model.zip`, or you can build them with `python main.py build`. The v2 development head (paper Section 5.8) is in the repository's `v2-dev/` folder: download it with `--include "v2-dev/*"` and load `checkpoints/decisionranker/v2-dev`. Then:
 
 ```bash
 python main.py index                                        # BM25 index of the course corpus (once)
