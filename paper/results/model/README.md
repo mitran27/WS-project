@@ -49,11 +49,17 @@ No DL 2019–20 data was used for training or selection. This folder carries see
 | Platt + DL22/23 offset (fallback) | **8.79** | **0.507** | **0.131** | 0.023 | **0.067** |
 | **DecisionRanker head** (seeds 13–15) | 9.05 | 0.499 | 0.134 | **0.022** | 0.091 (seed 13: 0.080) |
 
-The head compared with the fallback:
+Compared with the reranker calibrated on MS MARCO (paired, post hoc, year-stratified bootstrap; paper Section 5.6):
+- **Count MAE:** −5.33 relevant passages per query, 95% CI [−6.91, −3.70].
+- **F1 of the returned set:** +0.183, 95% CI [+0.135, +0.237].
+- **Passage / answerability Brier:** −0.059 [−0.075, −0.043] / −0.079 [−0.116, −0.045].
+- **Return length:** +0.034 F1 [+0.010, +0.058] over the best fixed length of the training years (always 8).
+
+Compared with the fallback, the same model with its learned residual at zero:
 - **Count MAE:** +0.26, 95% CI [−0.38, +0.90], p = 0.43.
 - **F1:** −0.008, 95% CI [−0.022, +0.005], p = 0.24.
 
-So on held-out data we detected no improvement of the trained head over the one-parameter fallback. A cross-year development study run after the test (paper, Section 5.8) found one variant worth confirming: the same head pretrained on the LLM teachers' count distributions. Both are far better calibrated than the MS MARCO Platt fit the head starts from.
+So DecisionRanker's decisions are far better calibrated than the MS MARCO Platt fit it starts from, and on these test years the gain comes from the dense-label calibration: we detected no further improvement from the trained head. Development studies run after the test (paper, Section 5.8) found that pretraining the head on the LLM teachers' count distributions keeps F1 and answerability while lowering count error; DecisionRanker v2 packages that recipe (`v2-dev/` on Hugging Face).
 
 `reliability_dl19_dl20.png` shows reliability on judged passages and the predicted against judged count per query. `calibration.json` has the numbers, including DL 2021.
 
