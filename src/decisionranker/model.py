@@ -8,6 +8,12 @@ outputs, with the backbone revision, the head's file hash and the calibration do
   expected_count   expected number of relevant candidates = sum_i p_i
   return_count     the k in 0..10 with the highest exact expected F1 of the top-k prefix (k = 0 abstains)
   abstain          return_count == 0
+  expected_f1_by_k the exact expected F1 of every prefix length 0..10
+  answer_margin    expected F1 of the best non-empty prefix minus that of abstaining: how clearly answering beats a
+                   hand-off (the confidence that orders queries for selective answering, paper Figure 4)
+  near_duplicates  with passage texts: returned passages that repeat an earlier returned one (TF-IDF cosine above 0.8;
+                   precision 0.82-0.90, recall 0.96-1.00 against NIST's near-duplicate classes on DL 2021-23). They are
+                   flagged, never removed: replacing them cost F1 in the paper's diversity study (Appendix E)
 
 The probability: logit_i = A r_i + B + offset + delta(c_i) + shift(pool). c_i is passage i's state after four
 self-attention layers over the whole candidate pool, from the reranker's 1024-d pair vector h_i and its standardised
@@ -133,19 +139,21 @@ class DecisionRanker:
         off = self.offset if offset is None else offset
         return (self.A * r + self.B + off + self.head(x, ((r - self.mu) / self.sd) * m, m))[0]
 
-    def decide(self, H: np.ndarray, R: np.ndarray, ids: list, query: str | None = None) -> dict:
-        """The reusable outputs for one pool, from the frozen reranker's outputs."""
+    def decide(self, H: np.ndarray, R: np.ndarray, ids: list, query: str | None = None,
+               texts: list[str] | None = None) -> dict:
+        """The reusable outputs for one pool, from the frozen reranker's outputs (texts: optional, for near_duplicates)."""
         ids = [str(i) for i in ids]
         t0 = time.perf_counter()
         if not ids:                                           # no candidates: an empty result, directly
             return {"query": query, "candidates": 0, "ranking": [], "answerability": 0.0, "expected_count": 0.0,
-                    "return_count": 0, "abstain": True, "returned": [], "expected_f1": 1.0, "model": self.stamp}
+                    "return_count": 0, "abstain": True, "returned": [], "expected_f1": 1.0, "expected_f1_by_k": [1.0],
+                    "answer_margin": None, "model": self.stamp}
         R = np.asarray(R, np.float32)
         p = torch.sigmoid(self.logits(H, R)).double().numpy()
         order = report_order(R, np.array(ids))
         curve = expected_f1_curve(p[order], max_k=KMAX)
         k = int(np.argmax(curve))
-        return {
+        out = {
             "query": query,
             "candidates": len(ids),
             "ranking": [{"rank": j + 1, "id": ids[i], "score": round(float(R[i]), 6), "p_relevant": float(p[i])}
@@ -156,9 +164,21 @@ class DecisionRanker:
             "abstain": k == 0,
             "returned": [ids[i] for i in order[:k]],
             "expected_f1": float(curve[k]),
+            "expected_f1_by_k": [float(v) for v in curve],
+            "answer_margin": float(curve[1:].max() - curve[0]) if len(curve) > 1 else None,
             "model": self.stamp,
             "head_ms": round(1000 * (time.perf_counter() - t0), 2),
         }
+        if texts is not None:
+            from decisionranker.heads.diversity import DUP, similarity
+            S = similarity(list(texts))
+            sel, dup = order[:k], []
+            for t in range(1, k):                             # each returned passage against those above it
+                j = sel[int(np.argmax(S[sel[t], sel[:t]]))]
+                if S[sel[t], j] > DUP:
+                    dup.append({"id": ids[sel[t]], "repeats": ids[j], "tfidf_cos": round(float(S[sel[t], j]), 3)})
+            out["near_duplicates"] = dup
+        return out
 
     def predict(self, query: str, passages: list[str], ids: list | None = None) -> dict:
         """Live: frozen reranker on (query, passage) pairs, then the head and the decision."""
@@ -166,7 +186,7 @@ class DecisionRanker:
         t0 = time.perf_counter()
         H, R = self.score(query, passages) if passages else (np.zeros((0, 1024), np.float16), np.zeros(0, np.float32))
         t1 = time.perf_counter()
-        out = self.decide(H, R, ids, query)
+        out = self.decide(H, R, ids, query, texts=passages)
         out["reranker_ms"] = round(1000 * (t1 - t0), 1)
         return out
 

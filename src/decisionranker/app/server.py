@@ -84,7 +84,7 @@ class Engine:
     def answer(self, q: str) -> dict:
         (H, R), ms = self.pairs(q)
         with self.lock:
-            outs = {name: full(self.m, self.kb, H, R, off) for name, off in self.offsets.items()}
+            outs = {name: full(self.m, self.kb, H, R, off, self.texts) for name, off in self.offsets.items()}
         rel, split = self.gold.get(q.casefold(), (None, None))
         top = outs["help_centre"]["ranking"][:KMAX]
         assert [r["id"] for r in top] == [r["id"] for r in outs["trec_dl"]["ranking"][:KMAX]]   # offsets keep the order
@@ -95,7 +95,8 @@ class Engine:
             p = {r["id"]: r["p_relevant"] for r in o["ranking"]}
             dec[name] = {"k": o["return_count"], "answerability": o["answerability"],
                          "expected_count": o["expected_count"], "expected_f1": o["expected_f1"],
-                         "f1_curve": o["f1_curve"], "p": [p[a["id"]] for a in arts], "head_ms": o["head_ms"]}
+                         "f1_curve": o["f1_curve"], "p": [p[a["id"]] for a in arts], "head_ms": o["head_ms"],
+                         "answer_margin": o["answer_margin"], "near_duplicates": o["near_duplicates"]}
             if rel is not None:
                 dec[name]["f1"] = score_decision(o, rel)["f1"]
         k = dec["help_centre"]["k"]
@@ -225,6 +226,8 @@ details.more .try { margin-top: 8px }
 .title { font-weight: 600; color: var(--ink) }
 .meta { margin-top: 3px; line-height: 1.2 }
 .kid { font: 500 11px ui-monospace, Menlo, monospace; color: var(--faint); white-space: nowrap }
+.rep { font-size: 11px; font-weight: 600; color: #8a4b08; background: #fdf0dc; border-radius: 8px; padding: 0 7px;
+       margin-left: 6px; white-space: nowrap }
 .gold { font-size: 11px; font-weight: 600; color: var(--teal-d); background: var(--teal-l); border-radius: 8px;
         padding: 0 7px; margin-left: 6px; white-space: nowrap }
 .text { font-size: 13.5px; color: var(--mut) }
@@ -316,21 +319,23 @@ function el(tag, attrs, ...kids) {
 }
 const pct = p => p < 0.005 ? "<1%" : p > 0.995 ? ">99%" : Math.round(100 * p) + "%";
 const fix = (x, d) => Number(x).toFixed(d);
+const signed = x => (x >= 0 ? "+" : "\u2212") + fix(Math.abs(x), 2);
 
 function banner(kind, icon, title, text, ...extra) {
   return el("div", {class: "banner " + kind}, el("div", {class: "icon", "aria-hidden": "true"}, icon),
             el("div", {}, el("b", {}, title), el("small", {}, text), ...extra));
 }
-function item(a, p, muted, gold) {
+function item(a, p, muted, gold, rep) {
   return el("div", {class: "item" + (muted ? " muted" : "")},
     el("div", {class: "rank"}, a.rank),
-    el("div", {}, el("div", {class: "title"}, a.title), el("div", {class: "text"}, a.text), meta(a, gold)),
+    el("div", {}, el("div", {class: "title"}, a.title), el("div", {class: "text"}, a.text), meta(a, gold, rep)),
     el("div", {class: "prob"}, el("b", {}, pct(p)), "relevant",
        el("div", {class: "track"}, el("div", {class: "fill", style: `width:${fix(100 * p, 1)}%`}))));
 }
-function meta(a, gold) {
+function meta(a, gold, rep) {
   return el("div", {class: "meta"}, el("span", {class: "kid"}, a.id),
-            gold ? el("span", {class: "gold"}, "labelled relevant") : null);
+            gold ? el("span", {class: "gold"}, "labelled relevant") : null,
+            rep ? el("span", {class: "rep"}, `repeats ${rep}`) : null);
 }
 function stat(label, hint, value) {
   return el("div", {class: "stat"}, el("div", {class: "l"}, label, el("i", {}, hint)), el("div", {class: "v"}, value));
@@ -373,7 +378,8 @@ function welcome() {
       el("li", {}, el("b", {}, "k = 1: "), "one article answers, and it is shown as the answer."),
       el("li", {}, el("b", {}, "k ≥ 2: "), "the top k articles are listed in the reranker's order; the rest stay with the support team.")),
     el("p", {class: "note"}, `k is the list length with the highest expected F1, computed from DecisionRanker's calibrated `
-      + `probabilities for all ${C.articles} articles. Ask your own question, or try a held-out one above.`));
+      + `probabilities for all ${C.articles} articles. The answer margin says how clearly answering beats a hand-off, and `
+      + `returned articles that repeat one above them are flagged. Ask your own question, or try a held-out one above.`));
   $("#signals").replaceChildren(el("h3", {}, "Decision signals"),
     el("p", {class: "sub"}, "The numbers behind each decision appear here."));
 }
@@ -390,6 +396,7 @@ function render() {
   const d = cur.decisions[cal], k = d.k, A = cur.articles, P = d.p;
   const other = cal === "help_centre" ? "trec_dl" : "help_centre", od = cur.decisions[other];
   const rel = cur.gold ? new Set(cur.gold.relevant) : null, isRel = a => rel !== null && rel.has(a.id);
+  const reps = Object.fromEntries(d.near_duplicates.map(x => [x.id, x.repeats]));
   const main = [];
   if (k === 0) {
     const hint = el("div", {class: "hint", hidden: true},
@@ -407,7 +414,7 @@ function render() {
   } else {
     main.push(banner("ok", "✓", `${k} help articles answer this`,
       "The list stops where expected F1 is highest; the order is the reranker's."),
-      ...A.slice(0, k).map((a, i) => item(a, P[i], false, isRel(a))));
+      ...A.slice(0, k).map((a, i) => item(a, P[i], false, isRel(a), reps[a.id])));
   }
   const rest = A.slice(k).map((a, j) => item(a, P[k + j], true, isRel(a)));
   main.push(el("div", {class: "cut"}, k === 0 ? "Support-team view: the closest articles, not shown to the customer"
@@ -439,6 +446,9 @@ function render() {
     stat("Answerability", "P(at least one article answers)", fix(d.answerability, 3)),
     stat("Expected relevant articles", `sum of the ${C.articles} probabilities`, fix(d.expected_count, 2)),
     stat("Return count", "argmax of expected F1; 0 = hand off", `k = ${k}`),
+    stat("Answer margin", "expected F1 of answering minus handing off", signed(d.answer_margin)),
+    stat("Repeated articles", "returned articles that near-duplicate one above (flagged, never removed)",
+         d.near_duplicates.length ? String(d.near_duplicates.length) : (k > 1 ? "none" : "n/a")),
     el("div", {class: "chart"}, el("div", {class: "label"}, "Expected F1 by list length"), f1chart(d.f1_curve, k)),
     el("p", {class: "note"}, `With the ${NAMES[other]} offset (c = ${fix(C.offsets[other], 2)}) this question gets `,
        el("b", {}, `k = ${od.k}`), ` (answerability ${fix(od.answerability, 2)}).`),

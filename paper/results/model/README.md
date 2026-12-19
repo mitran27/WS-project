@@ -5,7 +5,9 @@ DecisionRanker (called LayaRanker-Q in our proposal) takes a query and its candi
 - a calibrated probability that each passage is relevant;
 - the probability that any candidate is relevant;
 - the expected number of relevant candidates;
-- how many results to return, where 0 means abstain.
+- how many results to return, where 0 means abstain;
+- how clearly answering beats abstaining (the answer margin);
+- given the passage texts, which returned passages repeat one above them.
 
 The frozen reranker fixes the ranking. The trained candidate-aware head produces the calibrated decisions.
 
@@ -96,7 +98,7 @@ out = m.decide(H, R, ids, query)           # from cached reranker outputs
 ```
 
 Every response carries:
-- **Results:** `ranking` (rank, id, score r_i, p_relevant), `answerability`, `expected_count`, `return_count`, `abstain`, `returned` and `expected_f1`.
+- **Results:** `ranking` (rank, id, score r_i, p_relevant), `answerability`, `expected_count`, `return_count`, `abstain`, `returned`, `expected_f1`, `expected_f1_by_k` (every length 0–10) and `answer_margin` (best non-empty length minus abstaining). `predict`, or `decide` with `texts=`, adds `near_duplicates`: returned passages whose TF-IDF cosine with one above them exceeds 0.8 (recall 0.96–1.00 and precision 0.82–0.90 against NIST's near-duplicate classes on DL 2021–23).
 - **Provenance (`model`):** backbone checkpoint and revision, head sha256 and calibration domain.
 
 On a new domain, refit the offset on a labelled sample from that domain. The head and the ranking stay unchanged:
@@ -109,6 +111,6 @@ m.save("checkpoints/decisionranker-mydomain")
 ## Limits
 
 - **Calibration domain:** TREC-style judgements on BM25 top-100 pools of MS MARCO passages. On DL 2019–20 the head is under-confident between p = 0.1 and 0.5, and it under-predicts the count for queries with many relevant passages.
-- **Decision model:** the return count assumes passages are independent given p_i. It does not model redundancy between near-duplicates.
+- **Decision model:** the return count assumes passages are independent given p_i. Near-duplicates in the returned list are flagged, not removed: a learned diversity head that replaced them added distinct relevant passages but cost F1 beyond our guard (paper, Appendix E).
 - **Speed:** on CPU the frozen 400M reranker dominates the cost. Use a GPU for interactive latency.
 - **Scope:** English only. It was tested on 97 held-out queries; the intervals above are wide.

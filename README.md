@@ -10,7 +10,9 @@ A reranker sorts candidates but cannot say how many of them are worth returning.
 - a calibrated probability that each passage is relevant;
 - the probability that any candidate is relevant (answerability);
 - the expected number of relevant candidates;
-- a return count k in 0–10 that maximises the exact expected F1, where k = 0 abstains.
+- a return count k in 0–10 that maximises the exact expected F1, where k = 0 abstains;
+- the answer margin, the expected F1 that answering gains over abstaining (the signal for selective answering);
+- with the passage texts, flags for returned passages that repeat one above them (flagged, never removed).
 
 The returned list is always a prefix of the reranker's ranking.
 
@@ -32,6 +34,8 @@ The project has two parts:
 DecisionRanker turns the reranker into calibrated decisions. Against the reranker's MS MARCO calibration it cuts count error by 5.3 relevant passages per query [3.7, 6.9] and raises the F1 of the returned set by 0.18 [0.13, 0.24]. Its per-query return length beats the best fixed length of the training years by +0.034 F1 [0.010, 0.058], and ordering queries by its expected-F1 gain lowers the area under the risk–coverage curve from 0.496 to 0.356 ([paired contrasts](paper/results/tables/vs_platt.md), [risk–coverage](paper/results/tables/risk_coverage.md), [figure](paper/figs/risk_coverage.png)). Dense TREC labels do most of this: on the test years the trained head is level with the one-parameter offset alone (MAE +0.26 [−0.38, +0.90]), and across the development years the offset's expected-F1 cutoff beats always returning ten by +0.063 [0.019, 0.109]. Answerability orders queries worse than chance on the test years, where only 2 of 97 pools are empty.
 
 **After the test: a cross-year development study** (DL22 → DL23 and back; DL19/20 never loaded; arms and rule fixed before the run). Of five variants, only one passed: the same head with its body pretrained on the LLM teachers' count distributions instead of human counts. It lowered count MAE by 1.48 [0.65, 2.35] against a year-fitted offset with no loss of F1, and three fresh seeds repeated the result. A second, larger study then held out each of DL21, DL22 and DL23 in turn (seven pre-registered bodies, five seeds each). Every learned head lowered count MAE against the offset, by 0.82 to 0.91 passages per query. Teacher pretraining did not lower it further than label pretraining, but only the teacher-pretrained heads kept F1 and answerability. 3.7× more teacher data (58k pools) added nothing measurable. The selected recipe is packaged as a development model, **DecisionRanker v2** (`checkpoints/decisionranker-v2`, not locked-tested). It needs fresh judged queries to confirm (paper, Section 5.8; tables: [two years](paper/results/tables/crossyear.md), [three years](paper/results/tables/teacher58.md)).
+
+**After the test: diversity** (DL21–23, plan fixed before the run). 44.5% of the lists the v2 recipe returns hold two passages of one NIST near-duplicate class. A learned diversity head that refills the list at the same length added 0.114 distinct relevant classes per query [0.057, 0.180] but lost 0.006 F1 and 0.006 nDCG@10, beyond the guards, and did no better than replacing repeats found by text similarity, which already separates the classes almost perfectly (AUC 1.00). So DecisionRanker keeps its list and only flags repeats ([results](paper/results/diversity/results.md), [plan](paper/results/diversity/plan.md); paper, Appendix E).
 
 **Part I.** In domain, cross-encoders win (best vs. best: +0.031 MRR@10 on MS MARCO dev, +0.036 nDCG@10 on full-collection TREC DL). They also lead on BEIR and NevIR negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Models trained only on MS MARCO transfer worst, for both architectures.
 

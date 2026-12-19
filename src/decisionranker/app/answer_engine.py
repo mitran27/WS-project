@@ -64,12 +64,12 @@ def labels(kb: dict, rel: list) -> np.ndarray:
     return np.array([1 if a["id"] in rel else 0 for a in kb["articles"]])
 
 
-def full(m: DecisionRanker, kb: dict, H, R, offset: float) -> dict:
-    """decide() plus the expected-F1 curve, under a given offset."""
+def full(m: DecisionRanker, kb: dict, H, R, offset: float, texts: list | None = None) -> dict:
+    """decide() plus the expected-F1 curve, under a given offset (texts: for the near-duplicate flags)."""
     keep = m.offset
     m.offset = offset
     ids = [a["id"] for a in kb["articles"]]
-    out = m.decide(H, R, ids)
+    out = m.decide(H, R, ids, texts=texts)
     p = torch.sigmoid(m.logits(H, R)).double().numpy()
     m.offset = keep
     order = report_order(np.asarray(R, np.float32), np.array(ids))

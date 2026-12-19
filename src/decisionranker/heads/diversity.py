@@ -1,4 +1,9 @@
-"""Diversity of a ranked candidate list, from calibrated probabilities (used by decisionranker.core.predict and decisionranker.core.report).
+"""Diversity of a ranked candidate list, from calibrated probabilities (used by decisionranker.model, decisionranker.core.predict
+and decisionranker.core.report).
+
+The diversity head (pair_features, same_class, new_relevant) is a logistic regression on six features of a candidate
+pair that estimates the probability that the two passages are near-duplicates, trained on NIST's near-duplicate
+classes of TREC DL 2021-23 (decisionranker.core.diversity_study). Below, the older lexical version.
 
 Redundancy is lexical: TF-IDF cosine between the passages of one pool. Near-duplicates are the main redundancy in web
 collections (Bernstein & Zobel 2005), and a text similarity measures redundancy rather than shared relevance (reranker
@@ -42,6 +47,54 @@ def similarity(texts: list[str]) -> np.ndarray:
     S = np.clip(X @ X.T, 0.0, 1.0)
     np.fill_diagonal(S, 1.0)
     return S
+
+
+FEATURES = ("tfidf_cos", "vector_cos", "jaccard_3gram", "jaccard_words", "score_gap", "length_ratio")
+
+
+def pair_features(texts: list[str], vectors: np.ndarray, scores: np.ndarray, context: list[str] = ()) -> np.ndarray:
+    """[n, n, 6] inputs of the diversity head for every pair of the n candidates (FEATURES order): TF-IDF cosine (idf
+    over the candidates plus `context`), cosine of the frozen reranker's pair vectors, word 3-gram and word-set Jaccard,
+    absolute raw-score gap and length ratio."""
+    n = len(texts)
+    toks = [TOKEN.findall((t or "").lower()) for t in texts]
+    words = [set(t) for t in toks]
+    grams = [set(zip(t, t[1:], t[2:])) for t in toks]
+    v = np.asarray(vectors, np.float32)
+    v = v / np.linalg.norm(v, axis=1, keepdims=True).clip(min=1e-12)
+    r = np.asarray(scores, np.float64)
+    size = np.array([max(len(t), 1) for t in toks], np.float64)
+    X = np.ones((n, n, len(FEATURES)))
+    X[..., 0] = similarity(list(texts) + list(context))[:n, :n]
+    X[..., 1] = np.clip(v @ v.T, -1.0, 1.0)
+    for i in range(n):
+        for j in range(i + 1, n):
+            u = len(grams[i] | grams[j])
+            X[i, j, 2] = X[j, i, 2] = len(grams[i] & grams[j]) / u if u else 0.0
+            u = len(words[i] | words[j])
+            X[i, j, 3] = X[j, i, 3] = len(words[i] & words[j]) / u if u else 0.0
+    X[..., 4] = np.abs(r[:, None] - r[None, :])
+    X[..., 5] = np.minimum(size[:, None], size[None, :]) / np.maximum(size[:, None], size[None, :])
+    return X
+
+
+def same_class(X: np.ndarray, head: dict) -> np.ndarray:
+    """The diversity head: P(two candidates are near-duplicates, i.e. in one NIST near-duplicate class) [n, n], from
+    pair_features; a logistic regression fitted by decisionranker.core.diversity_study (head.json). Diagonal 1."""
+    z = ((X - np.asarray(head["mean"])) / np.asarray(head["scale"])) @ np.asarray(head["coef"]) + head["intercept"]
+    d = 1.0 / (1.0 + np.exp(-z))
+    np.fill_diagonal(d, 1.0)
+    return d
+
+
+def new_relevant(p: np.ndarray, d: np.ndarray, order: np.ndarray) -> np.ndarray:
+    """Along `order`: P(the passage is relevant and no passage above it is a relevant near-duplicate of it)
+    = p_i prod_{j above} (1 - p_j d_ij); summed over a list, the expected number of distinct relevant passages."""
+    out = np.zeros(len(order))
+    for t, i in enumerate(order):
+        above = np.asarray(order[:t], dtype=int)
+        out[t] = p[i] * np.prod(1.0 - p[above] * d[i, above]) if t else p[i]
+    return out
 
 
 def novelty(p: np.ndarray, S: np.ndarray, order: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
