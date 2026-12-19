@@ -93,6 +93,17 @@ out = m.predict(query, passages, ids)                        # ranking, p_releva
 
 It runs on a CPU. On an Apple M5, a query with 100 candidates takes about 9 s, of which the head takes 27 ms. On an A100, the reranker takes 168 ms.
 
+### Example application: a support answer engine
+
+`src/decisionranker/app` puts DecisionRanker in front of a fictional help centre that we wrote (56 articles for an e-bike maker). The return count decides each page:
+- k = 0 hands the question to a person;
+- k = 1 shows the one article as the answer;
+- k ≥ 2 shows the top k articles and keeps the rest for the support team.
+
+Only the offset is refitted, with `recalibrate` on 14 labelled questions. On 10 held-out questions this raised the F1 of the returned set from 0.71 to 0.82, and it also produced one wrong answer to an unanswerable question (paper, Appendix D). `PYTHONPATH=src python -m decisionranker.app.answer_engine` (CPU, about 3 minutes) writes the outputs and the figure.
+
+<p align="center"><img src="paper/figs/answer-engine.png" width="820" alt="DecisionRanker in a support answer engine: a cut list, a single answer and a hand-off"></p>
+
 ## Training and reproducing the paper
 
 ```bash

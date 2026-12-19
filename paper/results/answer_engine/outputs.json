@@ -1,0 +1,1729 @@
+{
+ "model": {
+  "name": "DecisionRanker",
+  "version": "1.0 (18 Dec 2026)",
+  "backbone": "cross-encoder/ettin-reranker-400m-v1@5dca36282a5d85f368d2544002513a29159b4c9e",
+  "head_sha256": "6d176b62e3422e6d0715b99c65c8f85389dc7b4f996683e5002f10b160a3a5e3",
+  "calibration_domain": "Quillfoot help centre (14 labelled queries)",
+  "offset": 2.5140366554260254
+ },
+ "corpus": "Quillfoot E-Bikes help centre (fictional; every article written for this demo)",
+ "articles": 56,
+ "calibration_queries": 14,
+ "summary": {
+  "trec_dl": {
+   "offset": 2.5140366554260254,
+   "mean_f1": 0.7066666666666668,
+   "answered_correctly": 6,
+   "answerable": 8,
+   "abstained_correctly": 2,
+   "unanswerable": 2,
+   "count_mae": 0.6499713834874475
+  },
+  "help_centre": {
+   "offset": 4.809813499450684,
+   "mean_f1": 0.819047619047619,
+   "answered_correctly": 8,
+   "answerable": 8,
+   "abstained_correctly": 1,
+   "unanswerable": 2,
+   "count_mae": 0.4835215844585375
+  }
+ },
+ "heldout": {
+  "trec_dl": [
+   {
+    "q": "my battery drains overnight even when the bike is switched off",
+    "relevant": [
+     "kb-103",
+     "kb-104",
+     "kb-304",
+     "kb-608"
+    ],
+    "answerability": 0.9196240801241116,
+    "expected_count": 1.4651669535104102,
+    "return_count": 1,
+    "expected_f1": 0.6692764084203318,
+    "f1_curve": [
+     0.08037591987588842,
+     0.6692764084203318,
+     0.6373573928707177,
+     0.5992943647055811,
+     0.5005178441817707,
+     0.4283419447417792,
+     0.3738478587222009,
+     0.33134476974736055,
+     0.2975837925043336,
+     0.27008335993327803,
+     0.24725772547564862
+    ],
+    "returned": [
+     "kb-103"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-103",
+      "score": 11.451406,
+      "p_relevant": 0.8298975825309753
+     },
+     {
+      "rank": 2,
+      "id": "kb-304",
+      "score": 10.177749,
+      "p_relevant": 0.3349131643772125
+     },
+     {
+      "rank": 3,
+      "id": "kb-104",
+      "score": 9.977786,
+      "p_relevant": 0.2602919042110443
+     },
+     {
+      "rank": 4,
+      "id": "kb-608",
+      "score": 8.428043,
+      "p_relevant": 0.021600523963570595
+     },
+     {
+      "rank": 5,
+      "id": "kb-303",
+      "score": 7.919258,
+      "p_relevant": 0.008846033364534378
+     },
+     {
+      "rank": 6,
+      "id": "kb-101",
+      "score": 7.427836,
+      "p_relevant": 0.0036976069677621126
+     },
+     {
+      "rank": 7,
+      "id": "kb-105",
+      "score": 6.690073,
+      "p_relevant": 0.0009948265505954623
+     },
+     {
+      "rank": 8,
+      "id": "kb-201",
+      "score": 6.627949,
+      "p_relevant": 0.0008910872275009751
+     }
+    ],
+    "f1": 0.4,
+    "abstain_ok": true,
+    "count_err": 2.53483304648959
+   },
+   {
+    "q": "what does error E05 mean",
+    "relevant": [
+     "kb-206"
+    ],
+    "answerability": 0.7524447734409265,
+    "expected_count": 0.7767288771249947,
+    "return_count": 1,
+    "expected_f1": 0.7362239111374486,
+    "f1_curve": [
+     0.24755522655907358,
+     0.7362239111374486,
+     0.5000245943798707,
+     0.3774819996866925,
+     0.3034894891768044,
+     0.25407427003089655,
+     0.21862929641451184,
+     0.19193788917848492,
+     0.1711433137942782,
+     0.15416448362424331,
+     0.14023671324686754
+    ],
+    "returned": [
+     "kb-206"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-206",
+      "score": 11.146312,
+      "p_relevant": 0.7442355155944824
+     },
+     {
+      "rank": 2,
+      "id": "kb-205",
+      "score": 8.188542,
+      "p_relevant": 0.01457498874515295
+     },
+     {
+      "rank": 3,
+      "id": "kb-202",
+      "score": 7.420635,
+      "p_relevant": 0.003753847675397992
+     },
+     {
+      "rank": 4,
+      "id": "kb-201",
+      "score": 7.272196,
+      "p_relevant": 0.002863870933651924
+     },
+     {
+      "rank": 5,
+      "id": "kb-203",
+      "score": 7.268287,
+      "p_relevant": 0.002858256921172142
+     },
+     {
+      "rank": 6,
+      "id": "kb-207",
+      "score": 7.184657,
+      "p_relevant": 0.0024608185049146414
+     },
+     {
+      "rank": 7,
+      "id": "kb-204",
+      "score": 7.09845,
+      "p_relevant": 0.002115829149261117
+     },
+     {
+      "rank": 8,
+      "id": "kb-208",
+      "score": 7.078395,
+      "p_relevant": 0.0020409156568348408
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.22327112287500528
+   },
+   {
+    "q": "how do I connect the bike to my Garmin watch",
+    "relevant": [],
+    "answerability": 0.18767566144182382,
+    "expected_count": 0.20002173911781895,
+    "return_count": 0,
+    "expected_f1": 0.8123243385581764,
+    "f1_curve": [
+     0.8123243385581764,
+     0.0872922866980595,
+     0.11042654899076683,
+     0.08803875180193232,
+     0.07351220530147409,
+     0.06327821101510801,
+     0.0547772380052937,
+     0.04826568606793287,
+     0.04314428352300075,
+     0.03902119345593619,
+     0.03562634111178857
+    ],
+    "returned": [],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-301",
+      "score": 8.935784,
+      "p_relevant": 0.09055598825216293
+     },
+     {
+      "rank": 2,
+      "id": "kb-302",
+      "score": 8.856842,
+      "p_relevant": 0.07991323620080948
+     },
+     {
+      "rank": 3,
+      "id": "kb-609",
+      "score": 7.64287,
+      "p_relevant": 0.009845700114965439
+     },
+     {
+      "rank": 4,
+      "id": "kb-307",
+      "score": 7.469884,
+      "p_relevant": 0.007229901850223541
+     },
+     {
+      "rank": 5,
+      "id": "kb-303",
+      "score": 7.332324,
+      "p_relevant": 0.005675007123500109
+     },
+     {
+      "rank": 6,
+      "id": "kb-112",
+      "score": 6.583081,
+      "p_relevant": 0.0015018520643934608
+     },
+     {
+      "rank": 7,
+      "id": "kb-306",
+      "score": 6.369148,
+      "p_relevant": 0.0010333472164347768
+     },
+     {
+      "rank": 8,
+      "id": "kb-208",
+      "score": 6.250076,
+      "p_relevant": 0.0008351400028914213
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.20002173911781895
+   },
+   {
+    "q": "what tyre pressure should I use",
+    "relevant": [
+     "kb-501"
+    ],
+    "answerability": 0.5668045980930393,
+    "expected_count": 0.5679894387810341,
+    "return_count": 1,
+    "expected_f1": 0.5655020519015821,
+    "f1_curve": [
+     0.4331954019069608,
+     0.5655020519015821,
+     0.37770147461041004,
+     0.28364558045266214,
+     0.22699147386168686,
+     0.1892153649634323,
+     0.16219708888007794,
+     0.1419308811310219,
+     0.12616678199680698,
+     0.11355453560745397,
+     0.10323475095414829
+    ],
+    "returned": [
+     "kb-501"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-501",
+      "score": 10.486968,
+      "p_relevant": 0.5658966898918152
+     },
+     {
+      "rank": 2,
+      "id": "kb-107",
+      "score": 6.518092,
+      "p_relevant": 0.0011085628066211939
+     },
+     {
+      "rank": 3,
+      "id": "kb-406",
+      "score": 6.282797,
+      "p_relevant": 0.0007312869420275092
+     },
+     {
+      "rank": 4,
+      "id": "kb-502",
+      "score": 5.2848,
+      "p_relevant": 0.00012514690752141178
+     },
+     {
+      "rank": 5,
+      "id": "kb-401",
+      "score": 5.27063,
+      "p_relevant": 0.00012265119585208595
+     },
+     {
+      "rank": 6,
+      "id": "kb-507",
+      "score": 2.814373,
+      "p_relevant": 1.5536918454017723e-06
+     },
+     {
+      "rank": 7,
+      "id": "kb-503",
+      "score": 2.488664,
+      "p_relevant": 8.76316676112765e-07
+     },
+     {
+      "rank": 8,
+      "id": "kb-606",
+      "score": 2.376065,
+      "p_relevant": 7.147025371523341e-07
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.43201056121896586
+   },
+   {
+    "q": "is it safe to ride in heavy rain",
+    "relevant": [
+     "kb-509"
+    ],
+    "answerability": 0.6504396349164692,
+    "expected_count": 0.6543383473114026,
+    "return_count": 1,
+    "expected_f1": 0.6470264612035868,
+    "f1_curve": [
+     0.3495603650835309,
+     0.6470264612035868,
+     0.4347771028967509,
+     0.3263349937672374,
+     0.26119140572670335,
+     0.21773281357160365,
+     0.18667125165044432,
+     0.16336577184973372,
+     0.14523399506086423,
+     0.13072530719414752,
+     0.11885226422911535
+    ],
+    "returned": [
+     "kb-509"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-509",
+      "score": 10.786729,
+      "p_relevant": 0.6483256816864014
+     },
+     {
+      "rank": 2,
+      "id": "kb-506",
+      "score": 7.55975,
+      "p_relevant": 0.005746020004153252
+     },
+     {
+      "rank": 3,
+      "id": "kb-106",
+      "score": 5.474158,
+      "p_relevant": 0.00014164752792567015
+     },
+     {
+      "rank": 4,
+      "id": "kb-501",
+      "score": 4.96369,
+      "p_relevant": 5.7589342759456486e-05
+     },
+     {
+      "rank": 5,
+      "id": "kb-508",
+      "score": 4.742892,
+      "p_relevant": 3.8943140680203214e-05
+     },
+     {
+      "rank": 6,
+      "id": "kb-107",
+      "score": 4.128685,
+      "p_relevant": 1.3089217645756435e-05
+     },
+     {
+      "rank": 7,
+      "id": "kb-307",
+      "score": 3.686132,
+      "p_relevant": 5.97084590481245e-06
+     },
+     {
+      "rank": 8,
+      "id": "kb-504",
+      "score": 3.390182,
+      "p_relevant": 3.5418779589235783e-06
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.3456616526885974
+   },
+   {
+    "q": "how much weight can the bike carry",
+    "relevant": [
+     "kb-607"
+    ],
+    "answerability": 0.43183387898965675,
+    "expected_count": 0.4894345880489617,
+    "return_count": 0,
+    "expected_f1": 0.5681661210103431,
+    "f1_curve": [
+     0.5681661210103431,
+     0.28363691449006573,
+     0.302174298218074,
+     0.23077783018574138,
+     0.18670282659291215,
+     0.15679319869722783,
+     0.13515445612045746,
+     0.11881201910242949,
+     0.1060145209394065,
+     0.09565466098159191,
+     0.08714640395395247
+    ],
+    "returned": [],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-613",
+      "score": 9.762908,
+      "p_relevant": 0.3024140000343323
+     },
+     {
+      "rank": 2,
+      "id": "kb-607",
+      "score": 9.376211,
+      "p_relevant": 0.17878136038780212
+     },
+     {
+      "rank": 3,
+      "id": "kb-611",
+      "score": 6.974098,
+      "p_relevant": 0.003000017022714019
+     },
+     {
+      "rank": 4,
+      "id": "kb-110",
+      "score": 6.606025,
+      "p_relevant": 0.0015591542469337583
+     },
+     {
+      "rank": 5,
+      "id": "kb-107",
+      "score": 6.343545,
+      "p_relevant": 0.0009809634648263454
+     },
+     {
+      "rank": 6,
+      "id": "kb-501",
+      "score": 6.119824,
+      "p_relevant": 0.0006600057240575552
+     },
+     {
+      "rank": 7,
+      "id": "kb-606",
+      "score": 6.110329,
+      "p_relevant": 0.000650061178021133
+     },
+     {
+      "rank": 8,
+      "id": "kb-506",
+      "score": 6.035954,
+      "p_relevant": 0.0005669932579621673
+     }
+    ],
+    "f1": 0.0,
+    "abstain_ok": false,
+    "count_err": 0.5105654119510383
+   },
+   {
+    "q": "can I get a refund if I don't like the bike",
+    "relevant": [
+     "kb-603"
+    ],
+    "answerability": 0.13973594516913854,
+    "expected_count": 0.14005259183282148,
+    "return_count": 0,
+    "expected_f1": 0.8602640548308614,
+    "f1_curve": [
+     0.8602640548308614,
+     0.13764975910577912,
+     0.09320455667086228,
+     0.06993617144835317,
+     0.05596452052763992,
+     0.0466472693863498,
+     0.039988539526910026,
+     0.034993118324068095,
+     0.03110710579257748,
+     0.027997884626329038,
+     0.02545374052882847
+    ],
+    "returned": [],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-603",
+      "score": 9.183893,
+      "p_relevant": 0.13775524497032166
+     },
+     {
+      "rank": 2,
+      "id": "kb-602",
+      "score": 6.78553,
+      "p_relevant": 0.002206750214099884
+     },
+     {
+      "rank": 3,
+      "id": "kb-610",
+      "score": 4.462776,
+      "p_relevant": 3.5469114664010704e-05
+     },
+     {
+      "rank": 4,
+      "id": "kb-601",
+      "score": 4.09462,
+      "p_relevant": 1.8537759387982078e-05
+     },
+     {
+      "rank": 5,
+      "id": "kb-112",
+      "score": 4.007638,
+      "p_relevant": 1.586721009516623e-05
+     },
+     {
+      "rank": 6,
+      "id": "kb-612",
+      "score": 3.541965,
+      "p_relevant": 6.944319466128945e-06
+     },
+     {
+      "rank": 7,
+      "id": "kb-302",
+      "score": 3.213632,
+      "p_relevant": 3.87596355722053e-06
+     },
+     {
+      "rank": 8,
+      "id": "kb-605",
+      "score": 2.96915,
+      "p_relevant": 2.5165211354760686e-06
+     }
+    ],
+    "f1": 0.0,
+    "abstain_ok": false,
+    "count_err": 0.8599474081671785
+   },
+   {
+    "q": "does the bike come with a helmet",
+    "relevant": [],
+    "answerability": 0.000245268335779094,
+    "expected_count": 0.00024528896465321123,
+    "return_count": 0,
+    "expected_f1": 0.9997547316642204,
+    "f1_curve": [
+     0.9997547316642204,
+     0.00013171305679947714,
+     0.00010422884843069593,
+     8.7976951432017e-05,
+     7.6483055014826e-05,
+     6.681989585639659e-05,
+     5.982849014738837e-05,
+     5.4311898255510686e-05,
+     5.001384951804797e-05,
+     4.5778972746492406e-05,
+     4.229669601166197e-05
+    ],
+    "returned": [],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-605",
+      "score": 4.943025,
+      "p_relevant": 0.00013171804312150925
+     },
+     {
+      "rank": 2,
+      "id": "kb-609",
+      "score": 3.994253,
+      "p_relevant": 2.4630327970953658e-05
+     },
+     {
+      "rank": 3,
+      "id": "kb-608",
+      "score": 3.868539,
+      "p_relevant": 1.9610495655797422e-05
+     },
+     {
+      "rank": 4,
+      "id": "kb-508",
+      "score": 3.725562,
+      "p_relevant": 1.5253492165356874e-05
+     },
+     {
+      "rank": 5,
+      "id": "kb-301",
+      "score": 3.44122,
+      "p_relevant": 9.251687515643425e-06
+     },
+     {
+      "rank": 6,
+      "id": "kb-302",
+      "score": 3.422989,
+      "p_relevant": 8.939747203839943e-06
+     },
+     {
+      "rank": 7,
+      "id": "kb-503",
+      "score": 3.35034,
+      "p_relevant": 7.847631422919221e-06
+     },
+     {
+      "rank": 8,
+      "id": "kb-610",
+      "score": 3.348643,
+      "p_relevant": 7.814532182237599e-06
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.00024528896465321123
+   },
+   {
+    "q": "the app can't find my bike",
+    "relevant": [
+     "kb-302"
+    ],
+    "answerability": 0.9125113047434508,
+    "expected_count": 0.9390846399902388,
+    "return_count": 1,
+    "expected_f1": 0.9010967664251652,
+    "f1_curve": [
+     0.0874886952565492,
+     0.9010967664251652,
+     0.6086542509954388,
+     0.46255640048733315,
+     0.37129138265645567,
+     0.3101032322361641,
+     0.26618523568087055,
+     0.23317029934839759,
+     0.2074203657743934,
+     0.1867980988655514,
+     0.16990261579547725
+    ],
+    "returned": [
+     "kb-302"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-302",
+      "score": 11.839469,
+      "p_relevant": 0.9099063873291016
+     },
+     {
+      "rank": 2,
+      "id": "kb-301",
+      "score": 8.097404,
+      "p_relevant": 0.012583947740495205
+     },
+     {
+      "rank": 3,
+      "id": "kb-609",
+      "score": 8.096064,
+      "p_relevant": 0.012547915801405907
+     },
+     {
+      "rank": 4,
+      "id": "kb-610",
+      "score": 6.980453,
+      "p_relevant": 0.001735380501486361
+     },
+     {
+      "rank": 5,
+      "id": "kb-604",
+      "score": 6.666992,
+      "p_relevant": 0.0009965222561731935
+     },
+     {
+      "rank": 6,
+      "id": "kb-303",
+      "score": 6.235129,
+      "p_relevant": 0.0004623824788723141
+     },
+     {
+      "rank": 7,
+      "id": "kb-307",
+      "score": 6.060061,
+      "p_relevant": 0.0003380964044481516
+     },
+     {
+      "rank": 8,
+      "id": "kb-306",
+      "score": 5.542623,
+      "p_relevant": 0.0001354528358206153
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.060915360009761166
+   },
+   {
+    "q": "my bike was stolen, what should I do",
+    "relevant": [
+     "kb-610",
+     "kb-609"
+    ],
+    "answerability": 0.6659197371255499,
+    "expected_count": 0.6677577566081331,
+    "return_count": 1,
+    "expected_f1": 0.6643832227513576,
+    "f1_curve": [
+     0.3340802628744504,
+     0.6643832227513576,
+     0.44370512930601336,
+     0.33301857796576134,
+     0.26654362369553053,
+     0.2222031402785151,
+     0.19052041678325563,
+     0.16675584600055302,
+     0.1482660734584928,
+     0.1334591791457235,
+     0.12133802112966548
+    ],
+    "returned": [
+     "kb-610"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-610",
+      "score": 10.785312,
+      "p_relevant": 0.6649952530860901
+     },
+     {
+      "rank": 2,
+      "id": "kb-602",
+      "score": 6.639186,
+      "p_relevant": 0.0012256141053512692
+     },
+     {
+      "rank": 3,
+      "id": "kb-302",
+      "score": 6.009878,
+      "p_relevant": 0.00040024961344897747
+     },
+     {
+      "rank": 4,
+      "id": "kb-508",
+      "score": 5.751947,
+      "p_relevant": 0.00025269962497986853
+     },
+     {
+      "rank": 5,
+      "id": "kb-603",
+      "score": 5.605282,
+      "p_relevant": 0.00019547628471627831
+     },
+     {
+      "rank": 6,
+      "id": "kb-608",
+      "score": 5.524612,
+      "p_relevant": 0.00016863393830135465
+     },
+     {
+      "rank": 7,
+      "id": "kb-613",
+      "score": 5.523065,
+      "p_relevant": 0.00016812772082630545
+     },
+     {
+      "rank": 8,
+      "id": "kb-609",
+      "score": 5.440401,
+      "p_relevant": 0.00014539073163177818
+     }
+    ],
+    "f1": 0.6666666666666666,
+    "abstain_ok": true,
+    "count_err": 1.332242243391867
+   }
+  ],
+  "help_centre": [
+   {
+    "q": "my battery drains overnight even when the bike is switched off",
+    "relevant": [
+     "kb-103",
+     "kb-104",
+     "kb-304",
+     "kb-608"
+    ],
+    "answerability": 0.9994864360606753,
+    "expected_count": 2.9460267763994077,
+    "return_count": 3,
+    "expected_f1": 0.8661094223352056,
+    "f1_curve": [
+     0.0005135639393247156,
+     0.5163381987410303,
+     0.7377711464568006,
+     0.8661094223352056,
+     0.7873503997299713,
+     0.7070182341634631,
+     0.6357041411270122,
+     0.5740966937850139,
+     0.523572117388352,
+     0.4811514789901589,
+     0.4451484684583533
+    ],
+    "returned": [
+     "kb-103",
+     "kb-304",
+     "kb-104"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-103",
+      "score": 11.451406,
+      "p_relevant": 0.9797804951667786
+     },
+     {
+      "rank": 2,
+      "id": "kb-304",
+      "score": 10.177749,
+      "p_relevant": 0.8333739638328552
+     },
+     {
+      "rank": 3,
+      "id": "kb-104",
+      "score": 9.977786,
+      "p_relevant": 0.7775291204452515
+     },
+     {
+      "rank": 4,
+      "id": "kb-608",
+      "score": 8.428043,
+      "p_relevant": 0.17984122037887573
+     },
+     {
+      "rank": 5,
+      "id": "kb-303",
+      "score": 7.919258,
+      "p_relevant": 0.08142630010843277
+     },
+     {
+      "rank": 6,
+      "id": "kb-101",
+      "score": 7.427836,
+      "p_relevant": 0.035551026463508606
+     },
+     {
+      "rank": 7,
+      "id": "kb-105",
+      "score": 6.690073,
+      "p_relevant": 0.009793738834559917
+     },
+     {
+      "rank": 8,
+      "id": "kb-201",
+      "score": 6.627949,
+      "p_relevant": 0.008780524134635925
+     }
+    ],
+    "f1": 0.8571428571428571,
+    "abstain_ok": true,
+    "count_err": 1.0539732236005923
+   },
+   {
+    "q": "what does error E05 mean",
+    "relevant": [
+     "kb-206"
+    ],
+    "answerability": 0.9755510688874103,
+    "expected_count": 1.2686885968922041,
+    "return_count": 1,
+    "expected_f1": 0.8746936221424266,
+    "f1_curve": [
+     0.02444893111258974,
+     0.8746936221424266,
+     0.6604395725846978,
+     0.5192844185086068,
+     0.43031603551775804,
+     0.37009532154529945,
+     0.3256786187095047,
+     0.2913390985219166,
+     0.264277081742334,
+     0.23940370982367348,
+     0.21867631218520825
+    ],
+    "returned": [
+     "kb-206"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-206",
+      "score": 11.146312,
+      "p_relevant": 0.9665563106536865
+     },
+     {
+      "rank": 2,
+      "id": "kb-205",
+      "score": 8.188542,
+      "p_relevant": 0.12808598577976227
+     },
+     {
+      "rank": 3,
+      "id": "kb-202",
+      "score": 7.420635,
+      "p_relevant": 0.0360742062330246
+     },
+     {
+      "rank": 4,
+      "id": "kb-201",
+      "score": 7.272196,
+      "p_relevant": 0.027734920382499695
+     },
+     {
+      "rank": 5,
+      "id": "kb-203",
+      "score": 7.268287,
+      "p_relevant": 0.027681909501552582
+     },
+     {
+      "rank": 6,
+      "id": "kb-207",
+      "score": 7.184657,
+      "p_relevant": 0.02391553670167923
+     },
+     {
+      "rank": 7,
+      "id": "kb-204",
+      "score": 7.09845,
+      "p_relevant": 0.020624948665499687
+     },
+     {
+      "rank": 8,
+      "id": "kb-208",
+      "score": 7.078395,
+      "p_relevant": 0.019907765090465546
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.26868859689220415
+   },
+   {
+    "q": "how do I connect the bike to my Garmin watch",
+    "relevant": [],
+    "answerability": 0.79731851311452,
+    "expected_count": 1.23842182894413,
+    "return_count": 2,
+    "expected_f1": 0.5289604612081046,
+    "f1_curve": [
+     0.2026814868854801,
+     0.3868275675793449,
+     0.5289604612081046,
+     0.4482689225861577,
+     0.39055069298782374,
+     0.3469691028321388,
+     0.3054470512834276,
+     0.2725896258884427,
+     0.24617522554666427,
+     0.2245697910315679,
+     0.20653099463481814
+    ],
+    "returned": [
+     "kb-301",
+     "kb-302"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-301",
+      "score": 8.935784,
+      "p_relevant": 0.4972279369831085
+     },
+     {
+      "rank": 2,
+      "id": "kb-302",
+      "score": 8.856842,
+      "p_relevant": 0.4631296396255493
+     },
+     {
+      "rank": 3,
+      "id": "kb-609",
+      "score": 7.64287,
+      "p_relevant": 0.08988424390554428
+     },
+     {
+      "rank": 4,
+      "id": "kb-307",
+      "score": 7.469884,
+      "p_relevant": 0.06745247542858124
+     },
+     {
+      "rank": 5,
+      "id": "kb-303",
+      "score": 7.332324,
+      "p_relevant": 0.05364571511745453
+     },
+     {
+      "rank": 6,
+      "id": "kb-112",
+      "score": 6.583081,
+      "p_relevant": 0.014719164930284023
+     },
+     {
+      "rank": 7,
+      "id": "kb-306",
+      "score": 6.369148,
+      "p_relevant": 0.010169494897127151
+     },
+     {
+      "rank": 8,
+      "id": "kb-208",
+      "score": 6.250076,
+      "p_relevant": 0.00823331717401743
+     }
+    ],
+    "f1": 0.0,
+    "abstain_ok": false,
+    "count_err": 1.23842182894413
+   },
+   {
+    "q": "what tyre pressure should I use",
+    "relevant": [
+     "kb-501"
+    ],
+    "answerability": 0.929772711520045,
+    "expected_count": 0.9489304475043407,
+    "return_count": 1,
+    "expected_f1": 0.9219392911967597,
+    "f1_curve": [
+     0.07022728847995498,
+     0.9219392911967597,
+     0.6212552360271278,
+     0.4696037345787159,
+     0.3765815644766345,
+     0.31446404624048707,
+     0.2697401400214724,
+     0.2361578185901724,
+     0.21001429550593612,
+     0.18908389610068732,
+     0.17194825593671678
+    ],
+    "returned": [
+     "kb-501"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-501",
+      "score": 10.486968,
+      "p_relevant": 0.9283027648925781
+     },
+     {
+      "rank": 2,
+      "id": "kb-107",
+      "score": 6.518092,
+      "p_relevant": 0.010902456007897854
+     },
+     {
+      "rank": 3,
+      "id": "kb-406",
+      "score": 6.282797,
+      "p_relevant": 0.007216115016490221
+     },
+     {
+      "rank": 4,
+      "id": "kb-502",
+      "score": 5.2848,
+      "p_relevant": 0.0012415904784575105
+     },
+     {
+      "rank": 5,
+      "id": "kb-401",
+      "score": 5.27063,
+      "p_relevant": 0.0012168572284281254
+     },
+     {
+      "rank": 6,
+      "id": "kb-507",
+      "score": 2.814373,
+      "p_relevant": 1.5431291103595868e-05
+     },
+     {
+      "rank": 7,
+      "id": "kb-503",
+      "score": 2.488664,
+      "p_relevant": 8.703644198249094e-06
+     },
+     {
+      "rank": 8,
+      "id": "kb-606",
+      "score": 2.376065,
+      "p_relevant": 7.098490186763229e-06
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.051069552495659254
+   },
+   {
+    "q": "is it safe to ride in heavy rain",
+    "relevant": [
+     "kb-509"
+    ],
+    "answerability": 0.9511548094485139,
+    "expected_count": 1.0051445318185102,
+    "return_count": 1,
+    "expected_f1": 0.9302431626084564,
+    "f1_curve": [
+     0.048845190551486097,
+     0.9302431626084564,
+     0.6507507537684772,
+     0.4912624386713422,
+     0.3946250571295443,
+     0.32981717947572065,
+     0.2832829399261313,
+     0.2482605508937103,
+     0.22094978342236837,
+     0.1990564604622086,
+     0.1811125593582313
+    ],
+    "returned": [
+     "kb-509"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-509",
+      "score": 10.786729,
+      "p_relevant": 0.9482141733169556
+     },
+     {
+      "rank": 2,
+      "id": "kb-506",
+      "score": 7.55975,
+      "p_relevant": 0.054284222424030304
+     },
+     {
+      "rank": 3,
+      "id": "kb-106",
+      "score": 5.474158,
+      "p_relevant": 0.0014050857862457633
+     },
+     {
+      "rank": 4,
+      "id": "kb-501",
+      "score": 4.96369,
+      "p_relevant": 0.0005716915475204587
+     },
+     {
+      "rank": 5,
+      "id": "kb-508",
+      "score": 4.742892,
+      "p_relevant": 0.0003866545739583671
+     },
+     {
+      "rank": 6,
+      "id": "kb-107",
+      "score": 4.128685,
+      "p_relevant": 0.0001299889263464138
+     },
+     {
+      "rank": 7,
+      "id": "kb-307",
+      "score": 3.686132,
+      "p_relevant": 5.9300138673279434e-05
+     },
+     {
+      "rank": 8,
+      "id": "kb-504",
+      "score": 3.390182,
+      "p_relevant": 3.5177363315597177e-05
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.005144531818510156
+   },
+   {
+    "q": "how much weight can the bike carry",
+    "relevant": [
+     "kb-607"
+    ],
+    "answerability": 0.9450524679617939,
+    "expected_count": 1.5759417214757052,
+    "return_count": 2,
+    "expected_f1": 0.79792800044862,
+    "f1_curve": [
+     0.054947532038206105,
+     0.6124080145697463,
+     0.79792800044862,
+     0.6383008442786012,
+     0.5315152954405447,
+     0.455339045984771,
+     0.39824070881399914,
+     0.35422662712655223,
+     0.3191067474977643,
+     0.28984224568530687,
+     0.26554765151669446
+    ],
+    "returned": [
+     "kb-613",
+     "kb-607"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-613",
+      "score": 9.762908,
+      "p_relevant": 0.8115247488021851
+     },
+     {
+      "rank": 2,
+      "id": "kb-607",
+      "score": 9.376211,
+      "p_relevant": 0.6837698221206665
+     },
+     {
+      "rank": 3,
+      "id": "kb-611",
+      "score": 6.974098,
+      "p_relevant": 0.029019005596637726
+     },
+     {
+      "rank": 4,
+      "id": "kb-110",
+      "score": 6.606025,
+      "p_relevant": 0.015273049473762512
+     },
+     {
+      "rank": 5,
+      "id": "kb-107",
+      "score": 6.343545,
+      "p_relevant": 0.009658446535468102
+     },
+     {
+      "rank": 6,
+      "id": "kb-501",
+      "score": 6.119824,
+      "p_relevant": 0.006516856607049704
+     },
+     {
+      "rank": 7,
+      "id": "kb-606",
+      "score": 6.110329,
+      "p_relevant": 0.006419231183826923
+     },
+     {
+      "rank": 8,
+      "id": "kb-506",
+      "score": 6.035954,
+      "p_relevant": 0.005603084806352854
+     }
+    ],
+    "f1": 0.6666666666666666,
+    "abstain_ok": true,
+    "count_err": 0.5759417214757052
+   },
+   {
+    "q": "can I get a refund if I don't like the bike",
+    "relevant": [
+     "kb-603"
+    ],
+    "answerability": 0.6220705561250122,
+    "expected_count": 0.6358149461148128,
+    "return_count": 1,
+    "expected_f1": 0.6088442773705722,
+    "f1_curve": [
+     0.37792944387498795,
+     0.6088442773705722,
+     0.41878828146587543,
+     0.314918205245368,
+     0.25236242655215596,
+     0.21056620150028366,
+     0.18064309088776007,
+     0.1581668325887617,
+     0.14066568993784206,
+     0.12665225978779576,
+     0.11517860027434144
+    ],
+    "returned": [
+     "kb-603"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-603",
+      "score": 9.183893,
+      "p_relevant": 0.6134212017059326
+     },
+     {
+      "rank": 2,
+      "id": "kb-602",
+      "score": 6.78553,
+      "p_relevant": 0.021494096145033836
+     },
+     {
+      "rank": 3,
+      "id": "kb-610",
+      "score": 4.462776,
+      "p_relevant": 0.0003521729086060077
+     },
+     {
+      "rank": 4,
+      "id": "kb-601",
+      "score": 4.09462,
+      "p_relevant": 0.00018408939649816602
+     },
+     {
+      "rank": 5,
+      "id": "kb-112",
+      "score": 4.007638,
+      "p_relevant": 0.00015757308574393392
+     },
+     {
+      "rank": 6,
+      "id": "kb-612",
+      "score": 3.541965,
+      "p_relevant": 6.896776176290587e-05
+     },
+     {
+      "rank": 7,
+      "id": "kb-302",
+      "score": 3.213632,
+      "p_relevant": 3.8495330954901874e-05
+     },
+     {
+      "rank": 8,
+      "id": "kb-605",
+      "score": 2.96915,
+      "p_relevant": 2.4993913029902615e-05
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.3641850538851872
+   },
+   {
+    "q": "does the bike come with a helmet",
+    "relevant": [],
+    "answerability": 0.0024325394556793307,
+    "expected_count": 0.0024345715972039494,
+    "return_count": 0,
+    "expected_f1": 0.9975674605443206,
+    "f1_curve": [
+     0.9975674605443206,
+     0.0013062153162854944,
+     0.0010338550595896628,
+     0.0008727679770974556,
+     0.0007588156230950312,
+     0.000662985445100518,
+     0.0005936479533741837,
+     0.0005389326016728959,
+     0.0004963021140232331,
+     0.00045428908151143505,
+     0.0004197415666754492
+    ],
+    "returned": [],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-605",
+      "score": 4.943025,
+      "p_relevant": 0.0013067064573988318
+     },
+     {
+      "rank": 2,
+      "id": "kb-609",
+      "score": 3.994253,
+      "p_relevant": 0.00024457837571389973
+     },
+     {
+      "rank": 3,
+      "id": "kb-608",
+      "score": 3.868539,
+      "p_relevant": 0.00019474014698062092
+     },
+     {
+      "rank": 4,
+      "id": "kb-508",
+      "score": 3.725562,
+      "p_relevant": 0.00015147923841141164
+     },
+     {
+      "rank": 5,
+      "id": "kb-301",
+      "score": 3.44122,
+      "p_relevant": 9.188157855533063e-05
+     },
+     {
+      "rank": 6,
+      "id": "kb-302",
+      "score": 3.422989,
+      "p_relevant": 8.878385415300727e-05
+     },
+     {
+      "rank": 7,
+      "id": "kb-503",
+      "score": 3.35034,
+      "p_relevant": 7.79383335611783e-05
+     },
+     {
+      "rank": 8,
+      "id": "kb-610",
+      "score": 3.348643,
+      "p_relevant": 7.760964217595756e-05
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.0024345715972039494
+   },
+   {
+    "q": "the app can't find my bike",
+    "relevant": [
+     "kb-302"
+    ],
+    "answerability": 0.9925254136924033,
+    "expected_count": 1.2543589735346787,
+    "return_count": 1,
+    "expected_f1": 0.9065077602686037,
+    "f1_curve": [
+     0.007474586307596649,
+     0.9065077602686037,
+     0.6725854589746753,
+     0.5573502092040679,
+     0.45783267586081117,
+     0.38828522740312343,
+     0.3365977382241495,
+     0.2970931250776025,
+     0.26567224411209656,
+     0.24031369282760384,
+     0.21934135783667819
+    ],
+    "returned": [
+     "kb-302"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-302",
+      "score": 11.839469,
+      "p_relevant": 0.990129292011261
+     },
+     {
+      "rank": 2,
+      "id": "kb-301",
+      "score": 8.097404,
+      "p_relevant": 0.11235656589269638
+     },
+     {
+      "rank": 3,
+      "id": "kb-609",
+      "score": 8.096064,
+      "p_relevant": 0.11206728219985962
+     },
+     {
+      "rank": 4,
+      "id": "kb-610",
+      "score": 6.980453,
+      "p_relevant": 0.016972966492176056
+     },
+     {
+      "rank": 5,
+      "id": "kb-604",
+      "score": 6.666992,
+      "p_relevant": 0.009810284711420536
+     },
+     {
+      "rank": 6,
+      "id": "kb-303",
+      "score": 6.235129,
+      "p_relevant": 0.004573562648147345
+     },
+     {
+      "rank": 7,
+      "id": "kb-307",
+      "score": 6.060061,
+      "p_relevant": 0.0033479132689535618
+     },
+     {
+      "rank": 8,
+      "id": "kb-306",
+      "score": 5.542623,
+      "p_relevant": 0.0013437125599011779
+     }
+    ],
+    "f1": 1.0,
+    "abstain_ok": true,
+    "count_err": 0.25435897353467873
+   },
+   {
+    "q": "my bike was stolen, what should I do",
+    "relevant": [
+     "kb-610",
+     "kb-609"
+    ],
+    "answerability": 0.9530303510266428,
+    "expected_count": 0.9790022096584962,
+    "return_count": 1,
+    "expected_f1": 0.9431191448992805,
+    "f1_curve": [
+     0.046969648973357175,
+     0.9431191448992805,
+     0.6362748964215658,
+     0.4797361349685635,
+     0.38517750027834485,
+     0.3218838166121669,
+     0.27655243042247113,
+     0.24251894962172713,
+     0.21598220348028974,
+     0.19460316654095564,
+     0.17704541361640583
+    ],
+    "returned": [
+     "kb-610"
+    ],
+    "ranking": [
+     {
+      "rank": 1,
+      "id": "kb-610",
+      "score": 10.785312,
+      "p_relevant": 0.9517272710800171
+     },
+     {
+      "rank": 2,
+      "id": "kb-602",
+      "score": 6.639186,
+      "p_relevant": 0.012041163630783558
+     },
+     {
+      "rank": 3,
+      "id": "kb-302",
+      "score": 6.009878,
+      "p_relevant": 0.003961177077144384
+     },
+     {
+      "rank": 4,
+      "id": "kb-508",
+      "score": 5.751947,
+      "p_relevant": 0.002504197880625725
+     },
+     {
+      "rank": 5,
+      "id": "kb-603",
+      "score": 5.605282,
+      "p_relevant": 0.001938116503879428
+     },
+     {
+      "rank": 6,
+      "id": "kb-608",
+      "score": 5.524612,
+      "p_relevant": 0.0016723783919587731
+     },
+     {
+      "rank": 7,
+      "id": "kb-613",
+      "score": 5.523065,
+      "p_relevant": 0.0016673663631081581
+     },
+     {
+      "rank": 8,
+      "id": "kb-609",
+      "score": 5.440401,
+      "p_relevant": 0.001442169421352446
+     }
+    ],
+    "f1": 0.6666666666666666,
+    "abstain_ok": true,
+    "count_err": 1.0209977903415037
+   }
+  ]
+ },
+ "titles": {
+  "kb-101": "How long does charging take?",
+  "kb-102": "What the charger lights mean",
+  "kb-103": "Why the battery loses charge while the bike is switched off",
+  "kb-104": "Firmware 2.3 fixes overnight battery drain",
+  "kb-105": "Storing your bike over winter",
+  "kb-106": "Riding and charging in cold weather",
+  "kb-107": "How far can I ride on one charge?",
+  "kb-108": "Battery lifespan and replacement",
+  "kb-109": "Removing and refitting the battery",
+  "kb-110": "Taking your bike on a plane or train",
+  "kb-111": "The battery will not turn on or charge",
+  "kb-112": "Can I use a different charger?",
+  "kb-201": "Error codes on the display",
+  "kb-202": "Error E01: speed sensor",
+  "kb-203": "Error E02: motor overheating",
+  "kb-204": "Error E03: battery communication",
+  "kb-205": "Error E04: throttle fault",
+  "kb-206": "Error E05: torque sensor",
+  "kb-207": "Error E07: battery voltage",
+  "kb-208": "Error E09: display connection",
+  "kb-301": "Pairing your bike with the Quillfoot app",
+  "kb-302": "The app cannot find my bike",
+  "kb-303": "Updating your bike's firmware",
+  "kb-304": "Firmware 2.3 release notes",
+  "kb-305": "Changing display units, brightness and clock",
+  "kb-306": "The display does not turn on",
+  "kb-307": "Ride history and trip data",
+  "kb-401": "Assist levels explained",
+  "kb-402": "Top assisted speed",
+  "kb-403": "Using walk assist",
+  "kb-404": "Throttle (US models)",
+  "kb-405": "Noises from the motor",
+  "kb-406": "The motor feels weak",
+  "kb-501": "Recommended tyre pressure",
+  "kb-502": "Fixing a flat tyre",
+  "kb-503": "When to replace brake pads",
+  "kb-504": "The brakes feel soft or spongy",
+  "kb-505": "Gears do not shift cleanly",
+  "kb-506": "Chain care",
+  "kb-507": "Service intervals",
+  "kb-508": "Washing your e-bike",
+  "kb-509": "Riding in the rain",
+  "kb-510": "Using the lights",
+  "kb-601": "What the warranty covers",
+  "kb-602": "How to make a warranty claim",
+  "kb-603": "Returns within 30 days",
+  "kb-604": "Finding your frame serial number",
+  "kb-605": "Delivery and assembly",
+  "kb-606": "Choosing a frame size",
+  "kb-607": "Maximum load",
+  "kb-608": "The alarm module",
+  "kb-609": "GPS tracker",
+  "kb-610": "If your bike is stolen",
+  "kb-611": "Child seats and the rear rack",
+  "kb-612": "Paying in instalments",
+  "kb-613": "Carrying your bike on a car rack"
+ },
+ "texts": {
+  "kb-101": "A full charge of the 630 Wh battery takes about 5 hours with the 4 A charger supplied with your bike. Charging from empty to 80% takes about 3 hours. The optional 6 A fast charger shortens a full charge to about 3.5 hours. You can charge the battery on or off the bike.",
+  "kb-102": "The charger light is red while the battery charges and turns green when it is full. A flashing red light means the charger cannot detect the battery: unplug both ends, check the charging port for dirt or moisture, and try again.",
+  "kb-103": "A battery slowly loses charge even when the bike is off, normally less than 1% per week. If yours loses more, the two usual causes are an armed alarm module and older firmware that keeps Bluetooth awake after switch-off. Both are described in their own articles.",
+  "kb-104": "On firmware 2.1 and 2.2 the Bluetooth radio could stay awake after the display was switched off, draining up to 10% of the battery overnight. Firmware 2.3 fixes this. Update through the Quillfoot app; the update takes about 10 minutes.",
+  "kb-105": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+  "kb-106": "Range can fall by up to 30% below 0 \u00b0C because the cells deliver less energy when cold. Keep the battery indoors until you ride, and charge it only at room temperature: the battery will not accept a charge below 0 \u00b0C.",
+  "kb-107": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+  "kb-108": "The battery keeps about 80% of its capacity after 800 full charge cycles. Replacement batteries are sold through Quillfoot dealers and fit all 2024 and later models.",
+  "kb-109": "Turn the key a quarter turn to unlock the battery, tilt it out of the down tube and lift it out. To refit it, seat the bottom end first, push the top in until it clicks, then lock it and remove the key.",
+  "kb-110": "Airlines do not accept lithium batteries above 160 Wh, so the 630 Wh battery cannot travel by air, either in the cabin or as checked baggage. Many trains accept e-bikes; check your rail operator's rules before you travel.",
+  "kb-111": "A battery that was left empty for weeks switches into protection mode and does not respond to the power button. Connect the original charger for at least 30 minutes. If the charger light stays red and the battery still does not wake, take it to a dealer.",
+  "kb-112": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+  "kb-201": "When the drive system detects a fault, the display shows a code from E01 to E09 and assist stops. Switch the bike off and on again. If the code comes back, look it up in its own article or contact your dealer with the code.",
+  "kb-202": "The speed sensor on the rear chainstay cannot see the magnet on the wheel. Check that the magnet is still on the spoke and passes within 5 mm of the sensor, then restart the bike.",
+  "kb-203": "The motor has become too hot, usually on a long, steep climb in a high assist level. Assist is reduced until it cools. Stop for about 10 minutes or continue in Eco.",
+  "kb-204": "The display cannot communicate with the battery. Remove the battery, check that the contacts on the battery and the frame are clean and dry, refit it firmly and restart.",
+  "kb-205": "The throttle (US models only) was pressed while the bike was switching on, or it is stuck. Release the throttle and restart. If E04 returns with the throttle released, the throttle needs replacing.",
+  "kb-206": "The torque sensor measured pressure on the pedals while the bike was switching on and could not calibrate. Take your feet off the pedals and restart the bike. If E05 stays after a restart without pedal pressure, contact your dealer.",
+  "kb-207": "The battery voltage is outside the controller's range, usually because the battery is almost empty or was just charged in the cold. Charge the battery fully at room temperature. If E07 returns, contact your dealer.",
+  "kb-208": "The display lost its connection to the motor controller. Check that the display cable plug on the handlebar is pushed fully in, then restart.",
+  "kb-301": "Turn on Bluetooth on your phone, then hold the mode button on the display for 5 seconds until it shows PAIR. Open the Quillfoot app, tap Add bike and choose your bike from the list. Pairing works with iOS 16 and Android 12 or later.",
+  "kb-302": "The bike pairs with one phone at a time. Disconnect it from any other phone, close and reopen the app, and switch the bike off and on. If it is still not listed, remove the bike in your phone's Bluetooth settings and pair again.",
+  "kb-303": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+  "kb-304": "Firmware 2.3 stops Bluetooth from keeping the system awake after switch-off, which caused overnight battery drain. It also adds an adjustable walk-assist speed and makes pedal assist respond faster when starting from a stop.",
+  "kb-305": "Hold the plus and minus buttons together to open the settings menu. You can switch between km and miles, set the clock and choose automatic or fixed brightness.",
+  "kb-306": "Check that the battery is charged, locked in place and switched on. Press the display's power button for 2 seconds. If the display stays dark, check that its cable is plugged in under the handlebar.",
+  "kb-307": "The Quillfoot app records distance, speed, assist use and battery consumption for every ride. Rides sync when the app connects to the bike and can be exported as GPX files.",
+  "kb-401": "There are four assist levels. Eco adds 50% of your own effort, Tour 100%, Sport 200% and Turbo 300%. Change the level with the plus and minus buttons; lower levels give more range.",
+  "kb-402": "The motor assists up to 25 km/h on EU models and up to 20 mph on US models, as local law requires. Above that speed you can keep pedalling without assist.",
+  "kb-403": "Walk assist moves the bike at walking pace when you push it, for example up a ramp. Hold the minus button for 2 seconds, then keep it pressed while you walk beside the bike.",
+  "kb-404": "US models have a thumb throttle that powers the bike up to 20 mph without pedalling. EU models have no throttle because it is not allowed on pedelecs.",
+  "kb-405": "A soft whirring under load is normal. A clicking or grinding noise that follows the pedals usually comes from the chainring or bottom bracket, not the motor; have it checked by a dealer.",
+  "kb-406": "Assist is reduced when the battery is below 10%, when the motor is hot, and in Eco. Also check the tyre pressure and that the brakes are not rubbing. Firmware 2.3 improves assist when starting from a stop.",
+  "kb-501": "Inflate the tyres to 2.0-3.5 bar (30-50 psi), using the higher end for heavier riders or cargo. Check the pressure every week; low pressure reduces range and increases the risk of punctures.",
+  "kb-502": "Switch the bike off and remove the battery. Open the quick release or the thru-axle, remove the wheel, and replace or patch the inner tube. On the rear wheel, note how the chain runs before you take the wheel out.",
+  "kb-503": "Your bike has hydraulic disc brakes. Replace the pads when the pad material is thinner than 1.5 mm, or if the brakes squeal or lose power after cleaning. E-bikes wear pads faster than ordinary bikes.",
+  "kb-504": "If the brake lever pulls further than usual or feels soft, air has probably entered the hydraulic line. The brakes need to be bled by a dealer. Do not ride until they are fixed.",
+  "kb-505": "New gear cables stretch during the first few hundred kilometres. Turn the barrel adjuster on the shifter a quarter turn at a time until shifting is clean, or ask your dealer at the first service.",
+  "kb-506": "Clean and lubricate the chain every 300 km, or after riding in the rain. E-bike chains carry more force and wear faster, so have the chain checked for wear at every service.",
+  "kb-507": "Book the first service after 300 km, then a service every 2,000 km or once a year. A service includes a brake check, a chain wear check, a bolt torque check and a firmware update.",
+  "kb-508": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+  "kb-509": "The motor, battery and display are rated IPX5 and can be ridden in heavy rain. Do not submerge the bike or ride through deep water, and dry the battery contacts before charging.",
+  "kb-510": "The front and rear lights run from the main battery. Switch them on with the light button on the display. When the battery is too low for assist, it keeps about 2 hours of reserve for the lights.",
+  "kb-601": "The frame is covered for 10 years. The motor, battery, display and other components are covered for 2 years; for the battery, cover ends after 2 years or 500 charge cycles, whichever comes first. Wear parts such as tyres, brake pads and chains are not covered.",
+  "kb-602": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+  "kb-603": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+  "kb-604": "The serial number is stamped under the bottom bracket, where the cranks meet the frame. It is also shown in the Quillfoot app under Bike, then About.",
+  "kb-605": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+  "kb-606": "Size S fits riders 155-170 cm, M 168-182 cm and L 180-195 cm. If you are between sizes, choose the smaller size for a more upright position.",
+  "kb-607": "The maximum total weight is 140 kg, including the rider, luggage and any child seat. The rear rack carries up to 25 kg.",
+  "kb-608": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+  "kb-609": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+  "kb-610": "Report the theft to the police with your frame serial number, mark the bike as stolen in the Quillfoot app, and contact your insurer. If the bike has a GPS tracker, give its last location to the police.",
+  "kb-611": "Rack-mounted child seats with a MIK HD adapter fit the rear rack. Frame-mounted child seats are not approved because of the battery position. Stay within the 140 kg total weight limit.",
+  "kb-612": "You can pay for a bike in 12 or 24 monthly instalments at checkout, subject to a credit check. There are no fees if every instalment is paid on time.",
+  "kb-613": "Use a rack rated for e-bikes and for the bike's weight of 26 kg. Remove the battery and the display before driving, and carry the battery inside the car."
+ }
+}

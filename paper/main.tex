@@ -42,7 +42,7 @@ Project~16, as set by the course, asks us to ``compare the retrieval quality of 
 \paragraph{Contributions.}
 \begin{itemize}\setlength\itemsep{1pt}
 \item A controlled comparison of eleven published bi- and cross-encoders and of our own encoders trained on the same queries, on identical candidates, in domain and on BEIR, BRIGHT (passages and long documents), FreshStack and NevIR, with robustness (transfer ratio, rank agreement, typos, negation) and cost, and two controls that separate architecture from supervision: identical training for both architectures, and distillation from a stronger reranker (Section~\ref{sec:part1}).
-\item \dranker{}, a candidate-aware head on a frozen reranker that keeps the ranking and outputs calibrated relevance probabilities, answerability, an expected relevant count and a return count including abstention, packaged as one model with a live interface (Sections~\ref{sec:care}--\ref{sec:app}).
+\item \dranker{}, a candidate-aware head on a frozen reranker that keeps the ranking and outputs calibrated relevance probabilities, answerability, an expected relevant count and a return count including abstention, packaged as one model with a live interface and shown in a support answer engine (Sections~\ref{sec:care}--\ref{sec:app}, Appendix~\ref{app:engine}).
 \item Evidence that label density, not model capacity, decides calibration transfer: heads trained on MS~MARCO (about 0.8 judged positives per query) fail on TREC DL (7--22 relevant passages per top 100), dense TREC DL labels fix calibration, and on the test years we detected no improvement of the learned head over a single logit offset (Section~\ref{sec:results}).
 \item LLM decision teachers as count teachers: they help small students significantly and, in cross-year studies after the test, let the head lower count error without losing F1 or answerability (Sections~\ref{sec:teachers} and~\ref{sec:crossyear}).
 \end{itemize}
@@ -452,7 +452,7 @@ Every learned head lowers count error across years, by 0.82 to 0.91 passages per
 \item \textbf{Live scoring.} Recomputing the reranker from raw text on an Apple M5 CPU in float32, against the cached bfloat16 GPU features used for training, the return count matched on all 10 DL21 queries checked; the returned set matched on 7 and differed by one passage at the cut on 3 (mean Jaccard 0.95); probabilities moved by at most 0.019 and near-tied neighbours could swap (Kendall $\tau \geq 0.97$).
 \item \textbf{Cost.} The head adds 27\,ms per query on CPU. The reranker dominates: 9.3\,s per query of 100 candidates on an Apple M5 CPU (4 threads) and 168\,ms on an A100 in bfloat16 (34\,ms for 20 candidates).
 \end{itemize}
-Asked ``how many moons does neptune have'', \dranker{} returns 8 passages (top probability 0.92, answerability 1.00); asked for the warranty period of a fictional product, it abstains (answerability 0.013). A \texttt{recalibrate} method refits the offset $c$ on a small labelled sample of a new domain, the step our results say any new application needs.
+Asked ``how many moons does neptune have'', \dranker{} returns 8 passages (top probability 0.92, answerability 1.00); asked for the warranty period of a fictional product, it abstains (answerability 0.013). A \texttt{recalibrate} method refits the offset $c$ on a small labelled sample of a new domain, the step our results say any new application needs. Appendix~\ref{app:engine} shows both in a support answer engine.
 
 % =====================================================================================================
 \section{Discussion}
@@ -574,6 +574,7 @@ python main.py build                  # model folder checkpoints/decisionranker
 python main.py check                  # live scoring vs. cached features
 python main.py evaluate               # reliability figure
 python main.py ask "how many moons does neptune have"
+PYTHONPATH=src python -m decisionranker.app.answer_engine  # Appendix D (CPU)
 \end{verbatim}
 \end{small}
 
@@ -612,5 +613,18 @@ ettin-reranker-400m & cross-encoder/ettin-reranker-400m-v1 & $\approx$400 & mode
 \bottomrule
 \end{tabular}
 \end{center}
+
+\section{An application: a support answer engine}
+\label{app:engine}
+Web search can always show ten links and let the user judge them. A support answer engine in front of a company's help centre cannot. For every question it must either answer from the help articles, using the right number of them, or pass the question to a person. A confident wrong answer costs a customer, and a needless hand-off costs an agent's time. This is the setting \dranker{}'s outputs were designed for, and Figure~\ref{fig:engine} shows them driving one. The return count decides the page: $k=0$ hands the question to the support team, $k=1$ shows the single article as the answer, and $k\geq2$ shows the top $k$ articles in the reranker's order. The articles below the cut stay visible to the support team. Answerability, the expected count, the per-article probabilities and the expected-F1 curve go to the support team and the logs. There they show how clear-cut each decision was, and they can be used to audit the cut or to plan staffing.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/answer-engine.pdf}
+\caption{A support answer engine driven by \dranker{} on a fictional help centre we wrote. Every number is an output of the released model (v1, on a CPU) for a held-out question, after its offset was refitted on 14 labelled help-centre questions. Top: our labels mark four articles as relevant; the expected-F1 rule returns three and keeps the rest for the support team (the fourth relevant article, on the alarm module, falls below the cut at $p=0.18$). Bottom left: one article answers. Bottom right: no article answers, so the question goes to a person. We chose these three questions after seeing the outputs; the text reports all ten.}
+\label{fig:engine}
+\end{figure}
+
+The help centre belongs to a fictional e-bike maker. We wrote its 56 articles, 14 labelled calibration questions and 10 labelled held-out questions; two questions in each set have no answer in the help centre. Every article is a candidate for every question. The head and the ranking are those of the released model. Only the offset was refitted, with \texttt{recalibrate} on the calibration questions, and it moved from 2.51 to 4.81, because clear answers are more common here than in TREC DL pools. On the held-out questions, the refitted offset raised the F1 of the returned set from 0.71 to 0.82 and answered all eight answerable questions instead of six. The TREC DL offset had under-answered: it returned one article for the battery question, for which our labels mark four, and none for two questions that one article answers. The refitted offset also answered one of the two unanswerable questions (``how do I connect the bike to my Garmin watch'') with the two app-pairing articles ($p=0.50$ and $0.46$), which the TREC DL offset had declined. Ten questions are far too few to measure anything. The example shows the workflow our results recommend, fitting the offset on a small labelled sample of the new domain, and the trade-off it moves: a higher offset answers more and hands off less. A deployment that counts a wrong answer as worse than a hand-off can answer only when answerability clears a threshold set from those two costs, because the probabilities are calibrated. The code, the help centre and the outputs are in \texttt{src/decisionranker/app} and \texttt{paper/results/answer\_engine}.
 
 \end{document}
