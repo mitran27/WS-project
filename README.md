@@ -12,9 +12,10 @@ A reranker sorts candidates but cannot say how many of them are worth returning.
 - the expected number of relevant candidates;
 - a return count k in 0–10 that maximises the exact expected F1, where k = 0 abstains;
 - the answer margin, the expected F1 that answering gains over abstaining (the signal for selective answering);
-- with the passage texts, flags for returned passages that repeat one above them (flagged, never removed).
+- with the passage texts, flags for returned passages that repeat one above them;
+- optionally (`diversify=True` or `python main.py ask --diversify`, off by default), the returned list with each repeat swapped for the next distinct candidate.
 
-The returned list is always a prefix of the reranker's ranking.
+By default the returned list is a prefix of the reranker's ranking.
 
 The project has two parts:
 
@@ -35,7 +36,7 @@ DecisionRanker turns the reranker into calibrated decisions. Against the reranke
 
 **After the test: a cross-year development study** (DL22 → DL23 and back; DL19/20 never loaded; arms and rule fixed before the run). Of five variants, only one passed: the same head with its body pretrained on the LLM teachers' count distributions instead of human counts. It lowered count MAE by 1.48 [0.65, 2.35] against a year-fitted offset with no loss of F1, and three fresh seeds repeated the result. A second, larger study then held out each of DL21, DL22 and DL23 in turn (seven pre-registered bodies, five seeds each). Every learned head lowered count MAE against the offset, by 0.82 to 0.91 passages per query. Teacher pretraining did not lower it further than label pretraining, but only the teacher-pretrained heads kept F1 and answerability. 3.7× more teacher data (58k pools) added nothing measurable. The selected recipe is packaged as a development model, **DecisionRanker v2** (`checkpoints/decisionranker-v2`, not locked-tested). It needs fresh judged queries to confirm (paper, Section 5.8; tables: [two years](paper/results/tables/crossyear.md), [three years](paper/results/tables/teacher58.md)).
 
-**After the test: diversity** (DL21–23, plan fixed before the run). 44.5% of the lists the v2 recipe returns hold two passages of one NIST near-duplicate class. A learned diversity head that refills the list at the same length added 0.114 distinct relevant classes per query [0.057, 0.180] but lost 0.006 F1 and 0.006 nDCG@10, beyond the guards, and did no better than replacing repeats found by text similarity, which already separates the classes almost perfectly (AUC 1.00). So DecisionRanker keeps its list and only flags repeats ([results](paper/results/diversity/results.md), [plan](paper/results/diversity/plan.md); paper, Appendix E).
+**After the test: diversity** (DL21–23, plan fixed before the run). 44.5% of the lists the v2 recipe returns hold two passages of one NIST near-duplicate class. A learned diversity head that refills the list at the same length added 0.114 distinct relevant classes per query [0.057, 0.180] but lost 0.006 F1 and 0.006 nDCG@10, beyond the guards, and did no better than replacing repeats found by text similarity, which already separates the classes almost perfectly (AUC 1.00); even NIST's own classes give the same trade-off. So DecisionRanker keeps its list by default and flags repeats, and the `diversify` switch applies the replace rule for applications that want distinct answers: +0.11 distinct relevant answers per query for −0.004 F1 ([results](paper/results/diversity/results.md), [plan](paper/results/diversity/plan.md); paper, Appendix E).
 
 **Part I.** In domain, cross-encoders win (best vs. best: +0.031 MRR@10 on MS MARCO dev, +0.036 nDCG@10 on full-collection TREC DL). They also lead on BEIR and NevIR negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Models trained only on MS MARCO transfer worst, for both architectures.
 
@@ -112,7 +113,7 @@ It runs on a CPU. On an Apple M5, a query with 100 candidates takes about 9 s, o
 
 Only the offset is refitted, with `recalibrate` on 14 labelled questions. On 10 held-out questions this raised the F1 of the returned set from 0.71 to 0.82, and it also produced one wrong answer to an unanswerable question (paper, Appendix D). `PYTHONPATH=src python -m decisionranker.app.answer_engine` (CPU, about 3 minutes) writes the outputs and the figure.
 
-To try it in a browser, run `python main.py serve` and open http://127.0.0.1:8000. The page answers any question live on the CPU, in about 3 s on an Apple M5, and has a switch that shows the TREC DL offset instead of the help-centre one.
+To try it in a browser, run `python main.py serve` and open http://127.0.0.1:8000. The page answers any question live on the CPU, in about 3 s on an Apple M5, and has a switch that shows the TREC DL offset instead of the help-centre one. A second mode, web passages, answers from BM25's top 100 over the course corpus (about 10 s a question; it needs the corpus and its index) and shows the diversify switch, since web results repeat often.
 
 <p align="center"><img src="paper/figs/answer-engine.png" width="820" alt="DecisionRanker in a support answer engine: a cut list, a single answer and a hand-off"></p>
 

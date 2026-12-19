@@ -259,7 +259,7 @@ def cmd_qfinal(cfg, args):
     else:                                               # ask: query text -> BM25 top-depth -> DecisionRanker
         if not args.query:
             raise SystemExit("qfinal ask needs a query")
-        out = model.Search(cfg, model.DecisionRanker.load())(" ".join(args.query), args.depth)
+        out = model.Search(cfg, model.DecisionRanker.load())(" ".join(args.query), args.depth, args.diversify)
         if args.json:
             _print({k: v for k, v in out.items() if k != "texts"})
             return
@@ -267,10 +267,17 @@ def cmd_qfinal(cfg, args):
         print(f"answerability P(any relevant) = {out['answerability']:.3f} | expected relevant = "
               f"{out['expected_count']:.2f} | return {out['return_count']}"
               f"{' (ABSTAIN)' if out['abstain'] else ''} | expected F1 = {out['expected_f1']:.3f}")
-        for x in out["ranking"][:args.show]:
-            mark = "*" if x["rank"] <= out["return_count"] else " "
-            print(f"{mark}{x['rank']:>3}  p={x['p_relevant']:.3f}  r={x['score']:+.3f}  {x['id']:>8}  "
-                  f"{out['texts'][x['id']][:90]}")
+        returned = set(out["returned"])
+        for x in out["ranking"]:
+            if x["rank"] <= args.show or x["id"] in returned:         # swapped-in passages can rank below --show
+                mark = "*" if x["id"] in returned else " "
+                print(f"{mark}{x['rank']:>3}  p={x['p_relevant']:.3f}  r={x['score']:+.3f}  {x['id']:>8}  "
+                      f"{out['texts'][x['id']][:90]}")
+        if out.get("diversified"):
+            d = out["diversified"]
+            gone = ", ".join(f"{r['id']} (repeats {r['repeats']})" for r in d["removed"]) or "nothing"
+            print(f"diversify: swapped out {gone}; swapped in {', '.join(d['added']) or 'nothing'}; "
+                  f"expected F1 {out['expected_f1_by_k'][out['return_count']]:.3f} -> {out['expected_f1']:.3f}")
         print(f"(* = returned)  bm25 {out['bm25_ms']:.0f} ms, reranker {out['reranker_ms']:.0f} ms, "
               f"head {out['head_ms']:.0f} ms | {out['model']['backbone']} | calibration: {out['model']['calibration_domain']}")
 
@@ -574,7 +581,9 @@ def main(argv=None) -> None:
     s.add_argument("action", choices=("build", "ask", "check", "calib")); s.add_argument("query", nargs="*")
     s.add_argument("--seed", type=int, default=13); s.add_argument("--depth", type=int, default=100)
     s.add_argument("--show", type=int, default=10); s.add_argument("--queries", type=int, default=10)
-    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_qfinal)
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--diversify", action="store_true", help="swap repeated passages in the returned list (off by default)")
+    s.set_defaults(fn=cmd_qfinal)
     s = sub.add_parser("qstudent", help="count student distilled from the API teachers, used as a count prior (CPU)")
     s.add_argument("backbone"); s.add_argument("--kinds", nargs="*", default=["g0", "g2"])
     s.add_argument("--train-split", default="qtrain"); s.set_defaults(fn=cmd_qstudent)

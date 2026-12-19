@@ -9,6 +9,11 @@ reranker's, the answer is the top k with the highest expected F1, and k = 0 pass
 the offset is refitted on the 14 labelled calibration questions, as in Appendix D; a switch on the page shows the TREC DL
 offset instead. The 24 labelled questions are scored once and cached in work/answer_engine/scores.npz, which took
 about 5 minutes on a fresh clone. A new question takes a few seconds and is kept in memory while the server runs.
+
+A second mode, web passages, answers from BM25's top 100 over the course corpus (data/collection_subset.tsv and its
+index in work/index, loaded on first use; about 10 s a question) with the released TREC DL offset. Web results often
+repeat a passage, so this mode has the diversify switch: off, repeats are flagged; on, each is swapped for the next
+distinct candidate (DecisionRanker's diversify=True, paper Appendix E). The passages are shown on this computer only.
 Only the standard library serves the page; nothing is sent anywhere.
 """
 from __future__ import annotations
@@ -30,6 +35,8 @@ from decisionranker.model import KMAX, DecisionRanker
 
 MAXQ = 300          # longest question accepted, in characters
 KEEP = 512          # new questions kept in memory
+WEB_KEEP = 64       # web questions kept in memory (100 pair vectors each)
+DEPTH = 100         # BM25 candidates per web question
 
 
 def norm(q: str) -> str:
@@ -59,6 +66,7 @@ class Engine:
         self.gold = {norm(x["q"]).casefold(): (x["relevant"], split)
                      for split in ("calibration", "heldout") for x in self.kb[split]}
         self.lock = threading.Lock()
+        self.search, self.web_cache = None, OrderedDict()
         print("loading the frozen reranker ...", file=sys.stderr)
         self.m.score("warm up", self.texts[:2])
 
@@ -66,7 +74,7 @@ class Engine:
         return {"offsets": self.offsets, "articles": len(self.ids), "corpus": self.kb["name"],
                 "heldout": [x["q"] for x in self.kb["heldout"]],
                 "calibration": [x["q"] for x in self.kb["calibration"]],
-                "model": f'{self.m.info["name"]} {self.m.info["version"]}'}
+                "model": f'{self.m.info["name"]} {self.m.info["version"]}', "web_depth": DEPTH}
 
     def pairs(self, q: str) -> tuple:
         with self.lock:
@@ -105,6 +113,46 @@ class Engine:
                 "gold": None if rel is None else {"split": split, "relevant": rel}}
 
 
+    def web(self, q: str, diversify: bool) -> dict:
+        """Web passages: BM25 top 100 over the course corpus, the TREC DL offset, optionally diversified."""
+        with self.lock:
+            ms = 0.0
+            if q not in self.web_cache:
+                t0 = time.perf_counter()
+                if self.search is None:
+                    from decisionranker.cli import DEFAULT_CONFIG
+                    from decisionranker.config import load_config
+                    from decisionranker.model import Search
+                    cfg = load_config(DEFAULT_CONFIG, [])
+                    if not (cfg.index_dir.exists() and cfg.data.collection.exists()):
+                        raise FileNotFoundError("web passages need the course corpus and its BM25 index "
+                                                f"({cfg.data.collection}, {cfg.index_dir}); see the README")
+                    self.search = Search(cfg, self.m)
+                ids = [pid for pid, _ in self.search.index.search(q, DEPTH)]
+                texts = self.search.texts(ids)
+                H, R = self.m.score(q, texts) if ids else (None, None)
+                ms = 1000 * (time.perf_counter() - t0)
+                self.web_cache[q] = (ids, texts, H, R)
+                while len(self.web_cache) > WEB_KEEP:
+                    self.web_cache.popitem(last=False)
+            ids, texts, H, R = self.web_cache[q]
+            assert self.m.offset == self.offsets["trec_dl"]
+            o = self.m.decide(H, R, ids, q, texts=texts, diversify=diversify) if ids else self.m.decide(H, R, [], q)
+        text = dict(zip(ids, texts))
+        show = [r for r in o["ranking"] if r["rank"] <= KMAX + 5 or r["id"] in o["returned"]]
+        k = o["return_count"]
+        dec = {"k": k, "answerability": o["answerability"], "expected_count": o["expected_count"],
+               "expected_f1": o["expected_f1"], "expected_f1_original": o["expected_f1_by_k"][k],
+               "f1_curve": o["expected_f1_by_k"], "answer_margin": o["answer_margin"], "returned": o["returned"],
+               "near_duplicates": o.get("near_duplicates", []), "diversified": o.get("diversified"),
+               "head_ms": o.get("head_ms", 0.0)}
+        print(f'  web k = {k}{" diversified" if diversify else ""}  {f"{ms / 1000:.1f} s" if ms else "cached"}  {q}',
+              file=sys.stderr)
+        return {"q": q, "candidates": len(ids), "diversify": diversify, "reranker_ms": round(ms), "decision": dec,
+                "passages": [{"rank": r["rank"], "id": r["id"], "text": text[r["id"]], "score": r["score"],
+                              "p": r["p_relevant"]} for r in show]}
+
+
 def handler(engine: Engine, page: bytes):
     class Handler(BaseHTTPRequestHandler):
         server_version = "DecisionRankerDemo/1.0"
@@ -124,13 +172,16 @@ def handler(engine: Engine, page: bytes):
             u = urlparse(self.path)
             if u.path in ("/", "/index.html"):
                 return self.send(200, page, "text/html; charset=utf-8")
-            if u.path == "/api/ask":
-                q = norm(parse_qs(u.query).get("q", [""])[0])
+            if u.path in ("/api/ask", "/api/web"):
+                args = parse_qs(u.query)
+                q = norm(args.get("q", [""])[0])
                 if not q:
                     return self.json(400, {"error": "Type a question first."})
                 if len(q) > MAXQ:
                     return self.json(400, {"error": f"Questions are limited to {MAXQ} characters."})
                 try:
+                    if u.path == "/api/web":
+                        return self.json(200, engine.web(q, args.get("diversify", ["0"])[0] == "1"))
                     return self.json(200, engine.answer(q))
                 except Exception as ex:                                        # shown on the page, server keeps going
                     return self.json(500, {"error": f"{type(ex).__name__}: {ex}"})
@@ -172,6 +223,7 @@ PAGE = r"""<!doctype html>
 :root { --teal: #0f766e; --teal-d: #0f5e57; --teal-l: #e2f4f1; --ink: #12363a; --fg: #1f2933; --mut: #4b5763;
         --mut2: #66727f; --faint: #98a2ad; --line: #e6e9ed; --bg: #f4f6f8; --amber: #b45309; --amber-d: #7a3a06 }
 * { box-sizing: border-box }
+[hidden] { display: none !important }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 Inter, "Helvetica Neue", Arial, sans-serif }
 button { font: inherit }
 .top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5 }
@@ -274,6 +326,16 @@ details.rest summary { cursor: pointer; font-size: 12.5px; color: var(--mut2); p
         animation: spin .8s linear infinite; flex: none }
 @keyframes spin { to { transform: rotate(360deg) } }
 .err { color: #9b1c1c }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px }
+.tabs button { border: 1px solid #cfd5dc; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 13.5px;
+               font-weight: 600; color: var(--mut); cursor: pointer }
+.tabs button small { font-weight: 500; color: var(--mut2); margin-left: 5px }
+.tabs button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff }
+.tabs button[aria-pressed="true"] small { color: #d6efeb }
+.ptext { font-size: 14px; color: var(--fg) }
+.muted .ptext { color: #a3acb5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.swin { font-size: 11px; font-weight: 600; color: var(--teal-d); background: var(--teal-l); border-radius: 8px;
+        padding: 0 7px; margin-left: 6px; white-space: nowrap }
 footer { font-size: 12px; color: var(--mut2); margin-top: 18px }
 </style>
 </head>
@@ -287,9 +349,13 @@ footer { font-size: 12px; color: var(--mut2); margin-top: 18px }
   <div class="in demo" id="demo"></div>
 </header>
 <div class="wrap">
-  <div class="try" id="heldout"><span class="label">Held-out questions</span></div>
-  <details class="more"><summary>The 14 calibration questions (these fitted the help-centre offset)</summary>
-    <div class="try" id="calib"></div></details>
+  <div class="tabs" id="tabs" role="group" aria-label="What to search"></div>
+  <div id="helpex">
+    <div class="try" id="heldout"><span class="label">Held-out questions</span></div>
+    <details class="more"><summary>The 14 calibration questions (these fitted the help-centre offset)</summary>
+      <div class="try" id="calib"></div></details>
+  </div>
+  <div class="try" id="webex" hidden><span class="label">Try</span></div>
   <div class="grid">
     <section class="card" id="answer" aria-live="polite"></section>
     <aside class="card side" id="signals"></aside>
@@ -301,9 +367,17 @@ const C = __CONFIG__;
 const NAMES = {help_centre: "help-centre", trec_dl: "TREC DL"};
 const params = new URLSearchParams(location.search);
 let cur = null, cal = params.get("offset") === "trec_dl" ? "trec_dl" : "help_centre", seq = 0;
+let mode = params.get("mode") === "web" ? "web" : "help", div = params.get("diversify") === "1";
+const WEBQ = ["how much does a dental implant cost", "define photosynthesis",
+              "what is the population of new york city", "what is a corporation"];
 const $ = s => document.querySelector(s);
-const remember = q => history.replaceState(null, "", "?q=" + encodeURIComponent(q)
-                                                    + (cal === "trec_dl" ? "&offset=trec_dl" : ""));
+function remember(q) {
+  const u = new URLSearchParams();
+  if (q) u.set("q", q);
+  if (mode === "web") { u.set("mode", "web"); if (div) u.set("diversify", "1"); }
+  else if (cal === "trec_dl") u.set("offset", "trec_dl");
+  history.replaceState(null, "", "?" + u.toString());
+}
 
 function el(tag, attrs, ...kids) {
   const n = document.createElement(tag);
@@ -371,6 +445,22 @@ function f1chart(curve, k) {
 }
 
 function welcome() {
+  if (mode === "web") {
+    $("#answer").replaceChildren(
+      el("div", {class: "label"}, "Web passages"),
+      el("ul", {class: "how"},
+        el("li", {}, el("b", {}, "Same decision: "), `BM25 retrieves ${C.web_depth} passages from the course corpus, the frozen `
+          + "reranker orders them, and k is the list length with the highest expected F1 (k = 0 abstains)."),
+        el("li", {}, el("b", {}, "Repeats: "), "web results often contain the same passage twice. DecisionRanker flags a "
+          + "returned passage that near-duplicates one above it."),
+        el("li", {}, el("b", {}, "Diversify: "), "switched on, each repeat is swapped for the next distinct passage whose "
+          + "probability is at most 0.1 lower. The list keeps its length k.")),
+      el("p", {class: "note"}, "Diversify is off by default because, on TREC DL 2021\u201323, it added 0.11 distinct relevant "
+        + "answers per query but cost 0.004 F1 (paper Appendix E). Try a question above; the first one also loads the index."));
+    $("#signals").replaceChildren(el("h3", {}, "Decision signals"),
+      el("p", {class: "sub"}, "The numbers behind each decision appear here."));
+    return;
+  }
   $("#answer").replaceChildren(
     el("div", {class: "label"}, "How the page decides"),
     el("ul", {class: "how"},
@@ -384,9 +474,12 @@ function welcome() {
     el("p", {class: "sub"}, "The numbers behind each decision appear here."));
 }
 function waiting(q) {
+  const how = mode === "web"
+    ? `Retrieving BM25's top ${C.web_depth} from the course corpus and scoring them with the frozen reranker on this `
+      + "computer's CPU; a new question takes about 10 seconds."
+    : `Scoring all ${C.articles} articles with the frozen reranker on this computer's CPU; a new question takes a few seconds.`;
   $("#answer").replaceChildren(el("div", {class: "wait"}, el("div", {class: "spin", "aria-hidden": "true"}),
-    el("div", {}, el("b", {}, q), el("div", {class: "note"},
-      `Scoring all ${C.articles} articles with the frozen reranker on this computer's CPU; a new question takes a few seconds.`))));
+    el("div", {}, el("b", {}, q), el("div", {class: "note"}, how))));
 }
 function failed(msg) {
   $("#answer").replaceChildren(el("p", {class: "err"}, msg));
@@ -456,34 +549,119 @@ function render() {
     el("div", {class: "foot"}, `${timing}; head and decision ${fix(d.head_ms, 0)} ms.`));
 }
 
-async function ask(q) {
+function witem(a, muted, ...badges) {
+  return el("div", {class: "item" + (muted ? " muted" : "")},
+    el("div", {class: "rank"}, a.rank),
+    el("div", {}, el("div", {class: "ptext"}, a.text), el("div", {class: "meta"}, el("span", {class: "kid"}, a.id), ...badges)),
+    el("div", {class: "prob"}, el("b", {}, pct(a.p)), "relevant",
+       el("div", {class: "track"}, el("div", {class: "fill", style: `width:${fix(100 * a.p, 1)}%`}))));
+}
+function renderWeb() {
+  const d = cur.decision, k = d.k, by = Object.fromEntries(cur.passages.map(a => [a.id, a]));
+  const reps = Object.fromEntries(d.near_duplicates.map(x => [x.id, x.repeats]));
+  const sw = d.diversified, added = new Set(sw ? sw.added : []), removed = sw ? sw.removed : [];
+  const gone = new Set(removed.map(x => x.id)), ret = new Set(d.returned);
+  const badge = (cls, text) => el("span", {class: cls}, text);
+  const main = [];
+  if (k === 0) {
+    main.push(banner("hand", "!", "No passage answers this",
+      "Returning nothing has the highest expected F1, so the engine abstains instead of guessing."));
+  } else {
+    let why = "The list stops where expected F1 is highest; the order is the reranker's.";
+    if (sw) why = removed.length
+      ? `Diversified: ${removed.length === 1 ? "a repeated passage was" : removed.length + " repeated passages were"} `
+        + "swapped for the next distinct one, and the list keeps its length k."
+      : d.near_duplicates.length
+        ? "Diversified, but no distinct passage was within 0.1 in probability, so the repeat stays."
+        : "Diversified: nothing in this list repeats, so it is unchanged.";
+    main.push(banner("ok", "\u2713", k === 1 ? "One passage answers this" : `${k} passages answer this`, why),
+      ...d.returned.map(id => witem(by[id], false, added.has(id) ? badge("swin", `swapped in from rank ${by[id].rank}`) : null,
+                                    reps[id] ? badge("rep", `repeats ${reps[id]}`) : null)));
+  }
+  if (removed.length) main.push(el("div", {class: "cut"}, "Swapped out by diversify"),
+    ...removed.map(x => witem(by[x.id], true, badge("rep", `repeated ${x.repeats}`))));
+  const below = cur.passages.filter(a => !ret.has(a.id) && !gone.has(a.id)), rest = below.map(a => witem(a, true));
+  main.push(el("div", {class: "cut"}, k === 0 ? "The closest passages, not returned" : `k = ${k}: passages below the line are not returned`),
+            ...rest.slice(0, 3));
+  if (rest.length > 3) main.push(el("details", {class: "rest"},
+    el("summary", {}, `Show ${rest.length - 3} more (down to rank ${below[below.length - 1].rank} of ${cur.candidates})`),
+    ...rest.slice(3)));
+  $("#answer").replaceChildren(...main);
+
+  const seg = el("div", {class: "seg", role: "group", "aria-label": "Diversify"},
+    [false, true].map(v => el("button", {type: "button", "aria-pressed": String(v === div),
+      onclick: () => { if (div !== v) { div = v; ask(cur.q, true); } }}, v ? "Diversify on" : "Diversify off",
+      el("small", {}, v ? "swap repeats" : "flag repeats (default)"))));
+  const timing = cur.reranker_ms ? `BM25 and reranker ${fix(cur.reranker_ms / 1000, 1)} s for ${cur.candidates} passages on CPU`
+                                 : "Reranker scores cached";
+  $("#signals").replaceChildren(
+    el("h3", {}, "Decision signals"), el("p", {class: "sub"}, `TREC DL offset, c = ${fix(C.offsets.trec_dl, 2)} (the released model)`), seg,
+    stat("Answerability", "P(at least one passage is relevant)", fix(d.answerability, 3)),
+    stat("Expected relevant passages", `sum of the ${cur.candidates} probabilities`, fix(d.expected_count, 2)),
+    stat("Return count", "argmax of expected F1; 0 = abstain", `k = ${k}`),
+    stat("Answer margin", "expected F1 of answering minus abstaining", d.answer_margin === null ? "n/a" : signed(d.answer_margin)),
+    stat("Repeated passages", sw ? "returned repeats left after diversify" : "returned passages that near-duplicate one above",
+         d.near_duplicates.length ? String(d.near_duplicates.length) : (k > 1 ? "none" : "n/a")),
+    stat("Expected F1 of this list", sw ? `original list ${fix(d.expected_f1_original, 3)}` : "of the top k",
+         fix(d.expected_f1, 3)),
+    el("div", {class: "chart"}, el("div", {class: "label"}, "Expected F1 by list length (reranker order)"), f1chart(d.f1_curve, k)),
+    el("p", {class: "note"}, "Diversify is off by default: on TREC DL 2021\u201323 it added ", el("b", {}, "0.11"),
+       " distinct relevant answers per query and cost ", el("b", {}, "0.004"), " F1 (paper Appendix E)."),
+    el("div", {class: "foot"}, `${timing}; head and decision ${fix(d.head_ms, 0)} ms.`));
+}
+
+async function ask(q, quiet) {
   q = q.trim().replace(/\s+/g, " ");
   if (!q) return;
   $("#q").value = q;
   remember(q);
-  const mine = ++seq;
-  waiting(q);
+  const mine = ++seq, web = mode === "web";
+  if (!quiet) waiting(q);
   try {
-    const r = await fetch("/api/ask?q=" + encodeURIComponent(q));
+    const r = await fetch(web ? `/api/web?q=${encodeURIComponent(q)}&diversify=${div ? 1 : 0}`
+                              : "/api/ask?q=" + encodeURIComponent(q));
     const data = await r.json();
     if (mine !== seq) return;
     if (!r.ok) return failed(data.error || r.statusText);
     cur = data;
-    render();
+    web ? renderWeb() : render();
   } catch (e) {
     if (mine === seq) failed("The server did not answer: is it still running? (" + e.message + ")");
   }
 }
 
+function setMode(m) {
+  mode = m;
+  seq++;
+  cur = null;
+  const web = m === "web";
+  $("#tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  $("#helpex").hidden = web;
+  $("#webex").hidden = !web;
+  $("#q").placeholder = web ? "Ask anything, e.g. how much does a dental implant cost"
+                            : "Ask about your e-bike, e.g. how long does a full charge take";
+  $("#demo").textContent = web
+    ? `Web passages: BM25's top ${C.web_depth} from the course corpus (MS MARCO passages), ordered by the frozen Ettin-400m `
+      + `reranker and decided by ${C.model} with the released TREC DL offset. Shown on this computer only.`
+    : `A fictional e-bike help centre we wrote (${C.articles} articles), answered live on this `
+      + `computer's CPU by ${C.model}: a frozen Ettin-400m reranker and a 51.4M-parameter head. `
+      + `CS-GY 6913 Project 16, paper Appendix D.`;
+  $("#foot").textContent = web
+    ? `Offset: TREC DL c = ${fix(C.offsets.trec_dl, 2)} (the released model). Web results repeat often: on TREC DL `
+      + "2021\u201323, 44.5% of the returned lists contain a near-duplicate."
+    : `Offsets: help-centre c = ${fix(C.offsets.help_centre, 2)} (refitted at start-up on the `
+      + `${C.calibration.length} calibration questions), TREC DL c = ${fix(C.offsets.trec_dl, 2)} (the released model). `
+      + `The head and the ranking are the released model's; only the offset differs.`;
+}
+
 $("#f").addEventListener("submit", e => { e.preventDefault(); ask($("#q").value); });
+$("#tabs").append(...[["help", "Help centre", `${C.articles} articles`], ["web", "Web passages", "course corpus, with diversify"]]
+  .map(([m, name, sub]) => el("button", {type: "button", "data-mode": m, "aria-pressed": String(m === mode),
+    onclick: () => { if (mode !== m) { setMode(m); $("#q").value = ""; remember(""); welcome(); } }}, name, el("small", {}, sub))));
 $("#heldout").append(...C.heldout.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
 $("#calib").append(...C.calibration.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
-$("#demo").textContent = `A fictional e-bike help centre we wrote (${C.articles} articles), answered live on this `
-  + `computer's CPU by ${C.model}: a frozen Ettin-400m reranker and a 51.4M-parameter head. `
-  + `CS-GY 6913 Project 16, paper Appendix D.`;
-$("#foot").textContent = `Offsets: help-centre c = ${fix(C.offsets.help_centre, 2)} (refitted at start-up on the `
-  + `${C.calibration.length} calibration questions), TREC DL c = ${fix(C.offsets.trec_dl, 2)} (the released model). `
-  + `The head and the ranking are the released model's; only the offset differs.`;
+$("#webex").append(...WEBQ.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
+setMode(mode);
 const q0 = params.get("q");
 if (q0) ask(q0); else welcome();
 </script>

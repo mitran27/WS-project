@@ -13,7 +13,11 @@ outputs, with the backbone revision, the head's file hash and the calibration do
                    hand-off (the confidence that orders queries for selective answering, paper Figure 4)
   near_duplicates  with passage texts: returned passages that repeat an earlier returned one (TF-IDF cosine above 0.8;
                    precision 0.82-0.90, recall 0.96-1.00 against NIST's near-duplicate classes on DL 2021-23). They are
-                   flagged, never removed: replacing them cost F1 in the paper's diversity study (Appendix E)
+                   flagged, never removed by default: replacing them cost F1 in the paper's diversity study (Appendix E)
+  diversified      only with diversify=True (off by default): each returned repeat is swapped for the next candidate
+                   among the first 30 that repeats nothing returned and has p_relevant at least its own minus 0.1; k
+                   stays, `returned` and `expected_f1` describe the new list, and this lists what was removed and added.
+                   On DL 2021-23: +0.11 distinct relevant answers per query for -0.004 F1 (paper Appendix E)
 
 The probability: logit_i = A r_i + B + offset + delta(c_i) + shift(pool). c_i is passage i's state after four
 self-attention layers over the whole candidate pool, from the reranker's 1024-d pair vector h_i and its standardised
@@ -28,6 +32,7 @@ needs calibration on its own query and retrieval distribution.
     m = DecisionRanker.load("checkpoints/decisionranker")
     out = m.predict(query, passages, ids)           # live: runs the frozen reranker, then the head
     out = m.decide(H, R, ids, query)                # from cached reranker outputs (h_i, r_i)
+    out = m.predict(query, passages, ids, diversify=True)   # optional: swap repeated passages (off by default)
 """
 
 from __future__ import annotations
@@ -140,8 +145,11 @@ class DecisionRanker:
         return (self.A * r + self.B + off + self.head(x, ((r - self.mu) / self.sd) * m, m))[0]
 
     def decide(self, H: np.ndarray, R: np.ndarray, ids: list, query: str | None = None,
-               texts: list[str] | None = None) -> dict:
-        """The reusable outputs for one pool, from the frozen reranker's outputs (texts: optional, for near_duplicates)."""
+               texts: list[str] | None = None, diversify: bool = False) -> dict:
+        """The reusable outputs for one pool, from the frozen reranker's outputs (texts: optional, for near_duplicates;
+        needed by diversify, off by default)."""
+        if diversify and texts is None:
+            raise ValueError("diversify needs the passage texts")
         ids = [str(i) for i in ids]
         t0 = time.perf_counter()
         if not ids:                                           # no candidates: an empty result, directly
@@ -170,9 +178,20 @@ class DecisionRanker:
             "head_ms": round(1000 * (time.perf_counter() - t0), 2),
         }
         if texts is not None:
-            from decisionranker.heads.diversity import DUP, similarity
+            from decisionranker.heads.diversity import DUP, TAU, replace, similarity
             S = similarity(list(texts))
             sel, dup = order[:k], []
+            if diversify:                                     # swap repeats for the next distinct candidates
+                pos = replace(p[order], S[np.ix_(order, order)], k, TAU)
+                sel = order[pos[:k]]
+                gone = [i for i in order[:k] if i not in set(sel.tolist())]
+                above = {i: order[:list(order).index(i)] for i in gone}
+                out["returned"] = [ids[i] for i in sel]
+                out["expected_f1"] = float(expected_f1_curve(p[order[pos]], max_k=KMAX)[k])
+                out["diversified"] = {
+                    "removed": [{"id": ids[i], "repeats": ids[above[i][int(np.argmax(S[i, above[i]]))]],
+                                 "tfidf_cos": round(float(S[i, above[i]].max()), 3)} for i in gone],
+                    "added": [ids[i] for i in sel if i not in set(order[:k].tolist())], "tau": TAU}
             for t in range(1, k):                             # each returned passage against those above it
                 j = sel[int(np.argmax(S[sel[t], sel[:t]]))]
                 if S[sel[t], j] > DUP:
@@ -180,13 +199,13 @@ class DecisionRanker:
             out["near_duplicates"] = dup
         return out
 
-    def predict(self, query: str, passages: list[str], ids: list | None = None) -> dict:
+    def predict(self, query: str, passages: list[str], ids: list | None = None, diversify: bool = False) -> dict:
         """Live: frozen reranker on (query, passage) pairs, then the head and the decision."""
         ids = list(range(len(passages))) if ids is None else ids
         t0 = time.perf_counter()
         H, R = self.score(query, passages) if passages else (np.zeros((0, 1024), np.float16), np.zeros(0, np.float32))
         t1 = time.perf_counter()
-        out = self.decide(H, R, ids, query, texts=passages)
+        out = self.decide(H, R, ids, query, texts=passages, diversify=diversify)
         out["reranker_ms"] = round(1000 * (t1 - t0), 1)
         return out
 
@@ -259,13 +278,13 @@ class Search:
                 out.append(f.readline().decode("utf-8").rstrip("\n").split("\t", 1)[1])
         return out
 
-    def __call__(self, query: str, depth: int = 100) -> dict:
+    def __call__(self, query: str, depth: int = 100, diversify: bool = False) -> dict:
         t0 = time.perf_counter()
         hits = self.index.search(query, depth)
         ids = [pid for pid, _ in hits]
         texts = self.texts(ids)
         t1 = time.perf_counter()
-        out = self.model.predict(query, texts, ids)
+        out = self.model.predict(query, texts, ids, diversify=diversify)
         out["bm25_ms"] = round(1000 * (t1 - t0), 1)
         out["texts"] = dict(zip(ids, texts))
         return out

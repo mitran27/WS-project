@@ -7,7 +7,9 @@ near-duplicate classes and the held-out-year predictions of the v2 recipe (J58, 
 never loaded. For each test year, the diversity head, tau and lambda are fitted on the two other years with the
 predictions of the same fold model on those years. Writes paper/results/diversity/{results.json, results.md}.
 The head failed the plan's rule, so the released model does not use it; it reports near-duplicates in its returned
-list with the TF-IDF rule (cosine above 0.8), whose precision and recall against NIST's classes are measured here.
+list with the TF-IDF rule (cosine above 0.8), whose precision and recall against NIST's classes are measured here, and
+offers arm D (heads.diversity.replace, tau refitted on all three years) as an off-by-default diversify switch. Arm P
+(added after the plan, selects nothing) runs arm D with NIST's own classes: the ceiling of any duplicate detector.
 """
 from __future__ import annotations
 
@@ -29,7 +31,8 @@ TOP, KMAX, DUP, GUARD = 30, 10, 0.8, 0.005
 LAMS = tuple(round(0.1 * i, 1) for i in range(11))
 TAUS = (0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5)
 ARMS = {"A": "original order", "B": "TF-IDF suppression", "C": "greedy rule, TF-IDF, lambda 0.5",
-        "D": "replace a repeat (tau fitted)", "E": "diversity head (lambda fitted)"}
+        "D": "replace a repeat (tau fitted)", "E": "diversity head (lambda fitted)",
+        "P": "replace a repeat, NIST's own classes (a perfect detector, tau of D)"}
 NAMES = ("distinct", "repeated", "f1", "ndcg10", "k")
 FEAT = Path("work/features/ettin-reranker-400m-v1-L512")
 OUT = Path("paper/results/diversity")
@@ -106,18 +109,6 @@ def suppress(S: np.ndarray) -> np.ndarray:
     return np.array(keep + later + list(range(TOP, 100)))
 
 
-def replace(p: np.ndarray, S: np.ndarray, k: int, tau: float) -> np.ndarray:
-    chosen = list(range(k))
-    for pos, i in enumerate(chosen):
-        if not any(S[i, j] > DUP for j in chosen[:pos]):
-            continue
-        for j in range(k, TOP):
-            if p[j] >= p[i] - tau and all(S[j, t] <= DUP for t in chosen):
-                chosen[pos] = j
-                break
-    return np.array(sorted(chosen) + [i for i in range(100) if i not in chosen])
-
-
 def measure(order: np.ndarray, k: int, q: dict) -> list:
     sel, g = order[:k], q["grade"]
     hits = int((g[sel] >= 2).sum())
@@ -136,14 +127,16 @@ def run_arm(arm: str, pools: list, P: np.ndarray, Dl: list | None = None, param:
             p = P[s, i]
             k = int(np.argmax(expected_f1_curve(p, max_k=KMAX)))
             S = q["X"][..., 0]
-            if arm == "A" or param is None and arm in "DE":
+            if arm == "A" or param is None and arm in "DEP":
                 o = np.arange(100)
             elif arm == "B":
                 o = suppress(S)
             elif arm == "C":
                 o = D.diversify(p, padded(S), np.arange(100), 0.5, TOP)
             elif arm == "D":
-                o = replace(p, S, k, param)
+                o = D.replace(p, S, k, param, TOP)
+            elif arm == "P":
+                o = D.replace(p, q["same"].astype(float), k, param, TOP)
             else:
                 o = D.diversify(p, padded(Dl[i]), np.arange(100), param, TOP)
             out[i] += measure(o, k, q)
@@ -224,7 +217,7 @@ def run() -> dict:
                            "tfidf_rule": {"pairs": int(len(yh)), "same_class": int(yh.sum()), "flagged": int(flag.sum()),
                                           "precision": tp_ / max(int(flag.sum()), 1), "recall": tp_ / max(int(yh.sum()), 1)}}
         for a in ARMS:
-            per[a][y] = run_arm(a, data[y], P[y], Dl[y], {"D": tau, "E": lam}.get(a))
+            per[a][y] = run_arm(a, data[y], P[y], Dl[y], {"D": tau, "E": lam, "P": tau}.get(a))
         per["E_stop"][y] = stopping(data[y], P[y], Dl[y], lam, c)
         print(y, res["folds"][y]["tau"], res["folds"][y]["lambda"], round(c, 4), res["folds"][y]["pairs_auc"], flush=True)
 
@@ -232,7 +225,7 @@ def run() -> dict:
     res["arms"] = {a: dict(zip(NAMES, allq[a].mean(0).tolist())) for a in per}
     res["arms_by_year"] = {a: {y: dict(zip(NAMES, per[a][y].mean(0).tolist())) for y in YEARS} for a in per}
     res["contrasts"] = {}
-    for a, b in (("E", "A"), ("E", "D"), ("D", "A"), ("C", "A"), ("B", "A"), ("E_stop", "A")):
+    for a, b in (("E", "A"), ("E", "D"), ("D", "A"), ("P", "A"), ("C", "A"), ("B", "A"), ("E_stop", "A")):
         res["contrasts"][f"{a} - {b}"] = {m: interval({y: per[a][y][:, j] - per[b][y][:, j] for y in YEARS})
                                           for j, m in enumerate(NAMES)}
     ea, ed = res["contrasts"]["E - A"], res["contrasts"]["E - D"]
@@ -249,6 +242,8 @@ def run() -> dict:
     Dall = [D.same_class(q["X"], final)[:TOP, :TOP] for q in every]
     final["lambda"] = choose("E", LAMS, every, Pall, Dall)
     res["head_all_years"] = final
+    # the replace rule refitted on all three years: the released diversify switch (heads.diversity.TAU)
+    res["replace_all_years"] = {"tau": choose("D", TAUS, every, Pall, None), "released_tau": D.TAU}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(res, indent=1) + "\n")
     (OUT / "results.md").write_text(report(res))
@@ -279,7 +274,9 @@ def report(r: dict) -> str:
                  f"{f['tfidf_rule']['recall']:.3f} |")
     h = r["head_all_years"]
     L += ["", f"Pairs: all pairs within the first 30 candidates. The head refitted on all three years ({h['pairs']:,} "
-          f"pairs, {h['positives']:,} same-class) would use lambda {h['lambda']}; it is not released because the rule failed."]
+          f"pairs, {h['positives']:,} same-class) would use lambda {h['lambda']}; it is not released because the rule failed. "
+          f"Arm D refitted on all three years uses tau {r['replace_all_years']['tau']}: the released, off-by-default diversify "
+          f"switch (tau {r['replace_all_years']['released_tau']}). Arm P is a ceiling for any duplicate detector, not a method."]
     return "\n".join(L) + "\n"
 
 

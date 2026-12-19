@@ -3,6 +3,7 @@
 Use the final model:
   python main.py ask "how many moons does neptune have"      BM25 top-100 -> frozen Ettin-400m -> DecisionRanker head
   python main.py ask --json "how many moons does neptune have"   the full response as JSON
+  python main.py ask --diversify "..."     swap repeated passages in the returned list (off by default)
   python main.py evaluate                                     reliability report on TREC DL 2019+2020 (the paper's figure)
   python main.py check                                        live scoring on CPU against the cached GPU features
   python main.py build                                        write checkpoints/decisionranker from a trained head

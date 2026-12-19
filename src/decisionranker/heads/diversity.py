@@ -26,6 +26,7 @@ import numpy as np
 TOKEN = re.compile(r"[a-z0-9]+")
 DUP = 0.8                      # TF-IDF cosine above which two passages count as near-duplicates
 LAMBDAS = (0.0, 0.25, 0.5, 1.0)
+TAU = 0.1                      # replace(): fitted on DL 2021-23 by the diversity study's rule (replace_all_years)
 
 
 def similarity(texts: list[str]) -> np.ndarray:
@@ -125,6 +126,24 @@ def diversify(p: np.ndarray, S: np.ndarray, order: np.ndarray, lam: float, limit
         out.append(j)
         cover *= 1.0 - lam * q[j] * S[:, j]
     return np.array(out + tail, dtype=int)
+
+
+def replace(p: np.ndarray, S: np.ndarray, k: int, tau: float = TAU, top: int = 30) -> np.ndarray:
+    """The replace-a-repeat rule (the diversity study's arm D; DecisionRanker's diversify switch). p and S are in ranking
+    order. Each of the first k that repeats one kept above it (S > DUP) is swapped for the first candidate below the
+    k, among the first `top`, that repeats none of the list and has probability at least its own minus tau; with
+    none, it stays. k does not change. Returns positions: the k kept, in rank order, then the rest in rank order."""
+    n = len(p)
+    chosen = list(range(min(k, n)))
+    for pos, i in enumerate(chosen):
+        if not any(S[i, j] > DUP for j in chosen[:pos]):
+            continue
+        for j in range(len(chosen), min(top, n)):
+            if p[j] >= p[i] - tau and all(S[j, t] <= DUP for t in chosen):
+                chosen[pos] = j
+                break
+    kept = set(chosen)
+    return np.array(sorted(chosen) + [i for i in range(n) if i not in kept], dtype=int)
 
 
 def list_stats(p: np.ndarray, S: np.ndarray, order: np.ndarray, k: int = 10) -> dict:
