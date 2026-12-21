@@ -46,7 +46,7 @@ Project~16 asks us to compare transformer cross-encoders and bi-encoders on stan
 \item \dranker{}, a candidate-aware head on a frozen reranker that keeps the ranking and outputs calibrated probabilities, answerability, an expected relevant count and a return count including abstention (Section~\ref{sec:care}).
 \item Evidence that these decisions are good, and where the gain comes from: on the locked test, F1 of the returned set 0.50 vs.\ 0.32 and count error 9.1 vs.\ 14.4 against the reranker's own calibration, $+0.034$ F1 [0.010, 0.058] over the best fixed length of the training years; on the test the learned head is not significantly different from the dense-label offset (Section~\ref{sec:results}).
 \item LLM decision teachers (Jev and Gemini Decision) used for distillation: they teach small count students significantly better counts, and heads pretrained on their counts lower count error across three held-out years while staying within prespecified F1 and answerability tolerances (Section~\ref{sec:teachers}).
-\item The released model on Hugging Face, with code that reproduces its weights exactly, and a support answer engine that runs it on a CPU (Section~\ref{sec:app}).
+\item The released model on Hugging Face, with code that reproduces its weights exactly, and a search engine over four collections that runs it on a CPU, recalibrated per collection (Section~\ref{sec:app}).
 \end{itemize}
 Our proposal called the Part~II system \emph{LayaRanker-Q}; we renamed it because Laya ended up as a teacher rather than the backbone.
 
@@ -236,30 +236,44 @@ is exact~\citep{dembczynski2011f}; the empty list has utility $\prod_i(1-p_i)$, 
 
 \subsection{Phase 1: training on MS MARCO labels}
 \label{sec:phase1}
-The proposal's plan trained the head on MS~MARCO: the 12{,}000 \emph{qtrain} pools, selection on \emph{seldev} passage Brier, calibration on \emph{calib}, five seeds per arm. It compared a candidate-attention head with a pooled feed-forward (FFN) head of similar size, and a \emph{hurdle} head (answerable first, then relevance) with independent probabilities. Extensions added an expected-F1 decision loss, an ``anchored'' decision head, and distillation of decision behaviour from the Laya decision models~\citep{laya} and from the other five screened rerankers. Table~\ref{tab:phase1} summarises the outcome on TREC DL 2019+2020.
+The proposal's plan trained the head on MS~MARCO: the 12{,}000 \emph{qtrain} pools, selection on \emph{seldev} passage Brier, calibration on \emph{calib}, five seeds per arm. It compared a candidate-attention head with a pooled feed-forward (FFN) head of similar size, and a \emph{hurdle} head (answerable first, then relevance) with independent probabilities. Extensions added an expected-F1 decision loss, an ``anchored'' decision head, and distillation of decision behaviour from the Laya decision models~\citep{laya} and from the other five screened rerankers. Table~\ref{tab:tried} lists these and every later variant with the evidence that decided it.
 
 \begin{table}[t]
-\centering\small
-\caption{Phase 1 (heads trained on MS~MARCO, probabilities calibrated on MS~MARCO), tested on TREC DL 2019+2020 (97 queries; F1 on fully judged subpools). T1 and T2 are the proposal's primary tests (Holm over the two); the rest are secondary. Negative Brier and positive F1 favour the first model.}
-\label{tab:phase1}
-\begin{tabular}{p{6.8cm}lcc}
+\centering\footnotesize
+\caption{Every Part~II variant we tried, the evidence that decided it, and what we did with it. Phase~1 rows: trained on MS~MARCO, tested post hoc on DL19+20 (paired 95\% CIs). Phase~2 rows: DL21 count MAE under the fixed selection rule (offset 9.393; guards on passage, answerability and \emph{seldev} Brier). Development rows: leave one year out over DL21--23, after the locked test. Appendix~\ref{app:dl21} lists every Phase~2 row.}
+\label{tab:tried}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{5.4cm}p{6.6cm}p{2.9cm}@{}}
 \toprule
-Comparison & Metric & Difference [95\% CI] & $p$ \\
+Variant & Evidence & Outcome \\
 \midrule
-T1: attention hurdle $-$ pooled-FFN hurdle & Brier & 0 (both kept their start) & 1.0 \\
-T2: hurdle $-$ independent (attention) & F1 & $+0.048$ [0.026, 0.069] & 0.0002 \\
+\multicolumn{3}{@{}l}{\emph{Phase 1: MS~MARCO labels}} \\
+Candidate attention vs.\ pooled FFN head & Brier $-0.019$ [$-0.024$, $-0.014$] & kept: the architecture \\
+Hurdle (answerable, then relevant) & \emph{seldev} Brier rose from step 1; T1 $=0$ & dropped \\
+Anchored expected-F1 decision head & F1 $+0.037$ [0.019, 0.056] vs.\ plain head & superseded \\
+Query embedding as head input & F1 $-0.006$ [$-0.011$, $-0.001$] vs.\ shuffled query & dropped: head is query-free \\
+Laya decision distillation & \emph{seldev} Brier $-10$\%, but lower TREC F1 & dropped \\
+Phase-1 model (anchored, Laya) vs.\ Platt & F1 $-0.066$ [$-0.101$, $-0.032$] & Phase 1 abandoned \\
 \midrule
-Attention $-$ FFN, independent probabilities & Brier & $-0.019$ [$-0.024$, $-0.014$] & $<$0.001 \\
-Anchored $-$ plain decision head & F1 & $+0.037$ [0.019, 0.056] & $<$0.001 \\
-Real $-$ shuffled query embedding as input & F1 & $-0.006$ [$-0.011$, $-0.001$] & 0.02 \\
-Phase-1 final model$^{a}$ $-$ Platt on raw scores & F1 & $-0.066$ [$-0.101$, $-0.032$] & $<$0.001 \\
-Phase-1 final model$^{a}$ $-$ Platt on raw scores & Brier & $+0.043$ [0.028, 0.059] & $<$0.001 \\
+\multicolumn{3}{@{}l}{\emph{Phase 2: dense TREC DL labels (DL21 count MAE)}} \\
+Shift3; score-statistics GLM & 8.964 (fails a guard); 10.188 & dropped \\
+Attention 256/512 heads, labels & 8.64--9.39 & eligible, not best \\
+Dense heads with Jev/Gemini targets & 8.70--9.88, no gain over labels & dropped \\
+G2 count student, teacher mix & 8.844; test MAE $-1.46$ vs.\ label student & evidence for teachers \\
+1024$\times$4 head, no pretraining & 8.75--8.87 & eligible, not best \\
+1024$\times$4, pretrained on teacher mix & 8.72--9.19, guards broken & dropped \\
+\textbf{1024$\times$4, pretrained on labels, step 100} & \textbf{8.583}, all guards met & \textbf{selected: \dranker{}} \\
+Same head, step 300 & 8.203, passage Brier guard broken & dropped \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Development studies (after the test; DL19/20 never loaded)}} \\
+Heads pretrained on human counts & MAE $-0.82$ to $-0.89$; F1 and answerability guards fail & dropped \\
+Heads pretrained on teacher counts (J58) & MAE $-0.91$ [$-1.74$, $-0.11$]; within all tolerances & \dranker{}~v2 (untested) \\
+Learned diversity head & $+0.114$ distinct classes [0.057, 0.180]; F1 $-0.006$ & rule missed; off by default \\
 \bottomrule
-\multicolumn{4}{l}{\footnotesize $^{a}$ Anchored decision head taught by Laya, five-seed ensemble: the model Phase~1 would have shipped.}
 \end{tabular}
 \end{table}
 
-Two findings shaped the rest of the project. \textbf{Candidate attention helps calibration.} With independent probabilities, attending over all candidates lowered the Brier score by 0.019 [0.014, 0.024] against a pooled FFN head ($p<0.001$), the clearest architectural effect in Phase~1; the anchored decision head added $+0.037$ F1. Giving the head the query as well did not help (a shuffled query embedding did as well), so the head stays query-free. \textbf{MS~MARCO labels cannot teach counts.} The hurdle heads stayed at their initialisation, because their \emph{seldev} Brier rose from the first checkpoint on every seed (so the primary test T1 is exactly zero, and the attention gain below is a secondary Phase~1 result), and gains on MS~MARCO did not transfer: Laya distillation cut \emph{seldev} Brier by 10\% yet lowered F1 on TREC DL, and the model Phase~1 would have shipped was worse than plain Platt scaling there. The cause is the label density in Table~\ref{tab:density}: trained on pools with about one judged positive, the heads learned that roughly one passage is relevant, and on TREC DL, with 13--22 relevant passages per top 100, they cut too early. The fix had to be in the labels, not the architecture.
+Two findings shaped the rest of the project. \textbf{Candidate attention helps calibration.} With independent probabilities, attending over all candidates lowered the Brier score by 0.019 [0.014, 0.024] against a pooled FFN head ($p<0.001$), the clearest architectural effect in Phase~1; the anchored decision head added $+0.037$ F1. Giving the head the query as well did not help (a shuffled query embedding did as well), so the head stays query-free. \textbf{MS~MARCO labels cannot teach counts.} The hurdle heads stayed at their initialisation, because their \emph{seldev} Brier rose from the first checkpoint on every seed (so the primary test T1 is exactly zero, and the attention gain is a secondary result), and gains on MS~MARCO did not transfer: Laya distillation cut \emph{seldev} Brier by 10\% yet lowered F1 on TREC DL, and the model Phase~1 would have shipped was worse than plain Platt scaling there. The cause is the label density in Table~\ref{tab:density}: trained on pools with about one judged positive, the heads learned that roughly one passage is relevant, and on TREC DL, with 13--22 relevant passages per top 100, they cut too early. The fix had to be in the labels, not the architecture.
 
 \subsection{Phase 2: dense TREC DL labels}
 \label{sec:dense}
@@ -276,7 +290,7 @@ Every head minimises, per pool, the binary cross-entropy on judged passages, the
 
 \begin{table}[t]
 \centering\small
-\caption{Locked test on TREC DL 2019+2020 (97 queries, seeds 13--15 averaged per query). DL21 is the selection split. ECE over judged passages, 10 bins; for \dranker{} it pools the passages of all three seeds (seed 13 alone, the shipped model: 0.080). Rows marked $\dagger$ failed a validation guard.}
+\caption{Locked test on TREC DL 2019+2020 (97 queries, seeds 13--15 averaged per query): \dranker{} against every baseline. DL21 is the selection split; rows marked $\dagger$ failed a validation guard. ECE over judged passages, 10 bins (\dranker{} pools three seeds; seed 13 alone, the shipped model: 0.080). The fixed-length policies are post hoc; eight is the best fixed length on DL22/23.}
 \label{tab:locked}
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{lccccccc}
@@ -293,31 +307,19 @@ G2 count student (teacher mix) & 8.844 & 9.51 & 0.500 & 0.137 & 0.022 & -- & 1.0
 G2 count student (labels) & 9.735$^\dagger$ & 10.98 & 0.480 & 0.152 & 0.027 & -- & 5.2\% \\
 \midrule
 \textbf{\dranker{}} (step 100) & \textbf{8.583} & 9.05 & 0.499 & 0.134 & 0.022 & 0.091 & 2.4\% \\
+\midrule
+Always return 10 & & & 0.484 & & & & 0\% \\
+Always return 8 & & & 0.465 & & & & 0\% \\
+Best prefix in hindsight (oracle) & & & 0.595 & & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Table~\ref{tab:locked} gives the locked test. The primary question has a null answer: against the declared fallback, the same model with its learned residual at zero (the offset), \dranker{}'s count MAE differs by $+0.26$ [$-0.38$, $+0.90$] ($p=0.43$) and its F1 by $-0.008$ [$-0.022$, $+0.005$] ($p=0.24$), so the head shows no significant gain on these test years. Against the reranker calibrated on MS~MARCO, \dranker{} lowers count error by 5.33 relevant passages per query [3.70, 6.91], raises the F1 of the returned set by 0.183 [0.135, 0.237], and lowers passage Brier by 0.059 [0.043, 0.075] and answerability Brier by 0.079 [0.045, 0.116] (paired, post hoc, year-stratified bootstrap); it abstains on 2.4\% of queries instead of 27.8\%, although only 2 of the 97 pools hold no relevant passage. This gain comes from the dense-label calibration (Section~\ref{sec:discussion}). Figure~\ref{fig:rel} shows where the remaining error lies: both models are under-confident between $p=0.1$ and $0.5$, and both under-predict the count of queries with many relevant passages, the DL19 queries whose density exceeds anything in the training years (Table~\ref{tab:density}).
 
-\paragraph{Does choosing the length help?} Table~\ref{tab:fixedk} compares the expected-F1 cutoff with fixed lengths on the same 97 test pools (post hoc; nothing is fitted on DL19/20, and the best fixed length is chosen on DL22/23). \dranker{} returns 7.96 passages per query, almost as many as always returning eight, the best fixed length on the training years; at that average length, choosing the cutoff per query raises F1 from 0.465 to 0.499 ($+0.034$ [0.010, 0.058]). Against always returning ten (0.484) the gain is $+0.014$ [$-0.011$, $+0.042$], which is inconclusive. The offset with the same rule reaches 0.507 at 8.38 results, so this gain comes from choosing the cutoff, not from the head. Both models remain below the best prefix in hindsight (0.595), so the remaining error lies in the probabilities, not in the exact optimiser, which never reorders. Abstention is hard to test here: only 2 of the 97 test pools contain no judged relevant passage, and both models returned results for both.
+\paragraph{Does choosing the length help?} The last rows of Table~\ref{tab:locked} compare the expected-F1 cutoff with fixed lengths on the same 97 test pools (post hoc; nothing is fitted on DL19/20). \dranker{} returns 7.96 passages per query, almost as many as always returning eight, the best fixed length on the training years; at that average length, choosing the cutoff per query raises F1 from 0.465 to 0.499 ($+0.034$ [0.010, 0.058]). Against always returning ten (0.484) the gain is $+0.014$ [$-0.011$, $+0.042$], which is inconclusive. The offset with the same rule reaches 0.507 at 8.38 results, so this gain comes from choosing the cutoff, not from the head. Both models remain below the best prefix in hindsight (0.595), so the remaining error lies in the probabilities, not in the exact optimiser, which never reorders. Abstention is hard to test here: only 2 of the 97 test pools contain no judged relevant passage, and both models returned results for both.
 
-\begin{table}[h]
-\centering\small
-\caption{Return length on DL19+DL20 (97 queries; post hoc, nothing fitted on the test). Differences are paired against always returning ten, with year-stratified bootstrap intervals.}
-\label{tab:fixedk}
-\begin{tabular}{lcccc}
-\toprule
-Policy & F1 & DL19 / DL20 & $\Delta$ vs.\ ten [95\% CI] & Mean $k$ \\
-\midrule
-Always 10 & 0.484 & 0.454 / 0.509 & -- & 10.00 \\
-Always 8 (best on DL22/23) & 0.465 & 0.428 / 0.494 & $-0.020$ [$-0.033$, $-0.006$] & 8.00 \\
-Offset + expected F1 & \textbf{0.507} & 0.466 / 0.540 & $+0.023$ [$0.000$, $+0.047$] & 8.38 \\
-\dranker{} + expected F1 & 0.499 & 0.457 / 0.533 & $+0.014$ [$-0.011$, $+0.042$] & 7.96 \\
-\midrule
-Best prefix in hindsight & 0.595 & 0.544 / 0.636 & $+0.111$ [$+0.073$, $+0.154$] & 7.66 \\
-\bottomrule
-\end{tabular}
-\end{table}
+
 
 
 \begin{figure}[t]
@@ -344,12 +346,14 @@ The 158 dense training queries are the bottleneck, so we distilled decision beha
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.66\linewidth,trim=0 130 0 0,clip]{figs/app-list.png}
-\caption{The support answer engine running the released model live on a laptop CPU (\texttt{python main.py serve}). For this held-out question \dranker{} returns three articles, all labelled relevant (F1 0.86); the rest stay below the line for the support team. Side panel: the decision signals and the expected F1 of every list length.}
+\includegraphics[width=0.56\linewidth,trim=0 130 0 0,clip]{figs/app-list.png}
+\caption{The search page running the released model live on a laptop CPU (\texttt{python main.py serve}): three articles returned, all labelled relevant (F1 0.86). Side panel: decision signals and the expected F1 of every length.}
 \label{fig:app}
 \end{figure}
 
-\paragraph{A support answer engine.} Unlike web search, a support answer engine must answer each question from the right number of articles or pass it to a person. We built one for a fictional e-bike help centre that we wrote (56 articles, 14 labelled calibration questions, 10 held-out). The return count decides the page: $k=0$ hands the question to a person, $k=1$ shows one article as the answer, and $k\geq2$ shows the top $k$ in the reranker's order (Figure~\ref{fig:app}). Only the offset was refitted on the 14 calibration questions; it moved from 2.51 to 4.81. On the held-out questions this raised the F1 of the returned set from 0.71 to 0.82 and answered all eight answerable questions instead of six, at the cost of answering one of the two unanswerable ones. After refitting, the engine returned the one relevant article for error E05 and three of the four for overnight battery drain, but answered the unanswerable Garmin-watch question with two articles on pairing the bike with its app. Ten questions are far too few to measure anything; the example shows the workflow and the trade-off the offset controls. Answerability estimates whether some article is relevant, not whether the displayed articles fully answer the question; a hand-off policy priced by the cost of a wrong answer would need judgments of that sufficiency.
+\paragraph{One head, recalibrated per collection.} The head was trained only on web search; a new collection changes only the offset $c$. We tested this post hoc on three unseen BEIR collections: SciFact (science claims), NFCorpus (health) and FiQA (finance). For each, \dranker{} reranked the BM25 top 30, $c$ was refitted on 14 labelled questions, and 50 held-out questions were scored (Appendix~\ref{app:engine}, Table~\ref{tab:unseen}). The TREC DL offset abstained on 84\% and 96\% of SciFact and NFCorpus questions; refitting moved $c$ to 5.22, 9.16 and 3.64 and raised F1 over the 150 questions from 0.39 to 0.50 ($+0.109$ [0.038, 0.179]). A fixed length chosen on the same calibration questions scored 0.43, not significantly lower ($+0.069$ [$-0.024$, $+0.163$]), and won on SciFact, where a question has about one relevant document in its pool. The head is shared; each collection needs its own offset.
+
+\paragraph{A search engine over four collections.} The application is one search box over a fictional e-bike help centre we wrote (56 articles, 14 labelled calibration questions, 10 held-out) and the three BEIR collections. Each candidate's probability uses its own collection's offset, and one expected-F1 cutoff over the merged list decides the page: $k=0$ hands the question to a person, $k=1$ shows one answer, and $k\geq2$ shows the top $k$ in the reranker's order (Figure~\ref{fig:app}). On the help centre, refitting the offset (2.51 to 4.81) raised held-out F1 from 0.71 to 0.82, answering all eight answerable questions but also one of the two unanswerable ones. Ten questions are far too few to measure anything; the example shows the trade-off the offset controls.
 
 % =====================================================================================================
 \section{Discussion}
@@ -357,17 +361,17 @@ The 158 dense training queries are the bottleneck, so we distilled decision beha
 
 \paragraph{What the experiments say.} A frozen reranker can carry a calibrated decision layer without touching its ranking: on held-out years \dranker{} cuts count error by more than a third, raises F1 from 0.32 to 0.50 and orders queries for selective answering far better than Platt scaling.
 
-\paragraph{Is the 51M-parameter head needed?} This is the central question of Part~II, and on the locked test the answer is no clear advantage. The one-parameter offset fitted on dense labels scores count MAE 8.79 and F1 0.507, the head 9.05 and 0.499, differences well inside their intervals (Section~\ref{sec:results}). Label density is the decisive ingredient: heads trained on MS~MARCO's sparse labels learned that about one passage is relevant and failed on TREC DL, and the offset fixes exactly that. The head earns its place in three ways. It contains the offset by construction (its outputs start at zero), so it cannot do worse than the offset before training. Attending over all candidates improves calibration when the training labels match (Brier $-0.019$ in Phase~1). And across three development years every learned head lowers pooled count error by 0.8--0.9 passages per query against the offset, with teacher pretraining keeping F1 and answerability within tolerance. With 158 dense training queries the offset is the sensible choice for a new domain. Our hypothesis is that the head pays off once more dense labels, human or teacher, are available; the development study is consistent with it but does not establish when, and \dranker{}~v2 packages it for a fresh test.
+\paragraph{Is the 51M-parameter head needed?} On the locked test, no clear advantage. The one-parameter offset fitted on dense labels scores count MAE 8.79 and F1 0.507, the head 9.05 and 0.499, differences well inside their intervals (Section~\ref{sec:results}). Label density is the decisive ingredient: heads trained on MS~MARCO's sparse labels learned that about one passage is relevant and failed on TREC DL, and the offset fixes exactly that. The head earns its place in three ways. It contains the offset by construction (its outputs start at zero), so it cannot do worse than the offset before training. Attending over all candidates improves calibration when the training labels match (Brier $-0.019$ in Phase~1). And across three development years every learned head lowers pooled count error by 0.8--0.9 passages per query against the offset, with teacher pretraining keeping F1 and answerability within tolerance. With 158 dense training queries the offset is the sensible choice for a new domain. Our hypothesis is that the head pays off once more dense labels, human or teacher, are available; the development study is consistent with it but does not establish when, and \dranker{}~v2 packages it for a fresh test.
 
-\paragraph{What we tried and did not keep.} Laya as the backbone (Ettin-400m is stronger); the hurdle factorisation (its validation Brier rose from the first checkpoint, so selection kept the initialisation); the query as a head input (no better than a shuffled query); reranking with a learned head (we kept the frozen ranking as a guarantee); wider or deeper Phase-1 heads; stacking a second reranker's features; a learned diversity head (a post-test development study, leave one year out over DL21--23), which refilled the list with passages from new NIST near-duplicate classes and gained 0.114 distinct relevant classes per query [0.057, 0.180] and cut lists with a repeat from 44.5\% to 33.0\%, but lost 0.006 F1 and nDCG@10 and missed its pre-registered rule, because a repeat of a relevant passage is usually relevant itself (our labels support only near-duplicate diversity, not broader intent coverage). In Part~I we did not use ClueWeb09, which needs a paid licence, and capped eight BEIR collections at 500 queries to stay within our T4 budget.
+\paragraph{What we tried and did not keep.} Table~\ref{tab:tried} lists every Part~II variant. The diversity head failed because a repeat of a relevant passage is usually relevant itself; our labels support only near-duplicate diversity. We also dropped Laya as the backbone, reranking with a learned head (we keep the frozen ranking as a guarantee) and stacking a second reranker's features. In Part~I we did not use ClueWeb09, which needs a paid licence, and capped eight BEIR collections at 500 queries to fit our T4 budget.
 
-\paragraph{Threats to validity.} During development we saw some DL19/20 results from earlier tables, including the offset baseline's lead on count error, before we hid the test columns; we did not retune in response, selection used only DL21 and \emph{seldev}, and the final comparisons were frozen in a hashed manifest before the one reporting pass. The development studies never loaded DL19/20 but were designed after the test. The test has 97 queries, so intervals are wide; the count metric treats unjudged passages as not relevant; and Part~II uses one backbone. In Part~I our BM25 (no stemming or stopwords) is below BEIR's published BM25 on four collections, so absolute BEIR numbers there are not leaderboard-comparable, but every model reranks the same pools, so comparisons between models are unaffected.
+\paragraph{Threats to validity.} During development we saw some DL19/20 results from earlier tables, including the offset baseline's lead on count error, before we hid the test columns; we did not retune in response, selection used only DL21 and \emph{seldev}, and the final comparisons were frozen in a hashed manifest before the one reporting pass. The development studies never loaded DL19/20 but were designed after the test. The test has 97 queries, so intervals are wide; the count metric treats unjudged passages as not relevant; and Part~II uses one backbone. In Part~I our BM25 (no stemming or stopwords) is below BEIR's published BM25 on four collections, so absolute BEIR numbers are not leaderboard-comparable; comparisons between models, on the same pools, are unaffected.
 
 % =====================================================================================================
 \section{Conclusion}
 \textbf{RQ1:} cross-encoders are the better rerankers in domain ($+0.031$ MRR@10 best vs.\ best among published models). \textbf{RQ2:} their lead shrinks or reverses out of domain: broadly trained bi-encoders tie or win on BRIGHT and FreshStack, while cross-encoders keep BEIR and negation. \textbf{RQ3:} in our sample, training data predicted transfer and typo robustness better than architecture did; models trained only on MS~MARCO transfer worst. \textbf{RQ4:} trained by us with identical batches and loss, the cross-encoder still leads by $+0.089$ MRR@10, so the in-domain gap is architectural in this controlled setting, and supervision, not architecture, separated our encoders from the published ones.
 
-\dranker{} turns a frozen cross-encoder into a calibrated decision model that keeps the ranking and decides how many results to return, including none. On held-out TREC years its decisions are far better than the reranker's own calibration (F1 0.50 vs.\ 0.32, count error 9.1 vs.\ 14.4, calibration error 0.09 vs.\ 0.21), its per-query return length beats the best fixed length of the training years ($+0.034$ F1; against always returning ten the gain is not significant). On the test the learned head is not significantly different from a one-parameter dense-label offset, so its added value is still to be shown on fresh queries. It runs in a working support answer engine on a CPU, where refitting the offset on 14 labelled questions adapted it to that help centre. The main lesson is practical: decision probabilities must be fitted on labels as dense as the deployment's.
+\dranker{} turns a frozen cross-encoder into a calibrated decision model that keeps the ranking and decides how many results to return, including none. On held-out TREC years its decisions are far better than the reranker's own calibration (F1 0.50 vs.\ 0.32, count error 9.1 vs.\ 14.4, calibration error 0.09 vs.\ 0.21), and its per-query length beats the best fixed length of the training years ($+0.034$ F1). The learned head is not significantly different from a one-parameter dense-label offset. On three unseen BEIR collections, refitting only the offset on 14 labelled questions each raised F1 from 0.39 to 0.50, and the model runs in a working search engine on a CPU. The main lesson is practical: decision probabilities must be fitted on labels as dense as the deployment's.
 
 \paragraph{Future work.} First, test \dranker{}~v2 against v1 and the offset on fresh, fully judged queries, including empty pools, so that abstention can be measured. Then: label many more pools densely with the LLM teachers; predict from the first 20 scores when scoring deeper pays off; and distil Ettin-400m on BRIGHT- and FreshStack-like queries.
 
@@ -519,9 +523,32 @@ ettin-reranker-400m & cross-encoder/ettin-reranker-400m-v1 & $\approx$400 & mode
 \end{tabular}
 \end{table}
 
-\section{The support answer engine}
+\section{The search engine and unseen collections}
 \label{app:engine}
-Figures~\ref{fig:app}--\ref{fig:handoff} are screenshots of the live page (\texttt{python main.py serve}); every number is an output of the released model on a CPU. Answerability, the expected count, the per-article probabilities and the expected-F1 curve go to the support team and the logs. We chose the three questions after seeing the outputs; the text reports all ten. On the held-out questions, the TREC DL offset under-answered: it returned one article for the battery question, for which our labels mark four, and none for two questions that one article answers. The refitted offset answered one unanswerable question (``how do I connect the bike to my Garmin watch'') with the two app-pairing articles ($p=0.50$ and $0.46$). This is the failure a deployment must watch: answerability estimates the chance that at least one article is relevant, not that the displayed articles answer the question, so a cost-based hand-off threshold would first have to be validated against judgments of answer sufficiency.
+
+\begin{table}[!htb]
+\centering
+\scriptsize
+\caption{Unseen collections (post hoc): BM25 top 30, offset refitted on 14 calibration questions, 50 held-out questions each. ``Fixed'' always returns the length $k$ that was best on the calibration questions. An abstention on a pool with no relevant document counts as F1 1. Intervals: 2{,}000 bootstrap resamples stratified by collection.}
+\label{tab:unseen}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+& Rel.\ per & Empty & Offset & \multicolumn{3}{c}{F1} & \multicolumn{2}{c}{Count MAE} & Abstain \\
+Collection & pool & pools & $c$ & TREC & refit & fixed ($k$) & TREC & refit & TREC / refit \\
+\midrule
+SciFact (science) & 0.92 & 6 & 5.22 & 0.253 & 0.423 & 0.587 (1) & 0.76 & 0.57 & 84\% / 62\% \\
+NFCorpus (health) & 3.96 & 16 & 9.16 & 0.343 & 0.460 & 0.380 (5) & 3.86 & 3.04 & 96\% / 30\% \\
+FiQA (finance) & 0.78 & 23 & 3.64 & 0.574 & 0.613 & 0.324 (2) & 0.65 & 0.85 & 70\% / 58\% \\
+\midrule
+All 150 & & 45 & & 0.390 & 0.499 & 0.430 & 1.76 & 1.49 & \\
+\multicolumn{10}{l}{Refit $-$ TREC: F1 $+0.109$ [0.038, 0.179], count MAE $-0.27$ [$-0.75$, $+0.23$]. Refit $-$ fixed: F1 $+0.069$ [$-0.024$, $+0.163$].}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Unseen collections.} The three BEIR collections were chosen because they differ from web search and from each other: SciFact has about one relevant abstract per claim, NFCorpus many relevant documents per question, and FiQA few, with nearly half of its pools empty at depth 30. The TREC DL offset is fitted on pools with many relevant passages, so it is too low for SciFact and NFCorpus and the model abstains on most of their questions; the refitted offsets correct this. On FiQA the refitted offset answers more and its count error rises, while F1 still improves slightly. The fixed length wins on SciFact because one result is nearly always right there; per-query lengths pay off where the number of relevant documents varies (NFCorpus, FiQA). With seed 13, the 14 calibration questions are drawn from each collection's training split (NFCorpus: dev; FiQA: test) and the 50 held-out questions from its test split, excluding the calibration ones (\texttt{paper/results/unseen/unseen.py}, CPU).
+
+\paragraph{The search engine.} Figures~\ref{fig:app}--\ref{fig:handoff} are screenshots of the live page (\texttt{python main.py serve}); every number is an output of the released model on a CPU. Answerability, the expected count, the per-article probabilities and the expected-F1 curve go to the support team and the logs. We chose the three questions after seeing the outputs; the text reports all ten. On the held-out questions, the TREC DL offset under-answered: it returned one article for the battery question, for which our labels mark four, and none for two questions that one article answers. The refitted offset answered one unanswerable question (``how do I connect the bike to my Garmin watch'') with the two app-pairing articles ($p=0.50$ and $0.46$). This is the failure a deployment must watch: answerability estimates the chance that at least one article is relevant, not that the displayed articles answer the question, so a cost-based hand-off threshold would first have to be validated against judgments of answer sufficiency.
 
 \begin{figure}[!htb]
 \centering

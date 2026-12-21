@@ -1,4 +1,4 @@
-"""A local web page for the answer engine of the paper (Section 5.8, Appendix E): the Quillfoot help centre, answered live by DecisionRanker.
+"""DecisionRanker, a local answer-engine web page (paper Section 5.8, Appendix E); its demo collection is a fictional help centre.
 
     python main.py serve                   # then open http://127.0.0.1:8000
     python main.py serve --port 8080
@@ -16,6 +16,9 @@ A second mode, web passages, answers from BM25's top 100 over the course corpus 
 index in work/index, loaded on first use; about 10 s a question) with the released TREC DL offset. Web results often
 repeat a passage, so this mode has the diversify switch: off, repeats are flagged; on, each is swapped for the next
 distinct candidate (DecisionRanker's diversify=True; results in paper/results/diversity). The passages are shown on this computer only.
+Three more tabs search public collections, each with its own offset refitted at start-up on 14 labelled queries
+(app/domains.py): Science (SciFact), Health (NFCorpus) and Finance (FiQA), BM25's top 30 each, using the Part I
+indexes; a collection whose files are missing is left out.
 Replay mode serves the same page from app/replay.json: the responses the live model gave to the 24 labelled questions,
 recorded with --record. The page says it is a replay and answers only those questions. It needs neither the weights nor
 the reranker, so the page can be seen on any computer; the paper's screenshots come from the live model.
@@ -78,12 +81,27 @@ class Engine:
         self.search, self.web_cache = None, OrderedDict()
         print("loading the frozen reranker ...", file=sys.stderr)
         self.m.score("warm up", self.texts[:2])
+        from decisionranker.app.domains import all_domains
+        self.domains, self.dom_offsets, self.dom_cache = {}, {}, OrderedDict()
+        for d in all_domains():
+            if d.missing():
+                print(f"  {d.name}: left out (missing {d.missing()[0]})", file=sys.stderr)
+                continue
+            d.load()
+            cal = d.pools(self.m, d.calibration, "calibration")
+            self.dom_offsets[d.key] = self.m.recalibrate([(H, R, y) for _, H, R, y in cal], f"{d.name} ({len(cal)} labelled queries)")
+            self.m.offset = trec
+            self.domains[d.key] = d
+            print(f"  {d.name}: offset {self.dom_offsets[d.key]:.2f} (refitted on {len(cal)} labelled queries)", file=sys.stderr)
 
     def config(self) -> dict:
         return {"offsets": self.offsets, "articles": len(self.ids), "corpus": self.kb["name"],
                 "heldout": [x["q"] for x in self.kb["heldout"]],
                 "calibration": [x["q"] for x in self.kb["calibration"]],
-                "model": f'{self.m.info["name"]} {self.m.info["version"]}', "web_depth": DEPTH}
+                "model": f'{self.m.info["name"]} {self.m.info["version"]}', "web_depth": DEPTH,
+                "domains": {k: {"name": d.name, "beir": d.beir, "unit": d.unit, "blurb": d.blurb, "size": d.size,
+                                "depth": d.depth, "offset": self.dom_offsets[k], "calibration": len(d.calibration),
+                                "examples": [x["q"] for x in d.heldout[:6]]} for k, d in self.domains.items()}}
 
     def pairs(self, q: str) -> tuple:
         with self.lock:
@@ -163,6 +181,108 @@ class Engine:
                               "p": r["p_relevant"]} for r in show]}
 
 
+    def collection(self, key: str, q: str, quiet: bool = False) -> dict:
+        """A public collection: BM25 top 30, the frozen reranker, the collection's refitted offset."""
+        if key not in self.domains:
+            raise LookupError(f"no collection {key!r} on this server")
+        d, ms = self.domains[key], 0.0
+        with self.lock:
+            if (key, q) not in self.dom_cache:
+                t0 = time.perf_counter()
+                ids, texts = d.candidates(q)
+                H, R = self.m.score(q, texts) if ids else (None, None)
+                ms = 1000 * (time.perf_counter() - t0)
+                self.dom_cache[(key, q)] = (ids, texts, H, R)
+                while len(self.dom_cache) > WEB_KEEP:
+                    self.dom_cache.popitem(last=False)
+            ids, texts, H, R = self.dom_cache[(key, q)]
+            outs = {}
+            for name, off in (("collection", self.dom_offsets[key]), ("trec_dl", self.offsets["trec_dl"])):
+                self.m.offset = off
+                outs[name] = self.m.decide(H, R, ids, q, texts=texts) if ids else self.m.decide(H, R, [], q)
+            self.m.offset = self.offsets["trec_dl"]
+        o, text = outs["collection"], dict(zip(ids, texts))
+        rel, split = d.gold.get(q.casefold(), (None, None))
+        inpool = None if rel is None else sorted(set(rel) & set(ids))
+        k = o["return_count"]
+        dec = {"k": k, "answerability": o["answerability"], "expected_count": o["expected_count"],
+               "expected_f1": o["expected_f1"], "f1_curve": o["expected_f1_by_k"], "answer_margin": o["answer_margin"],
+               "returned": o["returned"], "near_duplicates": o.get("near_duplicates", []), "head_ms": o.get("head_ms", 0.0),
+               "trec_k": outs["trec_dl"]["return_count"], "trec_answerability": outs["trec_dl"]["answerability"]}
+        if inpool is not None:
+            ret, R_ = set(o["returned"]), set(inpool)
+            dec["f1"] = 1.0 if not ret and not R_ else 0.0 if not ret or not R_ else 2 * len(ret & R_) / (len(ret) + len(R_))
+        show = [r for r in o["ranking"] if r["rank"] <= KMAX + 5 or r["id"] in o["returned"]]
+        passages = []
+        for r in show:
+            title, body = d.shown(r["id"], text[r["id"]])
+            passages.append({"rank": r["rank"], "id": r["id"], "title": title, "text": body, "score": r["score"],
+                             "p": r["p_relevant"], "gold": inpool is not None and r["id"] in inpool})
+        if quiet:                                                              # for search_all: every candidate
+            allc = []
+            for r in o["ranking"]:
+                title, body = d.shown(r["id"], text[r["id"]])
+                allc.append({"id": r["id"], "title": title, "text": body, "score": r["score"], "p": r["p_relevant"]})
+            return {"candidates": len(ids), "decision": dec, "all": allc}
+        print(f'  {key} k = {k}  {f"{ms / 1000:.1f} s" if ms else "cached"}  {q}', file=sys.stderr)
+        return {"q": q, "domain": key, "candidates": len(ids), "reranker_ms": round(ms), "decision": dec,
+                "passages": passages, "gold": None if rel is None else {"split": split, "relevant_in_pool": inpool}}
+
+
+    def search_all(self, q: str) -> dict:
+        """One search box over every collection: the help centre (all 56 articles) and BM25's top 30 of each public
+        collection. Each candidate gets its probability from its own collection's decision (the released head, that
+        collection's refitted offset); the merged list keeps the frozen reranker's order (one reranker, comparable
+        scores), and one expected-F1 cutoff over it decides how many results to show (0 = no answer)."""
+        import numpy as np
+
+        from decisionranker.decision import expected_f1_curve
+        t0 = time.perf_counter()
+        (H, R), _ = self.pairs(q)
+        with self.lock:
+            self.m.offset = self.offsets["help_centre"]
+            o = self.m.decide(H, R, self.ids, q)
+            self.m.offset = self.offsets["trec_dl"]
+        items = [{"source": "help", "id": r["id"], "title": self.articles[r["id"]]["title"],
+                  "text": self.articles[r["id"]]["text"], "score": r["score"], "p": r["p_relevant"]} for r in o["ranking"]]
+        sources = {"help": {"name": "Help centre", "offset": self.offsets["help_centre"],
+                            "answerability": o["answerability"], "candidates": len(self.ids)}}
+        head_ms = o.get("head_ms", 0.0)
+        for key, d in self.domains.items():
+            r = self.collection(key, q, quiet=True)
+            sources[key] = {"name": d.name, "offset": self.dom_offsets[key],
+                            "answerability": r["decision"]["answerability"], "candidates": r["candidates"]}
+            head_ms += r["decision"]["head_ms"]
+            items += [dict(x, source=key) for x in r["all"]]
+        items.sort(key=lambda x: (-x["score"], x["source"], x["id"]))
+        p = np.array([x["p"] for x in items])
+        curve = expected_f1_curve(p, max_k=KMAX)
+        k = int(np.argmax(curve))
+        gold, f1 = None, None
+        g = self.gold.get(q.casefold())
+        if g is not None:
+            gold = {"source": "help", "relevant": g[0], "split": g[1]}
+        else:
+            for key, d in self.domains.items():
+                g = d.gold.get(q.casefold())
+                if g is not None:
+                    inpool = sorted({x["id"] for x in items if x["source"] == key} & set(g[0]))
+                    gold = {"source": key, "relevant": inpool, "split": g[1]}
+                    break
+        for x in items:
+            x["gold"] = gold is not None and x["source"] == gold["source"] and x["id"] in gold["relevant"]
+        if gold is not None:
+            rel = {(gold["source"], i) for i in gold["relevant"]}
+            ret = {(x["source"], x["id"]) for x in items[:k]}
+            f1 = 1.0 if not ret and not rel else 0.0 if not ret or not rel else 2 * len(ret & rel) / (len(ret) + len(rel))
+        ms = 1000 * (time.perf_counter() - t0)
+        dec = {"k": k, "answerability": float(1 - np.prod(1 - p)), "expected_count": float(p.sum()),
+               "f1_curve": [float(v) for v in curve], "answer_margin": float(curve[1:].max() - curve[0]),
+               "head_ms": head_ms, "f1": f1}
+        print(f"  all k = {k}  {ms / 1000:.1f} s  {q}", file=sys.stderr)
+        return {"q": q, "candidates": len(items), "decision": dec, "reranker_ms": round(ms), "sources": sources,
+                "gold": gold, "passages": [dict(x, rank=i + 1) for i, x in enumerate(items[:max(k, KMAX) + 5])]}
+
 class Replay:
     """The recorded answers of the live engine (--record); no model, no reranker, no web passages."""
 
@@ -182,6 +302,12 @@ class Replay:
 
     def web(self, q: str, diversify: bool) -> dict:
         raise LookupError("web passages need the live model; run `python main.py serve` without --replay")
+
+    def search_all(self, q: str) -> dict:
+        raise LookupError("searching every collection needs the live model; run `python main.py serve` without --replay")
+
+    def collection(self, key: str, q: str) -> dict:
+        raise LookupError("the public collections need the live model; run `python main.py serve` without --replay")
 
 
 def record(engine: Engine, path: Path = REPLAY) -> None:
@@ -213,7 +339,7 @@ def handler(engine, page: bytes):
             u = urlparse(self.path)
             if u.path in ("/", "/index.html"):
                 return self.send(200, page, "text/html; charset=utf-8")
-            if u.path in ("/api/ask", "/api/web"):
+            if u.path in ("/api/ask", "/api/web", "/api/col", "/api/search"):
                 args = parse_qs(u.query)
                 q = norm(args.get("q", [""])[0])
                 if not q:
@@ -223,6 +349,10 @@ def handler(engine, page: bytes):
                 try:
                     if u.path == "/api/web":
                         return self.json(200, engine.web(q, args.get("diversify", ["0"])[0] == "1"))
+                    if u.path == "/api/search":
+                        return self.json(200, engine.search_all(q))
+                    if u.path == "/api/col":
+                        return self.json(200, engine.collection(args.get("d", [""])[0], q))
                     return self.json(200, engine.answer(q))
                 except LookupError as ex:
                     return self.json(404, {"error": str(ex).strip("'\"")})
@@ -264,7 +394,7 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quillfoot Help · DecisionRanker demo</title>
+<title>DecisionRanker · Answer engine</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%230f766e'/%3E%3Cpath d='M6 13 L10 5 L14 13' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -391,9 +521,9 @@ footer { font-size: 12px; color: var(--mut2); margin-top: 18px }
 <body>
 <header class="top">
   <div class="in">
-    <div class="logo"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#0f766e"/><path d="M6 13 L10 5 L14 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Quillfoot <span>Help</span></div>
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#0f766e"/><path d="M6 13 L10 5 L14 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>DecisionRanker <span>Answer engine</span></div>
     <form class="search" id="f" role="search"><input id="q" name="q" maxlength="300" autocomplete="off"
-      placeholder="Ask about your e-bike, e.g. how long does a full charge take" aria-label="Your question"><button>Ask</button></form>
+      placeholder="Ask a question, e.g. how long does a full charge take" aria-label="Your question"><button>Ask</button></form>
   </div>
   <div class="in demo" id="demo"></div>
 </header>
@@ -416,7 +546,10 @@ const C = __CONFIG__;
 const NAMES = {help_centre: "help-centre", trec_dl: "TREC DL"};
 const params = new URLSearchParams(location.search);
 let cur = null, cal = params.get("offset") === "trec_dl" ? "trec_dl" : "help_centre", seq = 0;
-let mode = params.get("mode") === "web" ? "web" : "help", div = params.get("diversify") === "1";
+const DOM = C.domains || {}, isDom = m => Object.prototype.hasOwnProperty.call(DOM, m);
+const pm = params.get("mode");
+let mode = pm === "web" || pm === "help" || isDom(pm) ? pm : "all";
+let div = params.get("diversify") === "1";
 const WEBQ = ["how much does a dental implant cost", "define photosynthesis",
               "what is the population of new york city", "what is a corporation"];
 const $ = s => document.querySelector(s);
@@ -424,6 +557,7 @@ function remember(q) {
   const u = new URLSearchParams();
   if (q) u.set("q", q);
   if (mode === "web") { u.set("mode", "web"); if (div) u.set("diversify", "1"); }
+  else if (mode !== "all") u.set("mode", mode);
   else if (cal === "trec_dl") u.set("offset", "trec_dl");
   history.replaceState(null, "", "?" + u.toString());
 }
@@ -494,6 +628,39 @@ function f1chart(curve, k) {
 }
 
 function welcome() {
+  if (mode === "all") {
+    const names = ["Help centre", ...Object.values(DOM).map(D => D.name)];
+    $("#answer").replaceChildren(
+      el("div", {class: "label"}, "One search box, every collection"),
+      el("ul", {class: "how"},
+        el("li", {}, el("b", {}, "Searches: "), `${names.join(", ")}: the help centre's ${C.articles} articles and BM25's top `
+          + "30 of each public collection, all scored by the same frozen reranker."),
+        el("li", {}, el("b", {}, "Calibrates: "), "each result's probability uses its own collection's offset, refitted on a "
+          + "few labelled queries; the head is the released one."),
+        el("li", {}, el("b", {}, "Decides: "), "the merged list keeps the reranker's order, and k is the length with the highest "
+          + "expected F1. k = 0 means no collection answers, so nothing is shown.")),
+      el("p", {class: "note"}, "Try one of the example questions above, or ask your own."));
+    $("#signals").replaceChildren(el("h3", {}, "Decision signals"),
+      el("p", {class: "sub"}, "The numbers behind each decision appear here."));
+    return;
+  }
+  if (isDom(mode)) {
+    const D = DOM[mode];
+    $("#answer").replaceChildren(
+      el("div", {class: "label"}, `${D.name}: ${D.beir}`),
+      el("ul", {class: "how"},
+        el("li", {}, el("b", {}, "Same model: "), `BM25 retrieves ${D.depth} of the ${D.size.toLocaleString()} ${D.unit}, the frozen `
+          + "reranker orders them, and DecisionRanker returns the list length with the highest expected F1 (k = 0 abstains)."),
+        el("li", {}, el("b", {}, "Own calibration: "), `the head is the released one; only the offset is refitted, on ${D.calibration} `
+          + `labelled ${D.name.toLowerCase()} queries (c = ${fix(D.offset, 2)}).`),
+        el("li", {}, el("b", {}, "Unseen during training: "), "no query or document of this collection was used to train or "
+          + "select the model.")),
+      el("p", {class: "note"}, "The example questions above are held-out test queries with BEIR's judgments, so each answer "
+        + "shows its F1. Ask your own question too."));
+    $("#signals").replaceChildren(el("h3", {}, "Decision signals"),
+      el("p", {class: "sub"}, "The numbers behind each decision appear here."));
+    return;
+  }
   if (mode === "web") {
     $("#answer").replaceChildren(
       el("div", {class: "label"}, "Web passages"),
@@ -523,7 +690,12 @@ function welcome() {
     el("p", {class: "sub"}, "The numbers behind each decision appear here."));
 }
 function waiting(q) {
-  const how = mode === "web"
+  const how = mode === "all"
+    ? "Searching every collection and scoring the candidates with the frozen reranker on this computer's CPU; a new question "
+      + "takes 10 to 30 seconds."
+    : isDom(mode)
+    ? `Retrieving BM25's top ${DOM[mode].depth} ${DOM[mode].unit} and scoring them with the frozen reranker on this computer's CPU.`
+    : mode === "web"
     ? `Retrieving BM25's top ${C.web_depth} from the course corpus and scoring them with the frozen reranker on this `
       + "computer's CPU; a new question takes about 10 seconds."
     : `Scoring all ${C.articles} articles with the frozen reranker on this computer's CPU; a new question takes a few seconds.`;
@@ -568,7 +740,7 @@ function render() {
 
   const seg = el("div", {class: "seg", role: "group", "aria-label": "Offset"},
     ["help_centre", "trec_dl"].map(n => el("button", {type: "button", "aria-pressed": String(n === cal),
-      onclick: () => { cal = n; remember(cur.q); render(); }}, n === "help_centre" ? "Help-centre offset" : "TREC DL offset",
+      onclick: () => { cal = n; remember(cur.q); render(); }}, n === "help_centre" ? "Collection offset" : "TREC DL offset",
       el("small", {}, `c = ${fix(C.offsets[n], 2)}`))));
   let goldbox;
   if (cur.gold) {
@@ -601,7 +773,9 @@ function render() {
 function witem(a, muted, ...badges) {
   return el("div", {class: "item" + (muted ? " muted" : "")},
     el("div", {class: "rank"}, a.rank),
-    el("div", {}, el("div", {class: "ptext"}, a.text), el("div", {class: "meta"}, el("span", {class: "kid"}, a.id), ...badges)),
+    el("div", {}, a.title ? el("div", {class: "title"}, a.title) : null, el("div", {class: "ptext"}, a.text),
+       el("div", {class: "meta"}, el("span", {class: "kid"}, a.id), a.gold ? el("span", {class: "gold"}, "judged relevant") : null,
+          ...badges)),
     el("div", {class: "prob"}, el("b", {}, pct(a.p)), "relevant",
        el("div", {class: "track"}, el("div", {class: "fill", style: `width:${fix(100 * a.p, 1)}%`}))));
 }
@@ -611,9 +785,10 @@ function renderWeb() {
   const sw = d.diversified, added = new Set(sw ? sw.added : []), removed = sw ? sw.removed : [];
   const gone = new Set(removed.map(x => x.id)), ret = new Set(d.returned);
   const badge = (cls, text) => el("span", {class: cls}, text);
+  const D = isDom(mode) ? DOM[mode] : null, unit = D ? D.unit : "passages", one = unit.replace(/s$/, "");
   const main = [];
   if (k === 0) {
-    main.push(banner("hand", "!", "No passage answers this",
+    main.push(banner("hand", "!", `No ${one} answers this`,
       "Returning nothing has the highest expected F1, so the engine abstains instead of guessing."));
   } else {
     let why = "The list stops where expected F1 is highest; the order is the reranker's.";
@@ -623,14 +798,14 @@ function renderWeb() {
       : d.near_duplicates.length
         ? "Diversified, but no distinct passage was within 0.1 in probability, so the repeat stays."
         : "Diversified: nothing in this list repeats, so it is unchanged.";
-    main.push(banner("ok", "\u2713", k === 1 ? "One passage answers this" : `${k} passages answer this`, why),
+    main.push(banner("ok", "\u2713", k === 1 ? `One ${one} answers this` : `${k} ${unit} answer this`, why),
       ...d.returned.map(id => witem(by[id], false, added.has(id) ? badge("swin", `swapped in from rank ${by[id].rank}`) : null,
                                     reps[id] ? badge("rep", `repeats ${reps[id]}`) : null)));
   }
   if (removed.length) main.push(el("div", {class: "cut"}, "Swapped out by diversify"),
     ...removed.map(x => witem(by[x.id], true, badge("rep", `repeated ${x.repeats}`))));
   const below = cur.passages.filter(a => !ret.has(a.id) && !gone.has(a.id)), rest = below.map(a => witem(a, true));
-  main.push(el("div", {class: "cut"}, k === 0 ? "The closest passages, not returned" : `k = ${k}: passages below the line are not returned`),
+  main.push(el("div", {class: "cut"}, k === 0 ? `The closest ${unit}, not returned` : `k = ${k}: ${unit} below the line are not returned`),
             ...rest.slice(0, 3));
   if (rest.length > 3) main.push(el("details", {class: "rest"},
     el("summary", {}, `Show ${rest.length - 3} more (down to rank ${below[below.length - 1].rank} of ${cur.candidates})`),
@@ -641,8 +816,31 @@ function renderWeb() {
     [false, true].map(v => el("button", {type: "button", "aria-pressed": String(v === div),
       onclick: () => { if (div !== v) { div = v; ask(cur.q, true); } }}, v ? "Diversify on" : "Diversify off",
       el("small", {}, v ? "swap repeats" : "flag repeats (default)"))));
-  const timing = cur.reranker_ms ? `BM25 and reranker ${fix(cur.reranker_ms / 1000, 1)} s for ${cur.candidates} passages on CPU`
+  const timing = cur.reranker_ms ? `BM25 and reranker ${fix(cur.reranker_ms / 1000, 1)} s for ${cur.candidates} ${unit} on CPU`
                                  : "Reranker scores cached";
+  if (D) {
+    const g = cur.gold;
+    const goldbox = g
+      ? el("div", {class: "goldbox"}, el("b", {}, g.split === "heldout" ? "Held-out test query. " : "Calibration query. "),
+          g.split === "heldout" ? "" : `It is one of the ${D.calibration} that fitted this offset. `,
+          `BEIR judges ${g.relevant_in_pool.length} of the top ${cur.candidates} relevant. F1 of this answer: `,
+          el("b", {}, fix(d.f1, 2)), ".")
+      : el("div", {class: "goldbox"}, el("b", {}, "A new question. "),
+          "It has no judgments, so there is no score; the decision comes from the probabilities alone.");
+    $("#signals").replaceChildren(
+      el("h3", {}, "Decision signals"),
+      el("p", {class: "sub"}, `${D.name} offset, c = ${fix(D.offset, 2)} (refitted on ${D.calibration} labelled queries)`),
+      stat("Answerability", `P(at least one ${one} is relevant)`, fix(d.answerability, 3)),
+      stat(`Expected relevant ${unit}`, `sum of the ${cur.candidates} probabilities`, fix(d.expected_count, 2)),
+      stat("Return count", "argmax of expected F1; 0 = abstain", `k = ${k}`),
+      stat("Answer margin", "expected F1 of answering minus abstaining", d.answer_margin === null ? "n/a" : signed(d.answer_margin)),
+      el("div", {class: "chart"}, el("div", {class: "label"}, "Expected F1 by list length"), f1chart(d.f1_curve, k)),
+      el("p", {class: "note"}, `With the TREC DL offset (c = ${fix(C.offsets.trec_dl, 2)}) this question gets `,
+         el("b", {}, `k = ${d.trec_k}`), ` (answerability ${fix(d.trec_answerability, 2)}).`),
+      goldbox,
+      el("div", {class: "foot"}, `${timing}; head and decision ${fix(d.head_ms, 0)} ms.`));
+    return;
+  }
   $("#signals").replaceChildren(
     el("h3", {}, "Decision signals"), el("p", {class: "sub"}, `TREC DL offset, c = ${fix(C.offsets.trec_dl, 2)} (the released model)`), seg,
     stat("Answerability", "P(at least one passage is relevant)", fix(d.answerability, 3)),
@@ -659,21 +857,58 @@ function renderWeb() {
     el("div", {class: "foot"}, `${timing}; head and decision ${fix(d.head_ms, 0)} ms.`));
 }
 
+function renderAll() {
+  const d = cur.decision, k = d.k, S = cur.sources, A = cur.passages;
+  const src = a => el("span", {class: "swin"}, S[a.source].name);
+  const main = [];
+  if (k === 0) main.push(banner("hand", "!", "No result answers this",
+    "Returning nothing has the highest expected F1 across every collection, so the engine says so instead of guessing."));
+  else main.push(banner("ok", "\u2713", k === 1 ? "One result answers this" : `${k} results answer this`,
+    "The list stops where expected F1 is highest; the order is the reranker's, across all collections."),
+    ...A.slice(0, k).map(a => witem(a, false, src(a))));
+  const rest = A.slice(k).map(a => witem(a, true, src(a)));
+  main.push(el("div", {class: "cut"}, k === 0 ? "The closest results, not shown as an answer" : `k = ${k}: results below the line are not returned`),
+            ...rest.slice(0, 3));
+  if (rest.length > 3) main.push(el("details", {class: "rest"},
+    el("summary", {}, `Show ${rest.length - 3} more (of ${cur.candidates} candidates)`), ...rest.slice(3)));
+  $("#answer").replaceChildren(...main);
+  const g = cur.gold;
+  const goldbox = g
+    ? el("div", {class: "goldbox"}, el("b", {}, `Labelled ${S[g.source].name.toLowerCase()} question`
+        + (g.split === "calibration" ? " (calibration). " : " (held out). ")),
+        `${g.relevant.length ? g.relevant.length + " judged relevant" : "Nothing judged relevant"}. F1 of this answer: `,
+        el("b", {}, fix(d.f1, 2)), ".")
+    : el("div", {class: "goldbox"}, el("b", {}, "A new question. "),
+        "It has no labels, so there is no score; the decision comes from the probabilities alone.");
+  $("#signals").replaceChildren(
+    el("h3", {}, "Decision signals"), el("p", {class: "sub"}, `Over ${cur.candidates} candidates from ${Object.keys(S).length} collections`),
+    stat("Answerability", "P(at least one result is relevant)", fix(d.answerability, 3)),
+    stat("Expected relevant results", `sum of the ${cur.candidates} probabilities`, fix(d.expected_count, 2)),
+    stat("Return count", "argmax of expected F1; 0 = no answer", `k = ${k}`),
+    stat("Answer margin", "expected F1 of answering minus not answering", signed(d.answer_margin)),
+    el("div", {class: "chart"}, el("div", {class: "label"}, "Expected F1 by list length"), f1chart(d.f1_curve, k)),
+    el("div", {class: "label"}, "Answerability per collection"),
+    ...Object.values(S).map(x => stat(x.name, `offset c = ${fix(x.offset, 2)}, ${x.candidates} candidates`, fix(x.answerability, 3))),
+    goldbox,
+    el("div", {class: "foot"}, `Search and reranking ${fix(cur.reranker_ms / 1000, 1)} s on CPU; heads ${fix(d.head_ms, 0)} ms.`));
+}
+
 async function ask(q, quiet) {
   q = q.trim().replace(/\s+/g, " ");
   if (!q) return;
   $("#q").value = q;
   remember(q);
-  const mine = ++seq, web = mode === "web";
+  const mine = ++seq, web = mode === "web" || isDom(mode), all = mode === "all";
   if (!quiet) waiting(q);
   try {
-    const r = await fetch(web ? `/api/web?q=${encodeURIComponent(q)}&diversify=${div ? 1 : 0}`
-                              : "/api/ask?q=" + encodeURIComponent(q));
+    const r = await fetch(all ? "/api/search?q=" + encodeURIComponent(q) : isDom(mode) ? `/api/col?d=${mode}&q=${encodeURIComponent(q)}`
+                        : mode === "web" ? `/api/web?q=${encodeURIComponent(q)}&diversify=${div ? 1 : 0}`
+                        : "/api/ask?q=" + encodeURIComponent(q));
     const data = await r.json();
     if (mine !== seq) return;
     if (!r.ok) return failed(data.error || r.statusText);
     cur = data;
-    web ? renderWeb() : render();
+    all ? renderAll() : web ? renderWeb() : render();
   } catch (e) {
     if (mine === seq) failed("The server did not answer: is it still running? (" + e.message + ")");
   }
@@ -683,22 +918,46 @@ function setMode(m) {
   mode = m;
   seq++;
   cur = null;
-  const web = m === "web";
+  const web = m === "web", D = isDom(m) ? DOM[m] : null;
+  if (m === "all") {
+    const ex = [...C.heldout.slice(0, 2), ...Object.values(DOM).map(x => x.examples[0])];
+    $("#helpex").hidden = true;
+    $("#webex").hidden = false;
+    $("#webex").replaceChildren(el("span", {class: "label"}, "Try"),
+      ...ex.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
+    $("#q").placeholder = "Ask anything: a product question, a health question, a finance question, a scientific claim";
+    $("#demo").textContent = `${C.model} (a frozen Ettin-400m reranker and a 51.4M-parameter head), answering live on this `
+      + `computer's CPU from ${1 + Object.keys(DOM).length} collections: a fictional e-bike help centre we wrote and `
+      + `${Object.values(DOM).map(x => x.beir).join(", ")}. CS-GY 6913 Project 16.`;
+    $("#foot").textContent = "Offsets: " + [`help centre c = ${fix(C.offsets.help_centre, 2)}`,
+      ...Object.values(DOM).map(x => `${x.name.toLowerCase()} c = ${fix(x.offset, 2)}`)].join(", ")
+      + `, each refitted on labelled queries of its collection; the released TREC DL offset is ${fix(C.offsets.trec_dl, 2)}.`;
+    return;
+  }
   $("#tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
-  $("#helpex").hidden = web;
-  $("#webex").hidden = !web;
-  $("#q").placeholder = web ? "Ask anything, e.g. how much does a dental implant cost"
-                            : "Ask about your e-bike, e.g. how long does a full charge take";
+  $("#helpex").hidden = web || !!D;
+  $("#webex").hidden = !(web || D);
+  $("#webex").replaceChildren(el("span", {class: "label"}, D ? "Held-out test queries" : "Try"),
+    ...(D ? D.examples : WEBQ).map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
+  $("#q").placeholder = D ? `Ask the ${D.name.toLowerCase()} collection, e.g. ${D.examples[0]}`
+                      : web ? "Ask anything, e.g. how much does a dental implant cost"
+                            : "Ask a question, e.g. how long does a full charge take";
+  if (D) {
+    $("#demo").textContent = `${D.blurb}: BM25's top ${D.depth}, ordered by the frozen Ettin-400m reranker and decided by `
+      + `${C.model} with an offset refitted on ${D.calibration} labelled queries. Live on this computer's CPU. CS-GY 6913 Project 16.`;
+    $("#foot").textContent = `Offsets: ${D.name} c = ${fix(D.offset, 2)} (refitted at start-up on ${D.calibration} labelled `
+      + `queries), TREC DL c = ${fix(C.offsets.trec_dl, 2)} (the released model). Documents BEIR does not judge relevant count as not relevant.`;
+    return;
+  }
   $("#demo").textContent = web
     ? `Web passages: BM25's top ${C.web_depth} from the course corpus (MS MARCO passages), ordered by the frozen Ettin-400m `
       + `reranker and decided by ${C.model} with the released TREC DL offset. Shown on this computer only.`
     : C.replay
     ? `REPLAY: recorded answers of ${C.model} (a frozen Ettin-400m reranker and a 51.4M-parameter head) to the `
-      + `${C.heldout.length + C.calibration.length} labelled questions of a fictional e-bike help centre we wrote `
+      + `${C.heldout.length + C.calibration.length} labelled questions of the demo collection, a fictional help centre we wrote `
       + `(${C.articles} articles). No model runs in this mode; start it without --replay for live answers. CS-GY 6913 Project 16.`
-    : `A fictional e-bike help centre we wrote (${C.articles} articles), answered live on this `
-      + `computer's CPU by ${C.model}: a frozen Ettin-400m reranker and a 51.4M-parameter head. `
-      + `CS-GY 6913 Project 16.`;
+    : `${C.model} (a frozen Ettin-400m reranker and a 51.4M-parameter head), answering live on this computer's CPU. `
+      + `Demo collection: a fictional e-bike help centre we wrote (${C.articles} articles). CS-GY 6913 Project 16.`;
   $("#foot").textContent = web
     ? `Offset: TREC DL c = ${fix(C.offsets.trec_dl, 2)} (the released model). Web results repeat often: on TREC DL `
       + "2021\u201323, 44.5% of the returned lists contain a near-duplicate."
@@ -708,15 +967,17 @@ function setMode(m) {
 }
 
 $("#f").addEventListener("submit", e => { e.preventDefault(); ask($("#q").value); });
-$("#tabs").append(...[["help", "Help centre", `${C.articles} articles`], ["web", "Web passages", "course corpus, with diversify"]]
+$("#tabs").append(...[["help", "Help centre", `${C.articles} articles`],
+  ...Object.entries(DOM).map(([k, D]) => [k, D.name, `${D.beir}, ${D.size.toLocaleString()} ${D.unit}`]),
+  ["web", "Web passages", "course corpus, with diversify"]]
   .map(([m, name, sub]) => el("button", {type: "button", "data-mode": m, "aria-pressed": String(m === mode),
     onclick: () => { if (mode !== m) { setMode(m); $("#q").value = ""; remember(""); welcome(); } }}, name, el("small", {}, sub))));
 $("#heldout").append(...C.heldout.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
 $("#calib").append(...C.calibration.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
-$("#webex").append(...WEBQ.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
-if (C.replay) { mode = "help"; $("#tabs").hidden = true; $("#demo").classList.add("replay"); }
+if (C.replay) { mode = "help"; $("#demo").classList.add("replay"); }
+$("#tabs").hidden = true;                                   // one search box; ?mode= still opens a single collection
 setMode(mode);
-if (params.get("bare") === "1") { $("#tabs").hidden = true; $("#helpex").hidden = true; }   // screenshots: no example rows
+if (params.get("bare") === "1") { $("#helpex").hidden = true; $("#webex").hidden = true; }   // screenshots: no example rows
 const q0 = params.get("q");
 if (q0) ask(q0); else welcome();
 </script>
