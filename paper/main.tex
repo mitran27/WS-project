@@ -390,10 +390,10 @@ As the course syllabus requires, we disclose that we used Claude Code (Anthropic
 \appendix
 \section{Phase 2 candidates on DL21}
 \label{app:dl21}
-Every candidate scored under the selection rule of Section~\ref{sec:dense}, averaged over seeds 13--15. The guards, relative to the offset, are passage Brier $\le 0.1494$, answerability Brier $\le 0.0437$ and \emph{seldev} weak-label Brier $\le 1.02\times$ the offset's. A head that kept step 0 equals the offset exactly, because its outputs start at zero. Students read the teachers' top-32 window; ``teacher mix'' is the equal mixture of Jev and Gemini. An earlier student run also scored single-teacher students (Jev 8.836, Gemini 8.946) and a 256-wide student (8.875); all were eligible and none beat 8.583.
+Every candidate under the selection rule of Section~\ref{sec:dense} (seeds 13--15). Guards: passage Brier $\le 0.1494$, answerability Brier $\le 0.0437$, \emph{seldev} weak-label Brier $\le 1.02\times$ the offset's. A head kept at step 0 equals the offset, because its outputs start at zero; ``teacher mix'' is the equal mixture of Jev and Gemini.
 
-\begin{center}\small
-\setlength{\tabcolsep}{5pt}
+\begin{center}\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}p{6.3cm}ccccl@{}}
 \toprule
 Candidate & Step & DL21 MAE & Pass.\ Brier & Ans.\ Brier & Eligible \\
@@ -412,23 +412,21 @@ Attention 512$\times$3 on GPU, twelve rows$^b$ & 100--500 & 8.75--9.88 & 0.150--
 1024$\times$4, no pretraining & 100 & 8.866 & 0.1508 & & no \\
 1024$\times$4, no pretraining & 300 & 8.749 & 0.1542 & & no \\
 1024$\times$4, pretrained on labels & 50 & 8.812 & 0.1464 & 0.0398 & yes \\
-1024$\times$4, pretrained on labels (\textbf{\dranker{}}) & \textbf{100} & \textbf{8.583} & 0.1449 & 0.0391 & \textbf{selected} \\
+1024$\times$4, labels (\textbf{\dranker{}}) & \textbf{100} & \textbf{8.583} & 0.1449 & 0.0391 & \textbf{selected} \\
 1024$\times$4, pretrained on labels & 300 & 8.203 & 0.1513 & 0.0374 & no \\
 1024$\times$4, pretrained on teacher mix & 50--300 & 8.72--9.19 & 0.151--0.158 & & no \\
 \midrule
-G2 student, teacher mix & -- & 8.844 & & & yes \\
-G0 student, teacher mix & -- & 8.936 & & & yes \\
-G2 student, labels & -- & 9.735 & & & no \\
-G0 student, labels & -- & 9.649 & & & no \\
-G2 student, shuffled teacher & -- & 10.381 & & & no \\
-G0 student, shuffled teacher & -- & 10.363 & & & no \\
+G2 / G0 students, teacher mix$^c$ & -- & 8.844 / 8.936 & & & yes \\
+G2 / G0 students, labels & -- & 9.735 / 9.649 & & & no \\
+G2 / G0 students, shuffled teacher & -- & 10.381 / 10.363 & & & no \\
 \bottomrule
 \end{tabular}
 
 \smallskip
-\begin{minipage}{0.95\linewidth}\footnotesize
-$^a$ FFN; attention 256$\times$2; attention 512$\times$3 trained on labels, with Jev targets, with the teacher mixture (two variants) and without the count loss.
-$^b$ Trained with labels, Jev, Gemini or the teacher mixture as targets; checkpoints 100, 300 and 500.
+\begin{minipage}{0.95\linewidth}\scriptsize
+$^a$ FFN; attention 256$\times$2; attention 512$\times$3 on labels, Jev, the teacher mix (two variants) and without the count loss.
+$^b$ Labels, Jev, Gemini or the teacher mix as targets; checkpoints 100, 300, 500.
+$^c$ Single-teacher students (Jev 8.836, Gemini 8.946) and a 256-wide student (8.875) were also eligible; none beat 8.583.
 \end{minipage}
 \end{center}
 
@@ -468,47 +466,21 @@ Best published cross & 0.636 & \textbf{0.743} & 0.525 & 0.169 & 0.244 & 0.471 \\
 \end{tabular}
 \end{table}
 
-\paragraph{Matched supervision.} We retrained the ModernBERT-base pair so that only the architecture differs. Every step draws the same 8 queries and, for each, the same group of one judged positive and seven BM25 negatives. Both models minimise the same listwise softmax cross-entropy over that group; the bi-encoder scores it by cosine$/0.05$ and sees no in-batch negatives. Steps, schedule and checkpoint choice are shared, and we ran both original learning rates with three seeds each. The gap does not shrink. Cross minus bi is $+0.088$ to $+0.089$ MRR@10 on dev (95\% CI [0.072, 0.106] at $3\cdot10^{-5}$) and $+0.060$ nDCG@10 on TREC DL 2019+2020 [0.034, 0.085], against $+0.078$ and $+0.049$ under the original recipes. The out-of-domain pattern holds too: the bi-encoder stays ahead on FreshStack (by 0.058 to 0.076) and BRIGHT (0.011 to 0.040), and the cross-encoder keeps its NevIR lead (0.14 to 0.18). Only the BEIR gap depends on the learning rate ($+0.015 \pm 0.022$ at $3\cdot10^{-5}$, $+0.085$ at $5\cdot10^{-5}$). The differences in Table~\ref{tab:own} are therefore effects of the architecture, not of the recipes. (In bf16 on the H100, both architectures produced NaN gradients through the cuDNN attention kernel within 150 steps; we turned that kernel off for both.)
+\paragraph{Matched supervision.} Both ModernBERT-base models see the same 8 queries per step, each with one judged positive and seven BM25 negatives, and minimise the same listwise softmax cross-entropy (the bi-encoder scores by cosine$/0.05$, with no in-batch negatives). Steps, schedule and checkpoint choice are shared; both original learning rates, three seeds each. The gap does not shrink: cross minus bi is $+0.088$ to $+0.089$ MRR@10 on dev ([0.072, 0.106] at $3\cdot10^{-5}$) and $+0.060$ nDCG@10 on TREC DL [0.034, 0.085], against $+0.078$ and $+0.049$ under the original recipes. The bi-encoder stays ahead on FreshStack and BRIGHT, the cross-encoder keeps NevIR, and only the BEIR gap depends on the learning rate. The differences in Table~\ref{tab:own} are effects of the architecture, not of the recipes.
 
-\paragraph{Distillation from a stronger teacher.} We then gave both architectures what the published models had and ours lacked: a strong teacher and more queries. The teacher is Ettin-400m, the \dranker{} backbone, whose scores on 32 BM25 candidates for each of 58{,}199 MS~MARCO training queries (3.7 times our labelled queries) were already cached for Part~II. Students match the teacher's softmax over the same 16 sampled candidates per query, with the same KL loss for both architectures, for one pass, as ModernBERT-base (three seeds) and ModernBERT-large (395M, one seed). Against their label-trained versions, distillation lifts both architectures in every column of Table~\ref{tab:supervision}. The base cross-encoder gains $+0.034$ MRR@10 on dev [0.024, 0.043] and $+0.032$ nDCG@10 on TREC DL [0.019, 0.046]; the base bi-encoder gains $+0.056$ [0.043, 0.068] and $+0.038$ [0.015, 0.060]. The large cross-encoder comes within 0.011 MRR@10 of its teacher on dev and 0.006 nDCG@10 on TREC DL, and matches the best published rerankers in domain: 0.645 MRR@10 against 0.636 ($+0.010$ [$-0.003$, $+0.024$]) and 0.737 nDCG@10 against 0.743 ($-0.006$ [$-0.024$, $+0.013$]). On BEIR the large student even passes its teacher: its mean is the highest of any model in this study, above both Ettin-400m (0.545 against 0.519; $+0.027$ [0.016, 0.038], ahead on four of the five sets) and Qwen3-Reranker-0.6B (0.525; $+0.020$ [0.008, 0.032], most of it from Touch\'e), and the base students tie the teacher ($+0.007$ [$-0.003$, $+0.019$]). On BRIGHT, FreshStack and NevIR, however, the students stay behind both the broadly trained published models and their own teacher. Ettin-400m, which was not among the Part~I models, is the strongest reranker on BRIGHT in this study (0.179, against 0.144 for the large student and 0.170 for the best published model) and scores 0.268 on FreshStack (0.153). Distillation on MS~MARCO queries passed on the teacher's in-domain ranking and its behaviour on BEIR, but not its strength on reasoning-heavy and technical queries. Under distillation the cross-encoder still leads in domain, by 0.055--0.057 MRR@10 at both sizes, and on BEIR and NevIR, and the bi-encoder still leads on FreshStack; only BRIGHT changes sides, where the distilled cross-encoders edge ahead (0.122 vs.\ 0.119 base, 0.144 vs.\ 0.124 large). The architecture pattern therefore largely survives a change of supervision. What closed the in-domain gap to the published models was better supervision and a larger backbone, not a change of architecture.
+\paragraph{Distillation.} Students match the softmax of Ettin-400m (the \dranker{} backbone) over 16 of its 32 cached BM25 candidates for 58{,}199 MS~MARCO queries (3.7 times our labelled queries), with the same KL loss for both architectures, one pass, as ModernBERT-base (three seeds) and -large (one seed). Distillation lifts both architectures in every column: the base cross-encoder gains $+0.034$ MRR@10 [0.024, 0.043], the bi-encoder $+0.056$ [0.043, 0.068]. The large cross-encoder matches the best published rerankers in domain (0.645 vs.\ 0.636 MRR@10, $+0.010$ [$-0.003$, $+0.024$]) and has the highest BEIR mean in the study, above its teacher ($+0.027$ [0.016, 0.038]). On BRIGHT, FreshStack and NevIR the students stay behind their teacher and the published models: distillation on MS~MARCO queries passed on in-domain ranking, not reasoning-heavy or technical strength. The architecture pattern survives, except that the distilled cross-encoders edge ahead on BRIGHT. What closed the in-domain gap was supervision and model size, not architecture.
 
 \section{Reproducing the results}
 \label{app:repro}
 The code is in three parts, each with a README and an entry script that calls the shared code in \texttt{src/}: \texttt{part1\_encoders} (Part~I, code in \texttt{src/baseline}), \texttt{part2\_training} (Part~II, code in \texttt{src/decisionranker}) and \texttt{part3\_application} (the released model and the answer engine). Every number in the paper is mapped to its result file in \texttt{paper/SOURCES.md}. Reproduction has three levels, with different requirements.
 
 \paragraph{1. Inspect and replay (no model, no GPU, minutes).} The saved result tables under \texttt{paper/results/} back every number. The answer engine replays the live model's recorded answers to its 24 labelled questions:
-\begin{small}
-\begin{verbatim}
-python part3_application/run.py --replay      # page on localhost:8000
-python part1_encoders/run.py                  # the 13 comparisons and their result files
-\end{verbatim}
-\end{small}
+Run \texttt{python part3\_application/run.py --replay} (page on localhost:8000) and \texttt{python part1\_encoders/run.py} (the 13 comparisons and their result files).
 
-\paragraph{2. Run the released model (CPU, internet for the weights).} The head (206\,MB) comes from Hugging Face and the frozen Ettin-400m from its pinned revision. \texttt{run.py} scores the help centre and compares the selected list length $k$ and the F1 of all ten held-out questions under both offsets with the recorded outputs; ``20/20'' means these 20 decisions agree, not that 20 answers are correct. \texttt{main.py ask} additionally needs the course corpus and its BM25 index.
-\begin{small}
-\begin{verbatim}
-python part3_application/run.py               # weights, scoring, 20/20 check
-python part3_application/run.py --serve       # the live page
-python main.py index                          # BM25 index of the course corpus
-python main.py ask "how many moons does neptune have"
-\end{verbatim}
-\end{small}
+\paragraph{2. Run the released model (CPU, internet for the weights).} The head (206\,MB) comes from Hugging Face and the frozen Ettin-400m from its pinned revision. \texttt{run.py} scores the help centre and compares the selected list length $k$ and the F1 of all ten held-out questions under both offsets with the recorded outputs; ``20/20'' means these 20 decisions agree, not that 20 answers are correct. Commands: \texttt{run.py} (check), \texttt{run.py --serve} (live page); \texttt{main.py index} then \texttt{main.py ask "..."} additionally need the course corpus.
 
 \paragraph{3. Retrain (data, GPUs, caches).} Retraining needs the course's 1M-passage MS~MARCO subset with its queries and qrels, the official MS~MARCO training files and TREC DL 2019--2023 qrels and candidate lists (the MS~MARCO v2 release), the Part~I collections (BEIR, BRIGHT, FreshStack, NevIR, downloaded at pinned revisions by \texttt{main.py baseline fetch}), the published model weights, and GPUs for the encoding and head-training steps (we used T4s, A100s and an H100). The LLM teachers' answers are cached under \texttt{work/teachers/}, which holds MS~MARCO text and is therefore not distributed; without the cache, \texttt{train.py teachers} collects them again through the paid OpenRouter API (about \$20). \texttt{check\_weights.py} needs the training output \texttt{work/round3/replay\_h100}; with it, the rebuilt head is tensor for tensor the released one and the Hugging Face copy.
-\begin{small}
-\begin{verbatim}
-python main.py splits; python main.py retrieve <splits>; python main.py trecdl
-python main.py --backbone ettin400 encode <split>   # GPU
-python part2_training/reproduce.py all        # phase1 ... head, build (GPU steps)
-python part2_training/check_weights.py --hf
-python train.py teachers                      # only without the cache (paid)
-python train.py crossyear; python train.py teacher58   # development studies, v2
-python train.py encoders                      # Part I: our own encoders (GPU)
-python train.py matched                       # Part I: identical supervision
-python train.py distill                       # Part I: distillation
-python part1_encoders/run.py report           # Part I results tables
-\end{verbatim}
-\end{small}
+The full command sequence (\texttt{main.py splits/retrieve/trecdl/encode}, then \texttt{part2\_training/reproduce.py all} and \texttt{check\_weights.py --hf}; \texttt{train.py encoders/matched/distill} for Part~I) is in the top-level \texttt{README.md} and \texttt{python train.py --help}.
 
 The locked-test manifest (\texttt{paper/results/locked\_test/manifest.json}) hashes the code as of commit \texttt{6893d6f}, before the repository was reorganised. The released model also offers an off-by-default \texttt{diversify} switch that swaps returned near-duplicates for the next distinct candidate (\texttt{paper/results/diversity}).
 
@@ -516,7 +488,8 @@ The locked-test manifest (\texttt{paper/results/locked\_test/manifest.json}) has
 \label{app:encoders}
 All published models load from the Hugging Face Hub at the revisions pinned in \texttt{src/baseline/\allowbreak encoders.py}.
 
-\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{table}[!htb]
+\centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.9}
 \begin{tabular}{llrl}
 \toprule
 Key & Model & Params (M) & Training data \\
@@ -543,42 +516,39 @@ colbertv2 & colbert-ir/colbertv2.0 & 110 & MS~MARCO only \\
 ettin-reranker-400m & cross-encoder/ettin-reranker-400m-v1 & $\approx$400 & model card~\citep{ettinreranker} \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 
 \section{The support answer engine}
 \label{app:engine}
-The engine scores every article for every question with the frozen reranker, applies the released head with the refitted offset, and shows the decision. Answerability, the expected count, the per-article probabilities and the expected-F1 curve go to the support team and the logs, where they show how clear-cut each decision was. Figures~\ref{fig:app}--\ref{fig:handoff} are screenshots of the live page (\texttt{python main.py serve}); every number on them is an output of the released model on a CPU. We chose the three questions after seeing the outputs; the text reports all ten. On the held-out questions, the TREC DL offset under-answered: it returned one article for the battery question, for which our labels mark four, and none for two questions that one article answers. The refitted offset answered one unanswerable question (``how do I connect the bike to my Garmin watch'') with the two app-pairing articles ($p=0.50$ and $0.46$). This is the failure a deployment must watch: answerability estimates the chance that at least one article is relevant, not that the displayed articles answer the question, so a cost-based hand-off threshold would first have to be validated against judgments of answer sufficiency. A replay mode (\texttt{python main.py serve --replay}) serves the model's recorded answers to the 24 labelled questions, so the page runs without the weights.
+Figures~\ref{fig:app}--\ref{fig:handoff} are screenshots of the live page (\texttt{python main.py serve}); every number is an output of the released model on a CPU. Answerability, the expected count, the per-article probabilities and the expected-F1 curve go to the support team and the logs. We chose the three questions after seeing the outputs; the text reports all ten. On the held-out questions, the TREC DL offset under-answered: it returned one article for the battery question, for which our labels mark four, and none for two questions that one article answers. The refitted offset answered one unanswerable question (``how do I connect the bike to my Garmin watch'') with the two app-pairing articles ($p=0.50$ and $0.46$). This is the failure a deployment must watch: answerability estimates the chance that at least one article is relevant, not that the displayed articles answer the question, so a cost-based hand-off threshold would first have to be validated against judgments of answer sufficiency.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.72\linewidth,trim=0 130 0 0,clip]{figs/app-single.png}
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth,trim=0 130 0 0,clip]{figs/app-single.png}
 \caption{A single answer ($k=1$): one article explains the error code.}
 \label{fig:single}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.72\linewidth,trim=0 130 0 0,clip]{figs/app-handoff.png}
-\caption{A hand-off ($k=0$): no article answers, so the question goes to a person (answerability 0.002). The closest articles stay visible to the support team only.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth,trim=0 130 0 0,clip]{figs/app-handoff.png}
+\caption{A hand-off ($k=0$, answerability 0.002): the question goes to a person; the closest articles are shown to the support team only.}
 \label{fig:handoff}
+\end{minipage}
 \end{figure}
 
 \section{Selective answering}
 \label{app:riskcov}
-Our proposal promised a risk--coverage plot. Each model answers every query with its best non-empty prefix, queries are answered in decreasing order of the answer margin (the expected-F1 gain of answering over abstaining), and the risk at a coverage is one minus the mean F1 of the queries answered so far. This is post hoc on the locked predictions and selects nothing. The area under the curve (AURC; lower is better) is 0.356 for \dranker{} against 0.496 for Platt ($-0.140$ [$-0.192$, $-0.095$]), and 0.349 for the offset. Answering only the more confident half of the queries lowers \dranker{}'s risk from 0.494 to 0.353. The answer margin is the signal to threshold: answerability alone has almost nothing to rank on these years, because only 2 of the 97 test pools are empty.
+Our proposal promised a risk--coverage plot. Queries are answered in decreasing order of the answer margin (expected-F1 gain of answering over abstaining), each with its model's best non-empty prefix; risk is one minus the mean F1 of the queries answered so far. This is post hoc and selects nothing. The area under the curve (AURC; lower is better) is 0.356 for \dranker{} against 0.496 for Platt ($-0.140$ [$-0.192$, $-0.095$]), and 0.349 for the offset. Answering only the more confident half of the queries lowers \dranker{}'s risk from 0.494 to 0.353. The answer margin is the signal to threshold: answerability alone has almost nothing to rank on these years, because only 2 of the 97 test pools are empty.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=0.74\linewidth]{figs/risk_coverage.pdf}
-\caption{Risk--coverage on DL19+DL20, post hoc on the locked predictions (\dranker{} averages seeds 13--15). Queries are answered in decreasing order of the expected-F1 gain of answering over abstaining, each with its model's best non-empty prefix. Dots mark where each model's own rule stops answering; the dashed line orders the head's answers by their realised F1.}
+\includegraphics[width=0.52\linewidth]{figs/risk_coverage.pdf}
+\caption{Risk--coverage on DL19+DL20 (\dranker{}: seeds 13--15 averaged). Dots mark where each model's own rule stops answering; the dashed line orders the head's answers by realised F1.}
 \label{fig:riskcov}
 \end{figure}
 
-\clearpage
 \section{Teacher pretraining across years}
 \label{app:dev}
-This study, run after the locked test, never loaded DL19/20. The teachers had answered for 46{,}189 MS~MARCO training pools beyond \emph{qtrain}, so before training we fixed seven head bodies (Table~\ref{tab:teacher58}): pretrained on human counts or on the teachers' count distributions, on 12k, 38k and 58k pools, plus the 12k teacher body trained for as many updates as the 38k one (M12x). Each body was pretrained with five seeds and adapted with the paper's recipe in three folds that train on two of DL21--23 and score the third, with the calibration refitted on the training years. The rule, fixed in advance: at step 100, beat the year-fitted offset on count MAE in all three folds and stay within the guards on the pooled held-out queries (F1 at most 0.005 lower, passage Brier at most 2\% higher, answerability Brier at most 0.005 higher); the lowest such MAE gives the recipe of a v2 head. An earlier two-year version of the study (DL22$\leftrightarrow$DL23) pointed the same way: of five pre-registered variants, only the teacher-pretrained head passed ($-1.48$ MAE [$-2.35$, $-0.65$] against the offset, repeated with three fresh seeds).
-
 \begin{table}[H]
 \centering\small
 \caption{Teacher-data scale-up, leave one year out (train on two of DL21/22/23, score the third; 211 held-out queries; seeds 13--17 averaged per query; step 100; DL19/20 never loaded). $\Delta$MAE is paired against the offset fitted on the training years, with year-stratified bootstrap intervals.}
@@ -601,7 +571,10 @@ J58 (v2) & Jev, 58k & 9.20 & 4.37 & 4.48 & \textbf{5.63} & $\mathbf{-0.91}$ [$-1
 \bottomrule
 \end{tabular}
 \end{table}
+Run after the locked test; DL19/20 never loaded. Seven head bodies were fixed before training (Table~\ref{tab:teacher58}): pretrained on human counts or on the teachers' count distributions, on 12k, 38k or 58k MS~MARCO pools (M12x: the 12k teacher body trained as long as the 38k one). Each was pretrained with five seeds and adapted with the paper's recipe in three folds (train on two of DL21--23, score the third). The rule, fixed in advance: at step 100, beat the year-fitted offset on count MAE in all three folds and stay within the guards on pooled held-out queries (F1 at most 0.005 lower, passage Brier at most 2\% higher, answerability Brier at most 0.005 higher). An earlier two-year version pointed the same way ($-1.48$ MAE [$-2.35$, $-0.65$] for the only passing variant, the teacher-pretrained head).
 
-Every learned head lowers count error across years, by 0.82 to 0.91 passages per query, and does so in each of the three held-out years. Teacher pretraining does not lower it further: M12 minus L12 is $+0.01$ [$-0.35$, $+0.36$], better on DL22 and DL23 and worse on DL21. What teacher pretraining buys is the guards. Every label-pretrained body loses 0.005--0.009 F1 and 0.008--0.010 answerability Brier against the offset, while every teacher-pretrained body keeps both. More teacher data adds nothing measurable: the 58k Jev body, which the rule selects, differs from the 12k mixture body by $-0.02$ [$-0.08$, $+0.04$] MAE, and the longer-trained 12k body matches both. We packaged the selected recipe, adapted on all three years, as \dranker{}~v2 (Section~\ref{sec:teachers}). At step 300, outside the pre-registered step, every body lowers MAE further, to about 5.3. The 35 pretrainings and 140 adaptations took 78 minutes on the rented H100, including re-encoding 1.86M pairs.
+
+
+Every learned head lowers count error by 0.82--0.91 passages per query, in each held-out year. Teacher pretraining does not lower it further (M12 $-$ L12: $+0.01$ [$-0.35$, $+0.36$]); what it buys is the guards: every label-pretrained body loses 0.005--0.009 F1 and 0.008--0.010 answerability Brier against the offset, every teacher-pretrained body keeps both. More teacher data adds nothing measurable (J58 $-$ M12: $-0.02$ [$-0.08$, $+0.04$]). The selected recipe, adapted on all three years, is \dranker{}~v2 (Section~\ref{sec:teachers}). The 35 pretrainings and 140 adaptations took 78 minutes on an H100.
 
 \end{document}
