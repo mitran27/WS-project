@@ -62,7 +62,7 @@ Compared with the fallback, the same model with its learned residual at zero:
 - **Count MAE:** +0.26, 95% CI [−0.38, +0.90], p = 0.43.
 - **F1:** −0.008, 95% CI [−0.022, +0.005], p = 0.24.
 
-So DecisionRanker's decisions are far better calibrated than the MS MARCO Platt fit it starts from, and on these test years the gain comes from the dense-label calibration: we detected no further improvement from the trained head. Development studies run after the test (paper, Section 5.7 and Appendix G) found that pretraining the head on the LLM teachers' count distributions keeps F1 and answerability while lowering count error; DecisionRanker v2 packages that recipe (`v2-dev/` on Hugging Face).
+So DecisionRanker's decisions are far better calibrated than the MS MARCO Platt fit it starts from, and on these test years the gain comes from the dense-label calibration: we detected no further improvement from the trained head. Development studies run after the test (paper, Section 5.7 and Appendix G) found that pretraining the head on the LLM teachers' count distributions lowers count error while staying within prespecified F1 and answerability tolerances; DecisionRanker v2 packages that recipe (`v2-dev/` on Hugging Face).
 
 `reliability_dl19_dl20.png` shows reliability on judged passages and the predicted against judged count per query. `calibration.json` has the numbers, including DL 2021.
 

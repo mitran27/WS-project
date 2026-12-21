@@ -716,6 +716,7 @@ $("#calib").append(...C.calibration.map(q => el("button", {type: "button", class
 $("#webex").append(...WEBQ.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
 if (C.replay) { mode = "help"; $("#tabs").hidden = true; $("#demo").classList.add("replay"); }
 setMode(mode);
+if (params.get("bare") === "1") { $("#tabs").hidden = true; $("#helpex").hidden = true; }   // screenshots: no example rows
 const q0 = params.get("q");
 if (q0) ask(q0); else welcome();
 </script>

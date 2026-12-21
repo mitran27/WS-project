@@ -44,3 +44,8 @@ Paths are relative to the repository root. Result files the paper cites are in `
 | Section 3, judged depth 67% / 50% / 37% | `paper/results/model/calibration.json` (DL19+20: 6,543 judged of 9,700) and `work/round3/numeric.pt` (DL22 3,797 of 7,600; DL23 3,009 of 8,200) | One-off count, 18 Dec |
 | Part I recipe sizes (64,000 / 8,000 and 16,000 / 2,000 query draws) | `src/baseline/train.py` `RECIPES` | steps × queries per micro-batch × accumulation |
 | Part I per-year best pairs (MiniLM-L12 vs BGE-base 2019, vs E5-base 2020) | `paper/results/part1/REPORT.md`, "Best cross-encoder vs best bi-encoder" | Pairs chosen per collection before bootstrapping (`src/baseline/report.py` `sec_bootstrap`) |
+| Section 3, resampling exceptions: BEIR distillation 10,000 within-collection resamples, risk–coverage 2,000; one-seed encoders (ModernBERT-large distilled, Qwen3) | `paper/results/tables/distillation_beir.md`, `paper/results/tables/risk_coverage.md`, `paper/results/tables/distillation.md` | Documentation of the procedures behind those files; no number changed |
+| Section 5.6: cutoff vs. always ten +0.014 [−0.011, +0.042] | `paper/results/tables/fixed_length.md` | Same post hoc analysis as Table 7 |
+| Section 5.7: J58 F1 0.446 vs. offset 0.449, answerability Brier 0.072 vs. 0.070 | `paper/results/tables/teacher58.md` | Within the prespecified tolerances (F1 −0.005, answerability Brier +0.005) |
+| Section 5.8: A100 reranker 168 ms median, 203 ms p95 (40 queries, depth 100) | `paper/results/tables/latency_a100.json` | BM25 retrieval not included |
+| Section 6: diversity head +0.114 [0.057, 0.180] classes, −0.006 F1 and nDCG@10, rule missed | `paper/results/diversity/results.json` / `.md` | Arm E against A |

@@ -3,7 +3,8 @@
     python main.py serve                                   # in one terminal (or: serve --replay)
     python part3_application/screenshots.py                # in another; writes paper/figs/app-{list,single,handoff}.png
 
-Each screenshot is the real page in headless Chrome, opened at ?q=<question>, so the page asks the server and draws
+Each screenshot is the real page in headless Chrome, opened at ?bare=1&q=<question> (bare hides the rows of
+example questions), so the page asks the server and draws
 the answer exactly as a user would see it. The three questions are the paper's examples: a list of three articles,
 a single answer, and a hand-off to a person.
 """
@@ -24,15 +25,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", default="http://127.0.0.1:8000", help="where the answer engine runs")
     ap.add_argument("--chrome", default=CHROME)
-    ap.add_argument("--width", type=int, default=1200)
-    ap.add_argument("--height", type=int, default=1100)
+    ap.add_argument("--width", type=int, default=1000)
+    ap.add_argument("--height", type=int, default=820)
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     for name, q in SHOTS.items():
         png = OUT / f"app-{name}.png"
         subprocess.run([a.chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--virtual-time-budget=15000",
                         f"--window-size={a.width},{a.height}", "--force-device-scale-factor=2",
-                        f"--screenshot={png}", f"{a.url}/?q={quote(q)}"], check=True, capture_output=True)
+                        f"--screenshot={png}", f"{a.url}/?bare=1&q={quote(q)}"], check=True, capture_output=True)
         print(png, file=sys.stderr)
 
 

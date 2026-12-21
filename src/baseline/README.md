@@ -23,7 +23,7 @@ The two ModernBERT models we train form the most controlled bi- vs cross-encoder
 
 ## Design
 
-- **Same candidates for everyone.** BM25 (k1 1.2, b 0.75) retrieves the top 100 per query, and every encoder reranks exactly those passages. Quality differences therefore come from the encoder alone.
+- **Same candidates for everyone.** BM25 (k1 1.2, b 0.75) retrieves the top 100 per query, and every encoder reranks exactly those passages. On TREC DL's full collections the candidates are instead the official lists (top 1,000 passages, top 100 documents). Either way, every encoder sees the same candidates, so quality differences come from the encoder alone.
   - For MS MARCO the pools are the main project's pools from the 1M-passage course corpus.
   - For BRIGHT, its excluded ids are removed from the pools.
 - **Bi-encoders are also tested as first-stage retrievers.** They retrieve over the whole corpus, and their Recall@100 is compared with BM25's ([`03`](comparisons/03-first-stage-retrieval/)). This separates retrieval coverage from reranking quality.
