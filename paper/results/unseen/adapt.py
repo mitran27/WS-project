@@ -77,7 +77,7 @@ def load():
             z = m.logits(H, R, offset=0.0).double().numpy()
             rel = set(r["relevant"])
             ids = [str(x) for x in r["ids"]]
-            rows.append({"split": r["split"], "qid": r["qid"], "ids": ids, "R": R, "z": z, "rel": rel & set(ids),
+            rows.append({"split": r["split"], "qid": r["qid"], "ids": ids, "H": H, "R": R, "z": z, "rel": rel & set(ids),
                          "y": np.array([1.0 if x in rel else 0.0 for x in ids]), "order": report_order(R, np.array(ids))})
         data[d["beir"]] = {"name": d["name"], "rows": rows}
     return data, trec
