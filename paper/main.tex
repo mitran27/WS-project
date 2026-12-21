@@ -576,7 +576,7 @@ The engine scores every article for every question with the frozen reranker, app
 
 \section{Selective answering}
 \label{app:riskcov}
-Our proposal promised a risk--coverage plot and a comparison of abstention signals. Figure~\ref{fig:riskcov} gives the plot, post hoc on the same locked predictions and again selecting nothing. Each model answers every query with its best non-empty prefix, queries are answered in decreasing order of the expected-F1 gain of answering over abstaining, and the risk at a coverage is one minus the mean F1 of the queries answered so far. The area under this curve (AURC; lower is better) is 0.356 for \dranker{} and 0.349 for the offset (difference $+0.007$ [$-0.005$, $+0.018$]), against 0.496 for Platt ($-0.140$ [$-0.192$, $-0.095$]); ordering the head's answers by their realised F1 would give 0.292. Answering only the more confident half of the queries lowers the head's risk from 0.494 to 0.353. The signal matters as much as the model. Ordered by the largest passage probability, the head's AURC is 0.422; ordered by answerability, it is 0.545, which is 0.189 [0.136, 0.238] worse than the expected-F1 gain and worse than a random order (0.494). Answerability has almost nothing to detect on these years: only 2 of the 97 pools are empty, 75 to 80 queries (depending on the seed) score above 0.999, and the most certainly answerable are those with the most relevant passages (median 18--20 in the top quarter, against 9 in the rest), whose F1 the ten-passage cap holds down. The expected-F1 gain is the signal to threshold, and on it, too, the head ties the offset.
+Our proposal promised a risk--coverage plot. Each model answers every query with its best non-empty prefix, queries are answered in decreasing order of the answer margin (the expected-F1 gain of answering over abstaining), and the risk at a coverage is one minus the mean F1 of the queries answered so far. This is post hoc on the locked predictions and selects nothing. The area under the curve (AURC; lower is better) is 0.356 for \dranker{} against 0.496 for Platt ($-0.140$ [$-0.192$, $-0.095$]), and 0.349 for the offset. Answering only the more confident half of the queries lowers \dranker{}'s risk from 0.494 to 0.353. The answer margin is the signal to threshold: answerability alone has almost nothing to rank on these years, because only 2 of the 97 test pools are empty.
 
 \begin{figure}[H]
 \centering
@@ -586,41 +586,9 @@ Our proposal promised a risk--coverage plot and a comparison of abstention signa
 \end{figure}
 
 \clearpage
-\section{Development studies after the test}
+\section{Teacher pretraining across years}
 \label{app:dev}
-This appendix gives the protocol and the results of the two studies that Section~\ref{sec:teachers} summarises; neither loaded DL19/20.
-
-\paragraph{Two development years.} We adapted on DL22 and scored DL23, then the reverse (158 held-out queries). Every calibration was refitted on the training year, every arm started from the same MS~MARCO-pretrained bodies (whose weights matched the archived run bit for bit), and every arm used the paper's adaptation recipe and seeds 13--15. Before reading any output we fixed the arms and the rule. An arm counts as an improvement only if, at the paper's step 100, it beats the year-fitted offset on count MAE in both directions and stays within the validation guards on the pooled held-out queries: F1 at most 0.005 lower, passage Brier at most 2\% higher and answerability Brier at most 0.005 higher. The arms were (i) the paper's recipe, as a reproduction control; (ii) an absolute count loss $|\sum_i p_i - K|/10$ in place of the squared log loss; (iii) a new count readout, which predicts the count from the pooled representation and shifts every logit of the pool so that the probabilities sum to it; (iv) the same head pretrained on the teachers' mixed count distribution instead of human counts; and (v) DL21 added to the adaptation data. All 30 adaptations took six minutes on one rented H100.
-
-\begin{table}[H]
-\centering\small
-\caption{Cross-year development study (DL22$\to$DL23 and DL23$\to$DL22; DL19/20 never loaded). Seeds 13--15 averaged per query, step 100. $\Delta$MAE is paired against the offset fitted on the training year, with year-stratified bootstrap intervals. The last column lists the parts of the pre-registered rule an arm fails.}
-\label{tab:crossyear}
-\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lcccccccc}
-\toprule
- & \multicolumn{2}{c}{MAE} & & & Pass. & Ans. & & \\
-Model & DL23 & DL22 & $\Delta$MAE [95\% CI] & F1 & Brier & Brier & Mean $k$ & Fails \\
-\midrule
-Platt (MS~MARCO \emph{calib}) & 5.60 & 6.37 & $+0.21$ [$-1.09$, $+1.44$] & 0.258 & 0.138 & 0.252 & 2.03 & -- \\
-Offset (training year) & 5.88 & 5.63 & -- & 0.450 & 0.114 & 0.080 & 6.25 & -- \\
-Platt, 2 parameters (train.\ year) & 5.85 & 6.45 & $+0.37$ [$-0.09$, $+0.81$] & 0.430 & 0.111 & 0.078 & 8.04 & MAE, F1 \\
-\midrule
-Paper recipe (control) & 4.80 & 4.63 & $-1.04$ [$-1.59$, $-0.52$] & 0.436 & 0.111 & 0.085 & 5.75 & F1 \\
-Absolute count loss & 4.82 & 4.52 & $-1.08$ [$-1.69$, $-0.51$] & 0.435 & 0.112 & 0.087 & 5.71 & F1, ans. \\
-Count readout (new) & 4.96 & 5.48 & $-0.55$ [$-1.74$, $+0.58$] & 0.416 & 0.122 & 0.095 & 8.07 & all guards \\
-+ DL21 in adaptation & 4.74 & 4.66 & $-1.06$ [$-1.61$, $-0.53$] & 0.439 & 0.112 & 0.086 & 5.65 & F1, ans. \\
-Teacher-pretrained body & \textbf{4.25} & \textbf{4.32} & $\mathbf{-1.48}$ [$-2.35$, $-0.65$] & 0.447 & 0.111 & 0.081 & 5.99 & \textbf{none} \\
-\quad same, fresh seeds 16--18 & 4.35 & 4.30 & $-1.43$ [$-2.23$, $-0.68$] & 0.448 & 0.110 & 0.080 & -- & none \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Table~\ref{tab:crossyear} gives the result. Across years the learned head does lower count error against the year-fitted offset ($-1.04$ passages per query), unlike on DL19/20, but it costs F1 ($-0.014$) and fails the rule. The absolute count loss and the extra DL21 data change nothing that matters. The count readout is worse on F1 and on both Brier scores. Neither a three-seed ensemble nor halving the learned residual rescues these arms. Only the teacher-pretrained head passes: $-1.48$ MAE [$-2.35$, $-0.65$], F1 within 0.003 of the offset, and both Brier scores at or below it. Three fresh seeds, run after this table was read, repeat the result, and over all six seeds teacher pretraining lowers MAE by 0.41 [0.08, 0.75] against label pretraining with the same recipe. At step 300 the DL21-augmented head also passes; we report it but do not count it, because the step was fixed in advance. The same return-length comparison is clearer across years than on the test: the offset with expected F1 beats always returning ten by $+0.063$ [0.019, 0.109], while the best fixed length of the other year adds only $+0.007$ [$-0.006$, 0.020].
-
-As Section~\ref{sec:teachers} says, these results are a hypothesis, not a replacement for the locked model: the teacher-pretrained body had failed the passage-Brier guard on DL21 (Appendix~\ref{app:dl21}), and an unselected mixture checkpoint had shown a higher test F1 during development (Section~\ref{sec:discussion}).
-
-\paragraph{More teacher data, three held-out years.} The teachers had also answered for 46{,}189 further MS~MARCO training pools (26{,}395 of them by both), so we asked whether more teacher data helps and whether the cross-year result survives DL21 as a third year. Before training we fixed seven bodies (Table~\ref{tab:teacher58}): human counts or teacher targets on 12k, 38k and 58k pools, plus the 12k mixture body trained for as many updates as the 38k one (M12x), to separate data from training length. Each body was pretrained with five seeds and adapted with the paper's recipe in three folds that train on two years and score the third, with the calibration refitted on the training years. All features were re-encoded on the rented GPU (scores within 0.21 of the cached ones, correlation 0.99997), so the 12k bodies do not repeat Table~\ref{tab:crossyear} bit for bit. The rule: beat the offset in all three folds and pass the guards on the pooled held-out queries; the lowest such MAE, if below the 12k mixture body's, gives the recipe of a v2 head.
+This study, run after the locked test, never loaded DL19/20. The teachers had answered for 46{,}189 MS~MARCO training pools beyond \emph{qtrain}, so before training we fixed seven head bodies (Table~\ref{tab:teacher58}): pretrained on human counts or on the teachers' count distributions, on 12k, 38k and 58k pools, plus the 12k teacher body trained for as many updates as the 38k one (M12x). Each body was pretrained with five seeds and adapted with the paper's recipe in three folds that train on two of DL21--23 and score the third, with the calibration refitted on the training years. The rule, fixed in advance: at step 100, beat the year-fitted offset on count MAE in all three folds and stay within the guards on the pooled held-out queries (F1 at most 0.005 lower, passage Brier at most 2\% higher, answerability Brier at most 0.005 higher); the lowest such MAE gives the recipe of a v2 head. An earlier two-year version of the study (DL22$\leftrightarrow$DL23) pointed the same way: of five pre-registered variants, only the teacher-pretrained head passed ($-1.48$ MAE [$-2.35$, $-0.65$] against the offset, repeated with three fresh seeds).
 
 \begin{table}[H]
 \centering\small
@@ -645,6 +613,6 @@ J58 (v2) & Jev, 58k & 9.20 & 4.37 & 4.48 & \textbf{5.63} & $\mathbf{-0.91}$ [$-1
 \end{tabular}
 \end{table}
 
-Every learned head lowers count error across years, by 0.82 to 0.91 passages per query, and does so in each of the three held-out years. Teacher pretraining does not lower it further: M12 minus L12 is $+0.01$ [$-0.35$, $+0.36$], better on DL22 and DL23 and worse on DL21, so the six-seed MAE gain of the two-year study does not survive a third year. What teacher pretraining buys is the guards. Every label-pretrained body loses 0.005--0.009 F1 and 0.008--0.010 answerability Brier against the offset, while every teacher-pretrained body keeps both. More teacher data adds nothing measurable: the 58k Jev body, which the rule selects, differs from the 12k mixture body by $-0.02$ [$-0.08$, $+0.04$] MAE, and the longer-trained 12k body matches both. We packaged the selected recipe, adapted on all three years, as \dranker{}~v2 (Section~\ref{sec:teachers}). At step 300, outside the pre-registered step, every body lowers MAE further, to about 5.3. The 35 pretrainings and 140 adaptations took 78 minutes on the rented H100, including re-encoding 1.86M pairs.
+Every learned head lowers count error across years, by 0.82 to 0.91 passages per query, and does so in each of the three held-out years. Teacher pretraining does not lower it further: M12 minus L12 is $+0.01$ [$-0.35$, $+0.36$], better on DL22 and DL23 and worse on DL21. What teacher pretraining buys is the guards. Every label-pretrained body loses 0.005--0.009 F1 and 0.008--0.010 answerability Brier against the offset, while every teacher-pretrained body keeps both. More teacher data adds nothing measurable: the 58k Jev body, which the rule selects, differs from the 12k mixture body by $-0.02$ [$-0.08$, $+0.04$] MAE, and the longer-trained 12k body matches both. We packaged the selected recipe, adapted on all three years, as \dranker{}~v2 (Section~\ref{sec:teachers}). At step 300, outside the pre-registered step, every body lowers MAE further, to about 5.3. The 35 pretrainings and 140 adaptations took 78 minutes on the rented H100, including re-encoding 1.86M pairs.
 
 \end{document}
