@@ -1,19 +1,24 @@
-"""A local web page for the answer engine of Appendix D: the Quillfoot help centre, answered live by DecisionRanker.
+"""A local web page for the answer engine of the paper (Section 5.8, Appendix E): the Quillfoot help centre, answered live by DecisionRanker.
 
     python main.py serve                   # then open http://127.0.0.1:8000
     python main.py serve --port 8080
+    python main.py serve --replay          # no model needed: replays the recorded answers to the 24 labelled questions
+    python main.py serve --record          # (with the model) rewrite those recordings, app/replay.json
 
 Each question is scored against all 56 articles by the frozen reranker on the CPU (the help centre is small, so there is
 no first stage). The head then turns the scores into calibrated probabilities and the decision. The order stays the
 reranker's, the answer is the top k with the highest expected F1, and k = 0 passes the question to a person. At start-up
-the offset is refitted on the 14 labelled calibration questions, as in Appendix D; a switch on the page shows the TREC DL
+the offset is refitted on the 14 labelled calibration questions, as in the paper; a switch on the page shows the TREC DL
 offset instead. The 24 labelled questions are scored once and cached in work/answer_engine/scores.npz, which took
 about 5 minutes on a fresh clone. A new question takes a few seconds and is kept in memory while the server runs.
 
 A second mode, web passages, answers from BM25's top 100 over the course corpus (data/collection_subset.tsv and its
 index in work/index, loaded on first use; about 10 s a question) with the released TREC DL offset. Web results often
 repeat a passage, so this mode has the diversify switch: off, repeats are flagged; on, each is swapped for the next
-distinct candidate (DecisionRanker's diversify=True, paper Appendix E). The passages are shown on this computer only.
+distinct candidate (DecisionRanker's diversify=True; results in paper/results/diversity). The passages are shown on this computer only.
+Replay mode serves the same page from app/replay.json: the responses the live model gave to the 24 labelled questions,
+recorded with --record. The page says it is a replay and answers only those questions. It needs neither the weights nor
+the reranker, so the page can be seen on any computer; the paper's screenshots come from the live model.
 Only the standard library serves the page; nothing is sent anywhere.
 """
 from __future__ import annotations
@@ -26,17 +31,16 @@ import threading
 import time
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-import torch
-
-from decisionranker.app.answer_engine import full, labels, load, score_all, score_decision
-from decisionranker.model import KMAX, DecisionRanker
+KMAX = 10           # = decisionranker.model.KMAX; the model and torch load only in live mode
 
 MAXQ = 300          # longest question accepted, in characters
 KEEP = 512          # new questions kept in memory
 WEB_KEEP = 64       # web questions kept in memory (100 pair vectors each)
 DEPTH = 100         # BM25 candidates per web question
+REPLAY = Path(__file__).with_name("replay.json")
 
 
 def norm(q: str) -> str:
@@ -47,7 +51,12 @@ class Engine:
     """DecisionRanker v1 with the help centre; one lock serialises the model."""
 
     def __init__(self) -> None:
+        import torch
+
+        from decisionranker.model import KMAX as K, DecisionRanker
+        assert K == KMAX
         torch.set_num_threads(min(8, os.cpu_count() or 1))
+        from decisionranker.app.answer_engine import labels, load, score_all
         self.kb = load()
         self.ids = [a["id"] for a in self.kb["articles"]]
         self.texts = [f'{a["title"]}. {a["text"]}' for a in self.kb["articles"]]
@@ -90,6 +99,7 @@ class Engine:
             return s, ms
 
     def answer(self, q: str) -> dict:
+        from decisionranker.app.answer_engine import full, score_decision
         (H, R), ms = self.pairs(q)
         with self.lock:
             outs = {name: full(self.m, self.kb, H, R, off, self.texts) for name, off in self.offsets.items()}
@@ -153,7 +163,38 @@ class Engine:
                               "p": r["p_relevant"]} for r in show]}
 
 
-def handler(engine: Engine, page: bytes):
+class Replay:
+    """The recorded answers of the live engine (--record); no model, no reranker, no web passages."""
+
+    def __init__(self, path: Path = REPLAY) -> None:
+        rec = json.loads(path.read_text())
+        self.cfg, self.answers = rec["config"], {norm(q).casefold(): a for q, a in rec["answers"].items()}
+
+    def config(self) -> dict:
+        return {**self.cfg, "replay": True}
+
+    def answer(self, q: str) -> dict:
+        if q.casefold() not in self.answers:
+            raise LookupError("replay mode answers only the 24 labelled questions shown above; "
+                              "run `python main.py serve` without --replay for live answers")
+        print(f"  replay  {q}", file=sys.stderr)
+        return self.answers[q.casefold()]
+
+    def web(self, q: str, diversify: bool) -> dict:
+        raise LookupError("web passages need the live model; run `python main.py serve` without --replay")
+
+
+def record(engine: Engine, path: Path = REPLAY) -> None:
+    """Ask the live engine every labelled question and store its exact responses for --replay."""
+    qs = [x["q"] for split in ("heldout", "calibration") for x in engine.kb[split]]
+    rec = {"config": engine.config(), "answers": {q: engine.answer(norm(q)) for q in qs}}
+    for a in rec["answers"].values():
+        a["reranker_ms"] = 0                                                   # scores were cached; times are not replayed
+    path.write_text(json.dumps(rec, indent=1) + "\n")
+    print(f"recorded {len(qs)} answers in {path}", file=sys.stderr)
+
+
+def handler(engine, page: bytes):
     class Handler(BaseHTTPRequestHandler):
         server_version = "DecisionRankerDemo/1.0"
 
@@ -183,6 +224,8 @@ def handler(engine: Engine, page: bytes):
                     if u.path == "/api/web":
                         return self.json(200, engine.web(q, args.get("diversify", ["0"])[0] == "1"))
                     return self.json(200, engine.answer(q))
+                except LookupError as ex:
+                    return self.json(404, {"error": str(ex).strip("'\"")})
                 except Exception as ex:                                        # shown on the page, server keeps going
                     return self.json(500, {"error": f"{type(ex).__name__}: {ex}"})
             if u.path == "/favicon.ico":
@@ -195,14 +238,19 @@ def handler(engine: Engine, page: bytes):
 
 
 def main(argv: list | None = None) -> None:
-    ap = argparse.ArgumentParser(prog="main.py serve", description="The answer engine of Appendix D on a local web page.")
+    ap = argparse.ArgumentParser(prog="main.py serve", description="The answer engine of the paper (Section 5.8) on a local web page.")
     ap.add_argument("--host", default="127.0.0.1", help="interface to listen on (default: this computer only)")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--replay", action="store_true", help="serve the recorded answers (app/replay.json); no model needed")
+    ap.add_argument("--record", action="store_true", help="rewrite app/replay.json from the live model, then exit")
     a = ap.parse_args(argv)
-    engine = Engine()
+    if a.record:
+        return record(Engine())
+    engine = Replay() if a.replay else Engine()
     cfg = json.dumps(engine.config()).replace("</", "<\\/")
     server = ThreadingHTTPServer((a.host, a.port), handler(engine, PAGE.replace("__CONFIG__", cfg).encode()))
-    print(f"\nDecisionRanker answer engine: http://{a.host}:{a.port}   (Ctrl-C stops it)\n", file=sys.stderr)
+    kind = "replay of recorded answers" if a.replay else "live model"
+    print(f"\nDecisionRanker answer engine ({kind}): http://{a.host}:{a.port}   (Ctrl-C stops it)\n", file=sys.stderr)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -337,6 +385,7 @@ details.rest summary { cursor: pointer; font-size: 12.5px; color: var(--mut2); p
 .swin { font-size: 11px; font-weight: 600; color: var(--teal-d); background: var(--teal-l); border-radius: 8px;
         padding: 0 7px; margin-left: 6px; white-space: nowrap }
 footer { font-size: 12px; color: var(--mut2); margin-top: 18px }
+.demo.replay { color: var(--amber-d); font-weight: 600 }
 </style>
 </head>
 <body>
@@ -456,7 +505,7 @@ function welcome() {
         el("li", {}, el("b", {}, "Diversify: "), "switched on, each repeat is swapped for the next distinct passage whose "
           + "probability is at most 0.1 lower. The list keeps its length k.")),
       el("p", {class: "note"}, "Diversify is off by default because, on TREC DL 2021\u201323, it added 0.11 distinct relevant "
-        + "answers per query but cost 0.004 F1 (paper Appendix E). Try a question above; the first one also loads the index."));
+        + "answers per query but cost 0.004 F1 (paper/results/diversity). Try a question above; the first one also loads the index."));
     $("#signals").replaceChildren(el("h3", {}, "Decision signals"),
       el("p", {class: "sub"}, "The numbers behind each decision appear here."));
     return;
@@ -606,7 +655,7 @@ function renderWeb() {
          fix(d.expected_f1, 3)),
     el("div", {class: "chart"}, el("div", {class: "label"}, "Expected F1 by list length (reranker order)"), f1chart(d.f1_curve, k)),
     el("p", {class: "note"}, "Diversify is off by default: on TREC DL 2021\u201323 it added ", el("b", {}, "0.11"),
-       " distinct relevant answers per query and cost ", el("b", {}, "0.004"), " F1 (paper Appendix E)."),
+       " distinct relevant answers per query and cost ", el("b", {}, "0.004"), " F1 (paper/results/diversity)."),
     el("div", {class: "foot"}, `${timing}; head and decision ${fix(d.head_ms, 0)} ms.`));
 }
 
@@ -643,9 +692,13 @@ function setMode(m) {
   $("#demo").textContent = web
     ? `Web passages: BM25's top ${C.web_depth} from the course corpus (MS MARCO passages), ordered by the frozen Ettin-400m `
       + `reranker and decided by ${C.model} with the released TREC DL offset. Shown on this computer only.`
+    : C.replay
+    ? `REPLAY: recorded answers of ${C.model} (a frozen Ettin-400m reranker and a 51.4M-parameter head) to the `
+      + `${C.heldout.length + C.calibration.length} labelled questions of a fictional e-bike help centre we wrote `
+      + `(${C.articles} articles). No model runs in this mode; start it without --replay for live answers. CS-GY 6913 Project 16.`
     : `A fictional e-bike help centre we wrote (${C.articles} articles), answered live on this `
       + `computer's CPU by ${C.model}: a frozen Ettin-400m reranker and a 51.4M-parameter head. `
-      + `CS-GY 6913 Project 16, paper Appendix D.`;
+      + `CS-GY 6913 Project 16.`;
   $("#foot").textContent = web
     ? `Offset: TREC DL c = ${fix(C.offsets.trec_dl, 2)} (the released model). Web results repeat often: on TREC DL `
       + "2021\u201323, 44.5% of the returned lists contain a near-duplicate."
@@ -661,6 +714,7 @@ $("#tabs").append(...[["help", "Help centre", `${C.articles} articles`], ["web",
 $("#heldout").append(...C.heldout.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
 $("#calib").append(...C.calibration.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
 $("#webex").append(...WEBQ.map(q => el("button", {type: "button", class: "chip", onclick: () => ask(q)}, q)));
+if (C.replay) { mode = "help"; $("#tabs").hidden = true; $("#demo").classList.add("replay"); }
 setMode(mode);
 const q0 = params.get("q");
 if (q0) ask(q0); else welcome();

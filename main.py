@@ -8,6 +8,7 @@ Use the final model:
   python main.py check                                        live scoring on CPU against the cached GPU features
   python main.py build                                        write checkpoints/decisionranker from a trained head
   python main.py serve                                        the support answer engine on http://127.0.0.1:8000
+  python main.py serve --replay                               the same page from recorded answers (no weights needed)
 
 Data and features:
   python main.py index | splits | retrieve <splits> | trecdl  BM25 index, query splits, candidate pools, TREC DL 2021-23

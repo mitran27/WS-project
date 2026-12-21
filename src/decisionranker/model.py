@@ -10,14 +10,14 @@ outputs, with the backbone revision, the head's file hash and the calibration do
   abstain          return_count == 0
   expected_f1_by_k the exact expected F1 of every prefix length 0..10
   answer_margin    expected F1 of the best non-empty prefix minus that of abstaining: how clearly answering beats a
-                   hand-off (the confidence that orders queries for selective answering, paper Figure 4)
+                   hand-off (the confidence that orders queries for selective answering, paper Appendix F)
   near_duplicates  with passage texts: returned passages that repeat an earlier returned one (TF-IDF cosine above 0.8;
                    precision 0.82-0.90, recall 0.96-1.00 against NIST's near-duplicate classes on DL 2021-23). They are
-                   flagged, never removed by default: replacing them cost F1 in the paper's diversity study (Appendix E)
+                   flagged, never removed by default: replacing them cost F1 in our diversity study (paper/results/diversity)
   diversified      only with diversify=True (off by default): each returned repeat is swapped for the next candidate
                    among the first 30 that repeats nothing returned and has p_relevant at least its own minus 0.1; k
                    stays, `returned` and `expected_f1` describe the new list, and this lists what was removed and added.
-                   On DL 2021-23: +0.11 distinct relevant answers per query for -0.004 F1 (paper Appendix E)
+                   On DL 2021-23: +0.11 distinct relevant answers per query for -0.004 F1 (paper/results/diversity)
 
 The probability: logit_i = A r_i + B + offset + delta(c_i) + shift(pool). c_i is passage i's state after four
 self-attention layers over the whole candidate pool, from the reranker's 1024-d pair vector h_i and its standardised
@@ -234,7 +234,21 @@ class DecisionRanker:
             loss.backward()
             return loss
         opt.step(closure)
-        self.offset, self.domain = float(d.detach()), domain
+        c = float(d.detach())
+        # LBFGS has no line search here and can overshoot when the start is far from the optimum (NFCorpus: -59
+        # instead of 9.16). The objective is convex in the offset and its derivative, the mean of p - y, rises with
+        # it, so a fit that did not converge is redone by bisection on that derivative. Converged fits are kept
+        # bit for bit (derivative below 1e-7 on the help centre, SciFact and FiQA).
+        with torch.no_grad():
+            base64, ys64 = [b.detach().double() for b in base], [y.double() for y in ys]
+            slope = lambda v: float(torch.stack([(torch.sigmoid(b + v) - y).mean() for b, y in zip(base64, ys64)]).mean())  # noqa: E731
+            lo, hi = -100.0, 100.0
+            if (not np.isfinite(c) or abs(slope(c)) > 1e-5) and slope(lo) < 0 < slope(hi):
+                for _ in range(200):
+                    mid = (lo + hi) / 2
+                    lo, hi = (mid, hi) if slope(mid) < 0 else (lo, mid)
+                c = (lo + hi) / 2
+        self.offset, self.domain = c, domain
         return self.offset
 
     def save(self, dest: Path) -> Path:

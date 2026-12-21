@@ -1,4 +1,4 @@
-"""DecisionRanker in a customer-support answer engine: the paper's application figure (Appendix D).
+"""DecisionRanker in a customer-support answer engine: the paper's application (Section 5.8, Appendix E).
 
 A support search box sits in front of a help centre and, for each question, must decide (i) whether any article
 answers it or the question goes to a person, (ii) how many articles to show and hand to an answer writer, and
@@ -10,13 +10,13 @@ answers it or the question goes to a person, (ii) how many articles to show and 
   answerability, expected_count, p_relevant and the expected-F1 curve are shown to the agent and logged.
 
 The help centre is fictional (`helpcentre.json`: 56 articles, 14 labelled calibration queries, 10 labelled held-out
-queries, all written for this demo). Every number in the figure is a real output of the released model
-(checkpoints/decisionranker, v1) on CPU. The head and the ranking are unchanged. Only the offset is refitted with
+queries, all written for this demo). Every number on the page is a real output of the released model
+(checkpoints/decisionranker, v1) on CPU; the paper's screenshots are of the live page (python main.py serve). The head and the ranking are unchanged. Only the offset is refitted with
 DecisionRanker.recalibrate on the calibration queries, which is the step the paper says a new domain needs. The
 held-out queries are scored with the TREC DL offset and with the recalibrated one.
 
-    PYTHONPATH=src python -m decisionranker.app.answer_engine            # scores (cached), outputs.json, figure
-    PYTHONPATH=src python -m decisionranker.app.answer_engine --no-figure  # without the figure
+    PYTHONPATH=src python -m decisionranker.app.answer_engine            # scores (cached) and outputs.json
+    python main.py serve                                                  # the same engine on a local web page
 """
 from __future__ import annotations
 
@@ -141,9 +141,6 @@ def main() -> None:
             print(f"  k={r['return_count']:2d} ans={r['answerability']:.3f} E[n]={r['expected_count']:5.2f} "
                   f"F1={r['f1']:.2f} | {r['q']} | top: " +
                   ", ".join(f"{x['id']} {x['p_relevant']:.2f}" for x in r["ranking"][:4]))
-    if "--no-figure" not in sys.argv:
-        from decisionranker.app.figure import render
-        render(out)
 
 
 if __name__ == "__main__":

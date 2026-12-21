@@ -1,0 +1,3735 @@
+{
+ "config": {
+  "offsets": {
+   "help_centre": 4.809813499450684,
+   "trec_dl": 2.5140366554260254
+  },
+  "articles": 56,
+  "corpus": "Quillfoot E-Bikes help centre (fictional; every article written for this demo)",
+  "heldout": [
+   "my battery drains overnight even when the bike is switched off",
+   "what does error E05 mean",
+   "how do I connect the bike to my Garmin watch",
+   "what tyre pressure should I use",
+   "is it safe to ride in heavy rain",
+   "how much weight can the bike carry",
+   "can I get a refund if I don't like the bike",
+   "does the bike come with a helmet",
+   "the app can't find my bike",
+   "my bike was stolen, what should I do"
+  ],
+  "calibration": [
+   "how long does a full charge take",
+   "can I take my e-bike battery on a flight",
+   "how should I store the battery during winter",
+   "the brake lever feels spongy",
+   "how many kilometres can I ride on one battery",
+   "where do I find the serial number",
+   "how do I install a firmware update",
+   "how long is the battery warranty",
+   "why does the motor stop assisting at 25 km/h",
+   "can I pay monthly",
+   "error E02 on a long climb",
+   "how to fix a puncture on the rear wheel",
+   "do you offer a student discount",
+   "can I rent a bike for the weekend"
+  ],
+  "model": "DecisionRanker 1.0 (18 Dec 2026)",
+  "web_depth": 100
+ },
+ "answers": {
+  "my battery drains overnight even when the bike is switched off": {
+   "q": "my battery drains overnight even when the bike is switched off",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-103",
+     "title": "Why the battery loses charge while the bike is switched off",
+     "text": "A battery slowly loses charge even when the bike is off, normally less than 1% per week. If yours loses more, the two usual causes are an armed alarm module and older firmware that keeps Bluetooth awake after switch-off. Both are described in their own articles.",
+     "score": 11.451406
+    },
+    {
+     "rank": 2,
+     "id": "kb-304",
+     "title": "Firmware 2.3 release notes",
+     "text": "Firmware 2.3 stops Bluetooth from keeping the system awake after switch-off, which caused overnight battery drain. It also adds an adjustable walk-assist speed and makes pedal assist respond faster when starting from a stop.",
+     "score": 10.177749
+    },
+    {
+     "rank": 3,
+     "id": "kb-104",
+     "title": "Firmware 2.3 fixes overnight battery drain",
+     "text": "On firmware 2.1 and 2.2 the Bluetooth radio could stay awake after the display was switched off, draining up to 10% of the battery overnight. Firmware 2.3 fixes this. Update through the Quillfoot app; the update takes about 10 minutes.",
+     "score": 9.977786
+    },
+    {
+     "rank": 4,
+     "id": "kb-608",
+     "title": "The alarm module",
+     "text": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+     "score": 8.428043
+    },
+    {
+     "rank": 5,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 7.919258
+    },
+    {
+     "rank": 6,
+     "id": "kb-101",
+     "title": "How long does charging take?",
+     "text": "A full charge of the 630 Wh battery takes about 5 hours with the 4 A charger supplied with your bike. Charging from empty to 80% takes about 3 hours. The optional 6 A fast charger shortens a full charge to about 3.5 hours. You can charge the battery on or off the bike.",
+     "score": 7.427836
+    },
+    {
+     "rank": 7,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 6.690073
+    },
+    {
+     "rank": 8,
+     "id": "kb-201",
+     "title": "Error codes on the display",
+     "text": "When the drive system detects a fault, the display shows a code from E01 to E09 and assist stops. Switch the bike off and on again. If the code comes back, look it up in its own article or contact your dealer with the code.",
+     "score": 6.627949
+    },
+    {
+     "rank": 9,
+     "id": "kb-112",
+     "title": "Can I use a different charger?",
+     "text": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+     "score": 6.462757
+    },
+    {
+     "rank": 10,
+     "id": "kb-502",
+     "title": "Fixing a flat tyre",
+     "text": "Switch the bike off and remove the battery. Open the quick release or the thru-axle, remove the wheel, and replace or patch the inner tube. On the rear wheel, note how the chain runs before you take the wheel out.",
+     "score": 6.39129
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 3,
+     "answerability": 0.9994864360606753,
+     "expected_count": 2.9460267763994077,
+     "expected_f1": 0.8661094223352056,
+     "f1_curve": [
+      0.0005135639393247156,
+      0.5163381987410303,
+      0.7377711464568006,
+      0.8661094223352056,
+      0.7873503997299713,
+      0.7070182341634631,
+      0.6357041411270122,
+      0.5740966937850139,
+      0.523572117388352,
+      0.4811514789901589,
+      0.4451484684583533
+     ],
+     "p": [
+      0.9797804951667786,
+      0.8333739638328552,
+      0.7775291204452515,
+      0.17984122037887573,
+      0.08142630010843277,
+      0.035551026463508606,
+      0.009793738834559917,
+      0.008780524134635925,
+      0.006593712139874697,
+      0.005795510485768318
+     ],
+     "head_ms": 26.7,
+     "answer_margin": 0.8655958583958809,
+     "near_duplicates": [],
+     "f1": 0.8571428571428571
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.9196240801241116,
+     "expected_count": 1.4651669535104102,
+     "expected_f1": 0.6692764084203318,
+     "f1_curve": [
+      0.08037591987588842,
+      0.6692764084203318,
+      0.6373573928707177,
+      0.5992943647055811,
+      0.5005178441817707,
+      0.4283419447417792,
+      0.3738478587222009,
+      0.33134476974736055,
+      0.2975837925043336,
+      0.27008335993327803,
+      0.24725772547564862
+     ],
+     "p": [
+      0.8298975825309753,
+      0.3349131643772125,
+      0.2602919042110443,
+      0.021600523963570595,
+      0.008846033364534378,
+      0.0036976069677621126,
+      0.0009948265505954623,
+      0.0008910872275009751,
+      0.0006678358186036348,
+      0.0005865674465894699
+     ],
+     "head_ms": 17.35,
+     "answer_margin": 0.5889004885444433,
+     "near_duplicates": [],
+     "f1": 0.4
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-103",
+     "kb-104",
+     "kb-304",
+     "kb-608"
+    ]
+   }
+  },
+  "what does error E05 mean": {
+   "q": "what does error E05 mean",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-206",
+     "title": "Error E05: torque sensor",
+     "text": "The torque sensor measured pressure on the pedals while the bike was switching on and could not calibrate. Take your feet off the pedals and restart the bike. If E05 stays after a restart without pedal pressure, contact your dealer.",
+     "score": 11.146312
+    },
+    {
+     "rank": 2,
+     "id": "kb-205",
+     "title": "Error E04: throttle fault",
+     "text": "The throttle (US models only) was pressed while the bike was switching on, or it is stuck. Release the throttle and restart. If E04 returns with the throttle released, the throttle needs replacing.",
+     "score": 8.188542
+    },
+    {
+     "rank": 3,
+     "id": "kb-202",
+     "title": "Error E01: speed sensor",
+     "text": "The speed sensor on the rear chainstay cannot see the magnet on the wheel. Check that the magnet is still on the spoke and passes within 5 mm of the sensor, then restart the bike.",
+     "score": 7.420635
+    },
+    {
+     "rank": 4,
+     "id": "kb-201",
+     "title": "Error codes on the display",
+     "text": "When the drive system detects a fault, the display shows a code from E01 to E09 and assist stops. Switch the bike off and on again. If the code comes back, look it up in its own article or contact your dealer with the code.",
+     "score": 7.272196
+    },
+    {
+     "rank": 5,
+     "id": "kb-203",
+     "title": "Error E02: motor overheating",
+     "text": "The motor has become too hot, usually on a long, steep climb in a high assist level. Assist is reduced until it cools. Stop for about 10 minutes or continue in Eco.",
+     "score": 7.268287
+    },
+    {
+     "rank": 6,
+     "id": "kb-207",
+     "title": "Error E07: battery voltage",
+     "text": "The battery voltage is outside the controller's range, usually because the battery is almost empty or was just charged in the cold. Charge the battery fully at room temperature. If E07 returns, contact your dealer.",
+     "score": 7.184657
+    },
+    {
+     "rank": 7,
+     "id": "kb-204",
+     "title": "Error E03: battery communication",
+     "text": "The display cannot communicate with the battery. Remove the battery, check that the contacts on the battery and the frame are clean and dry, refit it firmly and restart.",
+     "score": 7.09845
+    },
+    {
+     "rank": 8,
+     "id": "kb-208",
+     "title": "Error E09: display connection",
+     "text": "The display lost its connection to the motor controller. Check that the display cable plug on the handlebar is pushed fully in, then restart.",
+     "score": 7.078395
+    },
+    {
+     "rank": 9,
+     "id": "kb-102",
+     "title": "What the charger lights mean",
+     "text": "The charger light is red while the battery charges and turns green when it is full. A flashing red light means the charger cannot detect the battery: unplug both ends, check the charging port for dirt or moisture, and try again.",
+     "score": 5.928386
+    },
+    {
+     "rank": 10,
+     "id": "kb-405",
+     "title": "Noises from the motor",
+     "text": "A soft whirring under load is normal. A clicking or grinding noise that follows the pedals usually comes from the chainring or bottom bracket, not the motor; have it checked by a dealer.",
+     "score": 5.507625
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9755510688874103,
+     "expected_count": 1.2686885968922041,
+     "expected_f1": 0.8746936221424266,
+     "f1_curve": [
+      0.02444893111258974,
+      0.8746936221424266,
+      0.6604395725846978,
+      0.5192844185086068,
+      0.43031603551775804,
+      0.37009532154529945,
+      0.3256786187095047,
+      0.2913390985219166,
+      0.264277081742334,
+      0.23940370982367348,
+      0.21867631218520825
+     ],
+     "p": [
+      0.9665563106536865,
+      0.12808598577976227,
+      0.0360742062330246,
+      0.027734920382499695,
+      0.027681909501552582,
+      0.02391553670167923,
+      0.020624948665499687,
+      0.019907765090465546,
+      0.002621952211484313,
+      0.001253744587302208
+     ],
+     "head_ms": 16.88,
+     "answer_margin": 0.8502446910298369,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.7524447734409265,
+     "expected_count": 0.7767288771249947,
+     "expected_f1": 0.7362239111374486,
+     "f1_curve": [
+      0.24755522655907358,
+      0.7362239111374486,
+      0.5000245943798707,
+      0.3774819996866925,
+      0.3034894891768044,
+      0.25407427003089655,
+      0.21862929641451184,
+      0.19193788917848492,
+      0.1711433137942782,
+      0.15416448362424331,
+      0.14023671324686754
+     ],
+     "p": [
+      0.7442355155944824,
+      0.01457498874515295,
+      0.003753847675397992,
+      0.002863870933651924,
+      0.002858256921172142,
+      0.0024608185049146414,
+      0.002115829149261117,
+      0.0020409156568348408,
+      0.0002646102220751345,
+      0.00012637331383302808
+     ],
+     "head_ms": 16.91,
+     "answer_margin": 0.488668684578375,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-206"
+    ]
+   }
+  },
+  "how do I connect the bike to my Garmin watch": {
+   "q": "how do I connect the bike to my Garmin watch",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-301",
+     "title": "Pairing your bike with the Quillfoot app",
+     "text": "Turn on Bluetooth on your phone, then hold the mode button on the display for 5 seconds until it shows PAIR. Open the Quillfoot app, tap Add bike and choose your bike from the list. Pairing works with iOS 16 and Android 12 or later.",
+     "score": 8.935784
+    },
+    {
+     "rank": 2,
+     "id": "kb-302",
+     "title": "The app cannot find my bike",
+     "text": "The bike pairs with one phone at a time. Disconnect it from any other phone, close and reopen the app, and switch the bike off and on. If it is still not listed, remove the bike in your phone's Bluetooth settings and pair again.",
+     "score": 8.856842
+    },
+    {
+     "rank": 3,
+     "id": "kb-609",
+     "title": "GPS tracker",
+     "text": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+     "score": 7.64287
+    },
+    {
+     "rank": 4,
+     "id": "kb-307",
+     "title": "Ride history and trip data",
+     "text": "The Quillfoot app records distance, speed, assist use and battery consumption for every ride. Rides sync when the app connects to the bike and can be exported as GPX files.",
+     "score": 7.469884
+    },
+    {
+     "rank": 5,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 7.332324
+    },
+    {
+     "rank": 6,
+     "id": "kb-112",
+     "title": "Can I use a different charger?",
+     "text": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+     "score": 6.583081
+    },
+    {
+     "rank": 7,
+     "id": "kb-306",
+     "title": "The display does not turn on",
+     "text": "Check that the battery is charged, locked in place and switched on. Press the display's power button for 2 seconds. If the display stays dark, check that its cable is plugged in under the handlebar.",
+     "score": 6.369148
+    },
+    {
+     "rank": 8,
+     "id": "kb-208",
+     "title": "Error E09: display connection",
+     "text": "The display lost its connection to the motor controller. Check that the display cable plug on the handlebar is pushed fully in, then restart.",
+     "score": 6.250076
+    },
+    {
+     "rank": 9,
+     "id": "kb-608",
+     "title": "The alarm module",
+     "text": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+     "score": 6.195933
+    },
+    {
+     "rank": 10,
+     "id": "kb-604",
+     "title": "Finding your frame serial number",
+     "text": "The serial number is stamped under the bottom bracket, where the cranks meet the frame. It is also shown in the Quillfoot app under Bike, then About.",
+     "score": 6.127161
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 2,
+     "answerability": 0.79731851311452,
+     "expected_count": 1.23842182894413,
+     "expected_f1": 0.5289604612081046,
+     "f1_curve": [
+      0.2026814868854801,
+      0.3868275675793449,
+      0.5289604612081046,
+      0.4482689225861577,
+      0.39055069298782374,
+      0.3469691028321388,
+      0.3054470512834276,
+      0.2725896258884427,
+      0.24617522554666427,
+      0.2245697910315679,
+      0.20653099463481814
+     ],
+     "p": [
+      0.4972279369831085,
+      0.4631296396255493,
+      0.08988424390554428,
+      0.06745247542858124,
+      0.05364571511745453,
+      0.014719164930284023,
+      0.010169494897127151,
+      0.00823331717401743,
+      0.007392610888928175,
+      0.006561532150954008
+     ],
+     "head_ms": 16.8,
+     "answer_margin": 0.3262789743226245,
+     "near_duplicates": [],
+     "f1": 0.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.18767566144182382,
+     "expected_count": 0.20002173911781895,
+     "expected_f1": 0.8123243385581764,
+     "f1_curve": [
+      0.8123243385581764,
+      0.0872922866980595,
+      0.11042654899076683,
+      0.08803875180193232,
+      0.07351220530147409,
+      0.06327821101510801,
+      0.0547772380052937,
+      0.04826568606793287,
+      0.04314428352300075,
+      0.03902119345593619,
+      0.03562634111178857
+     ],
+     "p": [
+      0.09055598825216293,
+      0.07991323620080948,
+      0.009845700114965439,
+      0.007229901850223541,
+      0.005675007123500109,
+      0.0015018520643934608,
+      0.0010333472164347768,
+      0.0008351400028914213,
+      0.0007492928998544812,
+      0.000664557155687362
+     ],
+     "head_ms": 16.5,
+     "answer_margin": -0.7018977895674096,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": []
+   }
+  },
+  "what tyre pressure should I use": {
+   "q": "what tyre pressure should I use",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-501",
+     "title": "Recommended tyre pressure",
+     "text": "Inflate the tyres to 2.0-3.5 bar (30-50 psi), using the higher end for heavier riders or cargo. Check the pressure every week; low pressure reduces range and increases the risk of punctures.",
+     "score": 10.486968
+    },
+    {
+     "rank": 2,
+     "id": "kb-107",
+     "title": "How far can I ride on one charge?",
+     "text": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+     "score": 6.518092
+    },
+    {
+     "rank": 3,
+     "id": "kb-406",
+     "title": "The motor feels weak",
+     "text": "Assist is reduced when the battery is below 10%, when the motor is hot, and in Eco. Also check the tyre pressure and that the brakes are not rubbing. Firmware 2.3 improves assist when starting from a stop.",
+     "score": 6.282797
+    },
+    {
+     "rank": 4,
+     "id": "kb-502",
+     "title": "Fixing a flat tyre",
+     "text": "Switch the bike off and remove the battery. Open the quick release or the thru-axle, remove the wheel, and replace or patch the inner tube. On the rear wheel, note how the chain runs before you take the wheel out.",
+     "score": 5.2848
+    },
+    {
+     "rank": 5,
+     "id": "kb-401",
+     "title": "Assist levels explained",
+     "text": "There are four assist levels. Eco adds 50% of your own effort, Tour 100%, Sport 200% and Turbo 300%. Change the level with the plus and minus buttons; lower levels give more range.",
+     "score": 5.27063
+    },
+    {
+     "rank": 6,
+     "id": "kb-507",
+     "title": "Service intervals",
+     "text": "Book the first service after 300 km, then a service every 2,000 km or once a year. A service includes a brake check, a chain wear check, a bolt torque check and a firmware update.",
+     "score": 2.814373
+    },
+    {
+     "rank": 7,
+     "id": "kb-503",
+     "title": "When to replace brake pads",
+     "text": "Your bike has hydraulic disc brakes. Replace the pads when the pad material is thinner than 1.5 mm, or if the brakes squeal or lose power after cleaning. E-bikes wear pads faster than ordinary bikes.",
+     "score": 2.488664
+    },
+    {
+     "rank": 8,
+     "id": "kb-606",
+     "title": "Choosing a frame size",
+     "text": "Size S fits riders 155-170 cm, M 168-182 cm and L 180-195 cm. If you are between sizes, choose the smaller size for a more upright position.",
+     "score": 2.376065
+    },
+    {
+     "rank": 9,
+     "id": "kb-206",
+     "title": "Error E05: torque sensor",
+     "text": "The torque sensor measured pressure on the pedals while the bike was switching on and could not calibrate. Take your feet off the pedals and restart the bike. If E05 stays after a restart without pedal pressure, contact your dealer.",
+     "score": 2.319544
+    },
+    {
+     "rank": 10,
+     "id": "kb-506",
+     "title": "Chain care",
+     "text": "Clean and lubricate the chain every 300 km, or after riding in the rain. E-bike chains carry more force and wear faster, so have the chain checked for wear at every service.",
+     "score": 2.202237
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.929772711520045,
+     "expected_count": 0.9489304475043407,
+     "expected_f1": 0.9219392911967597,
+     "f1_curve": [
+      0.07022728847995498,
+      0.9219392911967597,
+      0.6212552360271278,
+      0.4696037345787159,
+      0.3765815644766345,
+      0.31446404624048707,
+      0.2697401400214724,
+      0.2361578185901724,
+      0.21001429550593612,
+      0.18908389610068732,
+      0.17194825593671678
+     ],
+     "p": [
+      0.9283027648925781,
+      0.010902456007897854,
+      0.007216115016490221,
+      0.0012415904784575105,
+      0.0012168572284281254,
+      1.5431291103595868e-05,
+      8.703644198249094e-06,
+      7.098490186763229e-06,
+      6.492405645985855e-06,
+      5.209706159803318e-06
+     ],
+     "head_ms": 16.31,
+     "answer_margin": 0.8517120027168047,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.5668045980930393,
+     "expected_count": 0.5679894387810341,
+     "expected_f1": 0.5655020519015821,
+     "f1_curve": [
+      0.4331954019069608,
+      0.5655020519015821,
+      0.37770147461041004,
+      0.28364558045266214,
+      0.22699147386168686,
+      0.1892153649634323,
+      0.16219708888007794,
+      0.1419308811310219,
+      0.12616678199680698,
+      0.11355453560745397,
+      0.10323475095414829
+     ],
+     "p": [
+      0.5658966898918152,
+      0.0011085628066211939,
+      0.0007312869420275092,
+      0.00012514690752141178,
+      0.00012265119585208595,
+      1.5536918454017723e-06,
+      8.76316676112765e-07,
+      7.147025371523341e-07,
+      6.53679364859272e-07,
+      5.245318561719614e-07
+     ],
+     "head_ms": 16.18,
+     "answer_margin": 0.13230664999462127,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-501"
+    ]
+   }
+  },
+  "is it safe to ride in heavy rain": {
+   "q": "is it safe to ride in heavy rain",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-509",
+     "title": "Riding in the rain",
+     "text": "The motor, battery and display are rated IPX5 and can be ridden in heavy rain. Do not submerge the bike or ride through deep water, and dry the battery contacts before charging.",
+     "score": 10.786729
+    },
+    {
+     "rank": 2,
+     "id": "kb-506",
+     "title": "Chain care",
+     "text": "Clean and lubricate the chain every 300 km, or after riding in the rain. E-bike chains carry more force and wear faster, so have the chain checked for wear at every service.",
+     "score": 7.55975
+    },
+    {
+     "rank": 3,
+     "id": "kb-106",
+     "title": "Riding and charging in cold weather",
+     "text": "Range can fall by up to 30% below 0 \u00b0C because the cells deliver less energy when cold. Keep the battery indoors until you ride, and charge it only at room temperature: the battery will not accept a charge below 0 \u00b0C.",
+     "score": 5.474158
+    },
+    {
+     "rank": 4,
+     "id": "kb-501",
+     "title": "Recommended tyre pressure",
+     "text": "Inflate the tyres to 2.0-3.5 bar (30-50 psi), using the higher end for heavier riders or cargo. Check the pressure every week; low pressure reduces range and increases the risk of punctures.",
+     "score": 4.96369
+    },
+    {
+     "rank": 5,
+     "id": "kb-508",
+     "title": "Washing your e-bike",
+     "text": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+     "score": 4.742892
+    },
+    {
+     "rank": 6,
+     "id": "kb-107",
+     "title": "How far can I ride on one charge?",
+     "text": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+     "score": 4.128685
+    },
+    {
+     "rank": 7,
+     "id": "kb-307",
+     "title": "Ride history and trip data",
+     "text": "The Quillfoot app records distance, speed, assist use and battery consumption for every ride. Rides sync when the app connects to the bike and can be exported as GPX files.",
+     "score": 3.686132
+    },
+    {
+     "rank": 8,
+     "id": "kb-504",
+     "title": "The brakes feel soft or spongy",
+     "text": "If the brake lever pulls further than usual or feels soft, air has probably entered the hydraulic line. The brakes need to be bled by a dealer. Do not ride until they are fixed.",
+     "score": 3.390182
+    },
+    {
+     "rank": 9,
+     "id": "kb-607",
+     "title": "Maximum load",
+     "text": "The maximum total weight is 140 kg, including the rider, luggage and any child seat. The rear rack carries up to 25 kg.",
+     "score": 3.271454
+    },
+    {
+     "rank": 10,
+     "id": "kb-613",
+     "title": "Carrying your bike on a car rack",
+     "text": "Use a rack rated for e-bikes and for the bike's weight of 26 kg. Remove the battery and the display before driving, and carry the battery inside the car.",
+     "score": 3.057911
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9511548094485139,
+     "expected_count": 1.0051445318185102,
+     "expected_f1": 0.9302431626084564,
+     "f1_curve": [
+      0.048845190551486097,
+      0.9302431626084564,
+      0.6507507537684772,
+      0.4912624386713422,
+      0.3946250571295443,
+      0.32981717947572065,
+      0.2832829399261313,
+      0.2482605508937103,
+      0.22094978342236837,
+      0.1990564604622086,
+      0.1811125593582313
+     ],
+     "p": [
+      0.9482141733169556,
+      0.054284222424030304,
+      0.0014050857862457633,
+      0.0005716915475204587,
+      0.0003866545739583671,
+      0.0001299889263464138,
+      5.9300138673279434e-05,
+      3.5177363315597177e-05,
+      2.8490972908912227e-05,
+      1.945889016496949e-05
+     ],
+     "head_ms": 16.43,
+     "answer_margin": 0.8813979720569703,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.6504396349164692,
+     "expected_count": 0.6543383473114026,
+     "expected_f1": 0.6470264612035868,
+     "f1_curve": [
+      0.3495603650835309,
+      0.6470264612035868,
+      0.4347771028967509,
+      0.3263349937672374,
+      0.26119140572670335,
+      0.21773281357160365,
+      0.18667125165044432,
+      0.16336577184973372,
+      0.14523399506086423,
+      0.13072530719414752,
+      0.11885226422911535
+     ],
+     "p": [
+      0.6483256816864014,
+      0.005746020004153252,
+      0.00014164752792567015,
+      5.7589342759456486e-05,
+      3.8943140680203214e-05,
+      1.3089217645756435e-05,
+      5.97084590481245e-06,
+      3.5418779589235783e-06,
+      2.8686333735095104e-06,
+      1.959217570401961e-06
+     ],
+     "head_ms": 16.39,
+     "answer_margin": 0.29746609612005587,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-509"
+    ]
+   }
+  },
+  "how much weight can the bike carry": {
+   "q": "how much weight can the bike carry",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-613",
+     "title": "Carrying your bike on a car rack",
+     "text": "Use a rack rated for e-bikes and for the bike's weight of 26 kg. Remove the battery and the display before driving, and carry the battery inside the car.",
+     "score": 9.762908
+    },
+    {
+     "rank": 2,
+     "id": "kb-607",
+     "title": "Maximum load",
+     "text": "The maximum total weight is 140 kg, including the rider, luggage and any child seat. The rear rack carries up to 25 kg.",
+     "score": 9.376211
+    },
+    {
+     "rank": 3,
+     "id": "kb-611",
+     "title": "Child seats and the rear rack",
+     "text": "Rack-mounted child seats with a MIK HD adapter fit the rear rack. Frame-mounted child seats are not approved because of the battery position. Stay within the 140 kg total weight limit.",
+     "score": 6.974098
+    },
+    {
+     "rank": 4,
+     "id": "kb-110",
+     "title": "Taking your bike on a plane or train",
+     "text": "Airlines do not accept lithium batteries above 160 Wh, so the 630 Wh battery cannot travel by air, either in the cabin or as checked baggage. Many trains accept e-bikes; check your rail operator's rules before you travel.",
+     "score": 6.606025
+    },
+    {
+     "rank": 5,
+     "id": "kb-107",
+     "title": "How far can I ride on one charge?",
+     "text": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+     "score": 6.343545
+    },
+    {
+     "rank": 6,
+     "id": "kb-501",
+     "title": "Recommended tyre pressure",
+     "text": "Inflate the tyres to 2.0-3.5 bar (30-50 psi), using the higher end for heavier riders or cargo. Check the pressure every week; low pressure reduces range and increases the risk of punctures.",
+     "score": 6.119824
+    },
+    {
+     "rank": 7,
+     "id": "kb-606",
+     "title": "Choosing a frame size",
+     "text": "Size S fits riders 155-170 cm, M 168-182 cm and L 180-195 cm. If you are between sizes, choose the smaller size for a more upright position.",
+     "score": 6.110329
+    },
+    {
+     "rank": 8,
+     "id": "kb-506",
+     "title": "Chain care",
+     "text": "Clean and lubricate the chain every 300 km, or after riding in the rain. E-bike chains carry more force and wear faster, so have the chain checked for wear at every service.",
+     "score": 6.035954
+    },
+    {
+     "rank": 9,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 5.348289
+    },
+    {
+     "rank": 10,
+     "id": "kb-605",
+     "title": "Delivery and assembly",
+     "text": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+     "score": 5.340014
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 2,
+     "answerability": 0.9450524679617939,
+     "expected_count": 1.5759417214757052,
+     "expected_f1": 0.79792800044862,
+     "f1_curve": [
+      0.054947532038206105,
+      0.6124080145697463,
+      0.79792800044862,
+      0.6383008442786012,
+      0.5315152954405447,
+      0.455339045984771,
+      0.39824070881399914,
+      0.35422662712655223,
+      0.3191067474977643,
+      0.28984224568530687,
+      0.26554765151669446
+     ],
+     "p": [
+      0.8115247488021851,
+      0.6837698221206665,
+      0.029019005596637726,
+      0.015273049473762512,
+      0.009658446535468102,
+      0.006516856607049704,
+      0.006419231183826923,
+      0.005603084806352854,
+      0.0016595276538282633,
+      0.001630199491046369
+     ],
+     "head_ms": 16.74,
+     "answer_margin": 0.7429804684104139,
+     "near_duplicates": [],
+     "f1": 0.6666666666666666
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.43183387898965675,
+     "expected_count": 0.4894345880489617,
+     "expected_f1": 0.5681661210103431,
+     "f1_curve": [
+      0.5681661210103431,
+      0.28363691449006573,
+      0.302174298218074,
+      0.23077783018574138,
+      0.18670282659291215,
+      0.15679319869722783,
+      0.13515445612045746,
+      0.11881201910242949,
+      0.1060145209394065,
+      0.09565466098159191,
+      0.08714640395395247
+     ],
+     "p": [
+      0.3024140000343323,
+      0.17878136038780212,
+      0.003000017022714019,
+      0.0015591542469337583,
+      0.0009809634648263454,
+      0.0006600057240575552,
+      0.000650061178021133,
+      0.0005669932579621673,
+      0.00016733603843022138,
+      0.00016437451995443553
+     ],
+     "head_ms": 16.61,
+     "answer_margin": -0.26599182279226913,
+     "near_duplicates": [],
+     "f1": 0.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-607"
+    ]
+   }
+  },
+  "can I get a refund if I don't like the bike": {
+   "q": "can I get a refund if I don't like the bike",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-603",
+     "title": "Returns within 30 days",
+     "text": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+     "score": 9.183893
+    },
+    {
+     "rank": 2,
+     "id": "kb-602",
+     "title": "How to make a warranty claim",
+     "text": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+     "score": 6.78553
+    },
+    {
+     "rank": 3,
+     "id": "kb-610",
+     "title": "If your bike is stolen",
+     "text": "Report the theft to the police with your frame serial number, mark the bike as stolen in the Quillfoot app, and contact your insurer. If the bike has a GPS tracker, give its last location to the police.",
+     "score": 4.462776
+    },
+    {
+     "rank": 4,
+     "id": "kb-601",
+     "title": "What the warranty covers",
+     "text": "The frame is covered for 10 years. The motor, battery, display and other components are covered for 2 years; for the battery, cover ends after 2 years or 500 charge cycles, whichever comes first. Wear parts such as tyres, brake pads and chains are not covered.",
+     "score": 4.09462
+    },
+    {
+     "rank": 5,
+     "id": "kb-112",
+     "title": "Can I use a different charger?",
+     "text": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+     "score": 4.007638
+    },
+    {
+     "rank": 6,
+     "id": "kb-612",
+     "title": "Paying in instalments",
+     "text": "You can pay for a bike in 12 or 24 monthly instalments at checkout, subject to a credit check. There are no fees if every instalment is paid on time.",
+     "score": 3.541965
+    },
+    {
+     "rank": 7,
+     "id": "kb-302",
+     "title": "The app cannot find my bike",
+     "text": "The bike pairs with one phone at a time. Disconnect it from any other phone, close and reopen the app, and switch the bike off and on. If it is still not listed, remove the bike in your phone's Bluetooth settings and pair again.",
+     "score": 3.213632
+    },
+    {
+     "rank": 8,
+     "id": "kb-605",
+     "title": "Delivery and assembly",
+     "text": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+     "score": 2.96915
+    },
+    {
+     "rank": 9,
+     "id": "kb-201",
+     "title": "Error codes on the display",
+     "text": "When the drive system detects a fault, the display shows a code from E01 to E09 and assist stops. Switch the bike off and on again. If the code comes back, look it up in its own article or contact your dealer with the code.",
+     "score": 2.754634
+    },
+    {
+     "rank": 10,
+     "id": "kb-503",
+     "title": "When to replace brake pads",
+     "text": "Your bike has hydraulic disc brakes. Replace the pads when the pad material is thinner than 1.5 mm, or if the brakes squeal or lose power after cleaning. E-bikes wear pads faster than ordinary bikes.",
+     "score": 2.628523
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.6220705561250122,
+     "expected_count": 0.6358149461148128,
+     "expected_f1": 0.6088442773705722,
+     "f1_curve": [
+      0.37792944387498795,
+      0.6088442773705722,
+      0.41878828146587543,
+      0.314918205245368,
+      0.25236242655215596,
+      0.21056620150028366,
+      0.18064309088776007,
+      0.1581668325887617,
+      0.14066568993784206,
+      0.12665225978779576,
+      0.11517860027434144
+     ],
+     "p": [
+      0.6134212017059326,
+      0.021494096145033836,
+      0.0003521729086060077,
+      0.00018408939649816602,
+      0.00015757308574393392,
+      6.896776176290587e-05,
+      3.8495330954901874e-05,
+      2.4993913029902615e-05,
+      1.7091952031478286e-05,
+      1.3645704711962026e-05
+     ],
+     "head_ms": 17.37,
+     "answer_margin": 0.23091483349558428,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.13973594516913854,
+     "expected_count": 0.14005259183282148,
+     "expected_f1": 0.8602640548308614,
+     "f1_curve": [
+      0.8602640548308614,
+      0.13764975910577912,
+      0.09320455667086228,
+      0.06993617144835317,
+      0.05596452052763992,
+      0.0466472693863498,
+      0.039988539526910026,
+      0.034993118324068095,
+      0.03110710579257748,
+      0.027997884626329038,
+      0.02545374052882847
+     ],
+     "p": [
+      0.13775524497032166,
+      0.002206750214099884,
+      3.5469114664010704e-05,
+      1.8537759387982078e-05,
+      1.586721009516623e-05,
+      6.944319466128945e-06,
+      3.87596355722053e-06,
+      2.5165211354760686e-06,
+      1.7208971030413522e-06,
+      1.373907366541971e-06
+     ],
+     "head_ms": 17.16,
+     "answer_margin": -0.7226142957250823,
+     "near_duplicates": [],
+     "f1": 0.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-603"
+    ]
+   }
+  },
+  "does the bike come with a helmet": {
+   "q": "does the bike come with a helmet",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-605",
+     "title": "Delivery and assembly",
+     "text": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+     "score": 4.943025
+    },
+    {
+     "rank": 2,
+     "id": "kb-609",
+     "title": "GPS tracker",
+     "text": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+     "score": 3.994253
+    },
+    {
+     "rank": 3,
+     "id": "kb-608",
+     "title": "The alarm module",
+     "text": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+     "score": 3.868539
+    },
+    {
+     "rank": 4,
+     "id": "kb-508",
+     "title": "Washing your e-bike",
+     "text": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+     "score": 3.725562
+    },
+    {
+     "rank": 5,
+     "id": "kb-301",
+     "title": "Pairing your bike with the Quillfoot app",
+     "text": "Turn on Bluetooth on your phone, then hold the mode button on the display for 5 seconds until it shows PAIR. Open the Quillfoot app, tap Add bike and choose your bike from the list. Pairing works with iOS 16 and Android 12 or later.",
+     "score": 3.44122
+    },
+    {
+     "rank": 6,
+     "id": "kb-302",
+     "title": "The app cannot find my bike",
+     "text": "The bike pairs with one phone at a time. Disconnect it from any other phone, close and reopen the app, and switch the bike off and on. If it is still not listed, remove the bike in your phone's Bluetooth settings and pair again.",
+     "score": 3.422989
+    },
+    {
+     "rank": 7,
+     "id": "kb-503",
+     "title": "When to replace brake pads",
+     "text": "Your bike has hydraulic disc brakes. Replace the pads when the pad material is thinner than 1.5 mm, or if the brakes squeal or lose power after cleaning. E-bikes wear pads faster than ordinary bikes.",
+     "score": 3.35034
+    },
+    {
+     "rank": 8,
+     "id": "kb-610",
+     "title": "If your bike is stolen",
+     "text": "Report the theft to the police with your frame serial number, mark the bike as stolen in the Quillfoot app, and contact your insurer. If the bike has a GPS tracker, give its last location to the police.",
+     "score": 3.348643
+    },
+    {
+     "rank": 9,
+     "id": "kb-112",
+     "title": "Can I use a different charger?",
+     "text": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+     "score": 2.941438
+    },
+    {
+     "rank": 10,
+     "id": "kb-602",
+     "title": "How to make a warranty claim",
+     "text": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+     "score": 2.928584
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 0,
+     "answerability": 0.0024325394556793307,
+     "expected_count": 0.0024345715972039494,
+     "expected_f1": 0.9975674605443206,
+     "f1_curve": [
+      0.9975674605443206,
+      0.0013062153162854944,
+      0.0010338550595896628,
+      0.0008727679770974556,
+      0.0007588156230950312,
+      0.000662985445100518,
+      0.0005936479533741837,
+      0.0005389326016728959,
+      0.0004963021140232331,
+      0.00045428908151143505,
+      0.0004197415666754492
+     ],
+     "p": [
+      0.0013067064573988318,
+      0.00024457837571389973,
+      0.00019474014698062092,
+      0.00015147923841141164,
+      9.188157855533063e-05,
+      8.878385415300727e-05,
+      7.79383335611783e-05,
+      7.760964217595756e-05,
+      3.806163294939324e-05,
+      3.711280442075804e-05
+     ],
+     "head_ms": 23.9,
+     "answer_margin": -0.996261245228035,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.000245268335779094,
+     "expected_count": 0.00024528896465321123,
+     "expected_f1": 0.9997547316642204,
+     "f1_curve": [
+      0.9997547316642204,
+      0.00013171305679947714,
+      0.00010422884843069593,
+      8.7976951432017e-05,
+      7.6483055014826e-05,
+      6.681989585639659e-05,
+      5.982849014738837e-05,
+      5.4311898255510686e-05,
+      5.001384951804797e-05,
+      4.5778972746492406e-05,
+      4.229669601166197e-05
+     ],
+     "p": [
+      0.00013171804312150925,
+      2.4630327970953658e-05,
+      1.9610495655797422e-05,
+      1.5253492165356874e-05,
+      9.251687515643425e-06,
+      8.939747203839943e-06,
+      7.847631422919221e-06,
+      7.814532182237599e-06,
+      3.8322946238622535e-06,
+      3.736757207661867e-06
+     ],
+     "head_ms": 28.44,
+     "answer_margin": -0.9996230186074209,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": []
+   }
+  },
+  "the app can't find my bike": {
+   "q": "the app can't find my bike",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-302",
+     "title": "The app cannot find my bike",
+     "text": "The bike pairs with one phone at a time. Disconnect it from any other phone, close and reopen the app, and switch the bike off and on. If it is still not listed, remove the bike in your phone's Bluetooth settings and pair again.",
+     "score": 11.839469
+    },
+    {
+     "rank": 2,
+     "id": "kb-301",
+     "title": "Pairing your bike with the Quillfoot app",
+     "text": "Turn on Bluetooth on your phone, then hold the mode button on the display for 5 seconds until it shows PAIR. Open the Quillfoot app, tap Add bike and choose your bike from the list. Pairing works with iOS 16 and Android 12 or later.",
+     "score": 8.097404
+    },
+    {
+     "rank": 3,
+     "id": "kb-609",
+     "title": "GPS tracker",
+     "text": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+     "score": 8.096064
+    },
+    {
+     "rank": 4,
+     "id": "kb-610",
+     "title": "If your bike is stolen",
+     "text": "Report the theft to the police with your frame serial number, mark the bike as stolen in the Quillfoot app, and contact your insurer. If the bike has a GPS tracker, give its last location to the police.",
+     "score": 6.980453
+    },
+    {
+     "rank": 5,
+     "id": "kb-604",
+     "title": "Finding your frame serial number",
+     "text": "The serial number is stamped under the bottom bracket, where the cranks meet the frame. It is also shown in the Quillfoot app under Bike, then About.",
+     "score": 6.666992
+    },
+    {
+     "rank": 6,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 6.235129
+    },
+    {
+     "rank": 7,
+     "id": "kb-307",
+     "title": "Ride history and trip data",
+     "text": "The Quillfoot app records distance, speed, assist use and battery consumption for every ride. Rides sync when the app connects to the bike and can be exported as GPX files.",
+     "score": 6.060061
+    },
+    {
+     "rank": 8,
+     "id": "kb-306",
+     "title": "The display does not turn on",
+     "text": "Check that the battery is charged, locked in place and switched on. Press the display's power button for 2 seconds. If the display stays dark, check that its cable is plugged in under the handlebar.",
+     "score": 5.542623
+    },
+    {
+     "rank": 9,
+     "id": "kb-608",
+     "title": "The alarm module",
+     "text": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+     "score": 5.513426
+    },
+    {
+     "rank": 10,
+     "id": "kb-202",
+     "title": "Error E01: speed sensor",
+     "text": "The speed sensor on the rear chainstay cannot see the magnet on the wheel. Check that the magnet is still on the spoke and passes within 5 mm of the sensor, then restart the bike.",
+     "score": 5.227716
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9925254136924033,
+     "expected_count": 1.2543589735346787,
+     "expected_f1": 0.9065077602686037,
+     "f1_curve": [
+      0.007474586307596649,
+      0.9065077602686037,
+      0.6725854589746753,
+      0.5573502092040679,
+      0.45783267586081117,
+      0.38828522740312343,
+      0.3365977382241495,
+      0.2970931250776025,
+      0.26567224411209656,
+      0.24031369282760384,
+      0.21934135783667819
+     ],
+     "p": [
+      0.990129292011261,
+      0.11235656589269638,
+      0.11206728219985962,
+      0.016972966492176056,
+      0.009810284711420536,
+      0.004573562648147345,
+      0.0033479132689535618,
+      0.0013437125599011779,
+      0.0012652941513806581,
+      0.000764959491789341
+     ],
+     "head_ms": 23.24,
+     "answer_margin": 0.899033173961007,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.9125113047434508,
+     "expected_count": 0.9390846399902388,
+     "expected_f1": 0.9010967664251652,
+     "f1_curve": [
+      0.0874886952565492,
+      0.9010967664251652,
+      0.6086542509954388,
+      0.46255640048733315,
+      0.37129138265645567,
+      0.3101032322361641,
+      0.26618523568087055,
+      0.23317029934839759,
+      0.2074203657743934,
+      0.1867980988655514,
+      0.16990261579547725
+     ],
+     "p": [
+      0.9099063873291016,
+      0.012583947740495205,
+      0.012547915801405907,
+      0.001735380501486361,
+      0.0009965222561731935,
+      0.0004623824788723141,
+      0.0003380964044481516,
+      0.0001354528358206153,
+      0.00012753886403515935,
+      7.707154873060063e-05
+     ],
+     "head_ms": 18.46,
+     "answer_margin": 0.813608071168616,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-302"
+    ]
+   }
+  },
+  "my bike was stolen, what should I do": {
+   "q": "my bike was stolen, what should I do",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-610",
+     "title": "If your bike is stolen",
+     "text": "Report the theft to the police with your frame serial number, mark the bike as stolen in the Quillfoot app, and contact your insurer. If the bike has a GPS tracker, give its last location to the police.",
+     "score": 10.785312
+    },
+    {
+     "rank": 2,
+     "id": "kb-602",
+     "title": "How to make a warranty claim",
+     "text": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+     "score": 6.639186
+    },
+    {
+     "rank": 3,
+     "id": "kb-302",
+     "title": "The app cannot find my bike",
+     "text": "The bike pairs with one phone at a time. Disconnect it from any other phone, close and reopen the app, and switch the bike off and on. If it is still not listed, remove the bike in your phone's Bluetooth settings and pair again.",
+     "score": 6.009878
+    },
+    {
+     "rank": 4,
+     "id": "kb-508",
+     "title": "Washing your e-bike",
+     "text": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+     "score": 5.751947
+    },
+    {
+     "rank": 5,
+     "id": "kb-603",
+     "title": "Returns within 30 days",
+     "text": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+     "score": 5.605282
+    },
+    {
+     "rank": 6,
+     "id": "kb-608",
+     "title": "The alarm module",
+     "text": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+     "score": 5.524612
+    },
+    {
+     "rank": 7,
+     "id": "kb-613",
+     "title": "Carrying your bike on a car rack",
+     "text": "Use a rack rated for e-bikes and for the bike's weight of 26 kg. Remove the battery and the display before driving, and carry the battery inside the car.",
+     "score": 5.523065
+    },
+    {
+     "rank": 8,
+     "id": "kb-609",
+     "title": "GPS tracker",
+     "text": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+     "score": 5.440401
+    },
+    {
+     "rank": 9,
+     "id": "kb-502",
+     "title": "Fixing a flat tyre",
+     "text": "Switch the bike off and remove the battery. Open the quick release or the thru-axle, remove the wheel, and replace or patch the inner tube. On the rear wheel, note how the chain runs before you take the wheel out.",
+     "score": 5.033679
+    },
+    {
+     "rank": 10,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 4.686065
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9530303510266428,
+     "expected_count": 0.9790022096584962,
+     "expected_f1": 0.9431191448992805,
+     "f1_curve": [
+      0.046969648973357175,
+      0.9431191448992805,
+      0.6362748964215658,
+      0.4797361349685635,
+      0.38517750027834485,
+      0.3218838166121669,
+      0.27655243042247113,
+      0.24251894962172713,
+      0.21598220348028974,
+      0.19460316654095564,
+      0.17704541361640583
+     ],
+     "p": [
+      0.9517272710800171,
+      0.012041163630783558,
+      0.003961177077144384,
+      0.002504197880625725,
+      0.001938116503879428,
+      0.0016723783919587731,
+      0.0016673663631081581,
+      0.001442169421352446,
+      0.0007014407310634851,
+      0.00037892445106990635
+     ],
+     "head_ms": 17.45,
+     "answer_margin": 0.8961494959259233,
+     "near_duplicates": [],
+     "f1": 0.6666666666666666
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.6659197371255499,
+     "expected_count": 0.6677577566081331,
+     "expected_f1": 0.6643832227513576,
+     "f1_curve": [
+      0.3340802628744504,
+      0.6643832227513576,
+      0.44370512930601336,
+      0.33301857796576134,
+      0.26654362369553053,
+      0.2222031402785151,
+      0.19052041678325563,
+      0.16675584600055302,
+      0.1482660734584928,
+      0.1334591791457235,
+      0.12133802112966548
+     ],
+     "p": [
+      0.6649952530860901,
+      0.0012256141053512692,
+      0.00040024961344897747,
+      0.00025269962497986853,
+      0.00019547628471627831,
+      0.00016863393830135465,
+      0.00016812772082630545,
+      0.00014539073163177818,
+      7.066790567478165e-05,
+      3.81643112632446e-05
+     ],
+     "head_ms": 16.82,
+     "answer_margin": 0.3303029598769072,
+     "near_duplicates": [],
+     "f1": 0.6666666666666666
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "heldout",
+    "relevant": [
+     "kb-610",
+     "kb-609"
+    ]
+   }
+  },
+  "how long does a full charge take": {
+   "q": "how long does a full charge take",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-101",
+     "title": "How long does charging take?",
+     "text": "A full charge of the 630 Wh battery takes about 5 hours with the 4 A charger supplied with your bike. Charging from empty to 80% takes about 3 hours. The optional 6 A fast charger shortens a full charge to about 3.5 hours. You can charge the battery on or off the bike.",
+     "score": 10.632394
+    },
+    {
+     "rank": 2,
+     "id": "kb-108",
+     "title": "Battery lifespan and replacement",
+     "text": "The battery keeps about 80% of its capacity after 800 full charge cycles. Replacement batteries are sold through Quillfoot dealers and fit all 2024 and later models.",
+     "score": 8.074943
+    },
+    {
+     "rank": 3,
+     "id": "kb-111",
+     "title": "The battery will not turn on or charge",
+     "text": "A battery that was left empty for weeks switches into protection mode and does not respond to the power button. Connect the original charger for at least 30 minutes. If the charger light stays red and the battery still does not wake, take it to a dealer.",
+     "score": 7.859529
+    },
+    {
+     "rank": 4,
+     "id": "kb-107",
+     "title": "How far can I ride on one charge?",
+     "text": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+     "score": 7.687391
+    },
+    {
+     "rank": 5,
+     "id": "kb-605",
+     "title": "Delivery and assembly",
+     "text": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+     "score": 7.450327
+    },
+    {
+     "rank": 6,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 7.264653
+    },
+    {
+     "rank": 7,
+     "id": "kb-102",
+     "title": "What the charger lights mean",
+     "text": "The charger light is red while the battery charges and turns green when it is full. A flashing red light means the charger cannot detect the battery: unplug both ends, check the charging port for dirt or moisture, and try again.",
+     "score": 6.919695
+    },
+    {
+     "rank": 8,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 6.576267
+    },
+    {
+     "rank": 9,
+     "id": "kb-603",
+     "title": "Returns within 30 days",
+     "text": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+     "score": 6.542334
+    },
+    {
+     "rank": 10,
+     "id": "kb-103",
+     "title": "Why the battery loses charge while the bike is switched off",
+     "text": "A battery slowly loses charge even when the bike is off, normally less than 1% per week. If yours loses more, the two usual causes are an armed alarm module and older firmware that keeps Bluetooth awake after switch-off. Both are described in their own articles.",
+     "score": 6.4034
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9660233766252057,
+     "expected_count": 1.448329286433136,
+     "expected_f1": 0.7989320654157919,
+     "f1_curve": [
+      0.033976623374794374,
+      0.7989320654157919,
+      0.6240794871926748,
+      0.5219623454774674,
+      0.4518078914808727,
+      0.39740585065081313,
+      0.3544377616554522,
+      0.3179656795992597,
+      0.28731307213357704,
+      0.26236469174321514,
+      0.24132768293052012
+     ],
+     "p": [
+      0.9422942996025085,
+      0.1456719934940338,
+      0.10451944917440414,
+      0.07855870574712753,
+      0.053312838077545166,
+      0.03897827863693237,
+      0.021504132077097893,
+      0.011842385865747929,
+      0.011254776269197464,
+      0.008775582537055016
+     ],
+     "head_ms": 17.22,
+     "answer_margin": 0.7649554420409975,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.6422636167159824,
+     "expected_count": 0.6771533014783084,
+     "expected_f1": 0.6104532825920992,
+     "f1_curve": [
+      0.35773638328401763,
+      0.6104532825920992,
+      0.418268594635676,
+      0.31986606889312763,
+      0.2596217348058419,
+      0.21851376901099498,
+      0.18867867016707876,
+      0.16582938783742046,
+      0.1478172774067951,
+      0.13337251769131991,
+      0.12149414006981822
+     ],
+     "p": [
+      0.6217973828315735,
+      0.01687779650092125,
+      0.011615123599767685,
+      0.00851082056760788,
+      0.00563802057877183,
+      0.00406701909378171,
+      0.0022078005131334066,
+      0.0012051636585965753,
+      0.001144753652624786,
+      0.0008905817521736026
+     ],
+     "head_ms": 16.31,
+     "answer_margin": 0.25271689930808156,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-101"
+    ]
+   }
+  },
+  "can I take my e-bike battery on a flight": {
+   "q": "can I take my e-bike battery on a flight",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-110",
+     "title": "Taking your bike on a plane or train",
+     "text": "Airlines do not accept lithium batteries above 160 Wh, so the 630 Wh battery cannot travel by air, either in the cabin or as checked baggage. Many trains accept e-bikes; check your rail operator's rules before you travel.",
+     "score": 11.08798
+    },
+    {
+     "rank": 2,
+     "id": "kb-613",
+     "title": "Carrying your bike on a car rack",
+     "text": "Use a rack rated for e-bikes and for the bike's weight of 26 kg. Remove the battery and the display before driving, and carry the battery inside the car.",
+     "score": 7.776077
+    },
+    {
+     "rank": 3,
+     "id": "kb-112",
+     "title": "Can I use a different charger?",
+     "text": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+     "score": 6.168988
+    },
+    {
+     "rank": 4,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 6.120303
+    },
+    {
+     "rank": 5,
+     "id": "kb-101",
+     "title": "How long does charging take?",
+     "text": "A full charge of the 630 Wh battery takes about 5 hours with the 4 A charger supplied with your bike. Charging from empty to 80% takes about 3 hours. The optional 6 A fast charger shortens a full charge to about 3.5 hours. You can charge the battery on or off the bike.",
+     "score": 5.98077
+    },
+    {
+     "rank": 6,
+     "id": "kb-508",
+     "title": "Washing your e-bike",
+     "text": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+     "score": 5.847388
+    },
+    {
+     "rank": 7,
+     "id": "kb-106",
+     "title": "Riding and charging in cold weather",
+     "text": "Range can fall by up to 30% below 0 \u00b0C because the cells deliver less energy when cold. Keep the battery indoors until you ride, and charge it only at room temperature: the battery will not accept a charge below 0 \u00b0C.",
+     "score": 5.539685
+    },
+    {
+     "rank": 8,
+     "id": "kb-509",
+     "title": "Riding in the rain",
+     "text": "The motor, battery and display are rated IPX5 and can be ridden in heavy rain. Do not submerge the bike or ride through deep water, and dry the battery contacts before charging.",
+     "score": 5.484773
+    },
+    {
+     "rank": 9,
+     "id": "kb-502",
+     "title": "Fixing a flat tyre",
+     "text": "Switch the bike off and remove the battery. Open the quick release or the thru-axle, remove the wheel, and replace or patch the inner tube. On the rear wheel, note how the chain runs before you take the wheel out.",
+     "score": 5.484332
+    },
+    {
+     "rank": 10,
+     "id": "kb-107",
+     "title": "How far can I ride on one charge?",
+     "text": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+     "score": 5.410134
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.968246270647935,
+     "expected_count": 1.0628416685673443,
+     "expected_f1": 0.9337657778471481,
+     "f1_curve": [
+      0.03175372935206501,
+      0.9337657778471481,
+      0.6623931290356302,
+      0.5024819323611351,
+      0.4054641699513573,
+      0.34008980000154115,
+      0.2929780569254414,
+      0.2572694141679998,
+      0.22936924855876417,
+      0.2069830486663745,
+      0.18859651886696463
+     ],
+     "p": [
+      0.9648897647857666,
+      0.06906446069478989,
+      0.004226318560540676,
+      0.0038615253288298845,
+      0.0030281299259513617,
+      0.002381349913775921,
+      0.0013802291359752417,
+      0.0012491809902712703,
+      0.0012514431728050113,
+      0.001099711167626083
+     ],
+     "head_ms": 17.31,
+     "answer_margin": 0.9020120484950831,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.737268219655046,
+     "expected_count": 0.7448612566340977,
+     "expected_f1": 0.7320076206413637,
+     "f1_curve": [
+      0.2627317803449541,
+      0.7320076206413637,
+      0.4924582597440785,
+      0.36985133934594655,
+      0.29619582315002746,
+      0.24702921428383814,
+      0.21187237064019168,
+      0.18546902426453252,
+      0.16492220803128815,
+      0.14847942050728333,
+      0.1350199535026123
+     ],
+     "p": [
+      0.7345332503318787,
+      0.007414122112095356,
+      0.00042714254232123494,
+      0.0003901454037986696,
+      0.0003057142021134496,
+      0.00024027650943025947,
+      0.00013913858856540173,
+      0.0001259128621313721,
+      0.00012614131264854223,
+      0.00011083194112870842
+     ],
+     "head_ms": 16.76,
+     "answer_margin": 0.4692758402964096,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-110"
+    ]
+   }
+  },
+  "how should I store the battery during winter": {
+   "q": "how should I store the battery during winter",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 11.263319
+    },
+    {
+     "rank": 2,
+     "id": "kb-106",
+     "title": "Riding and charging in cold weather",
+     "text": "Range can fall by up to 30% below 0 \u00b0C because the cells deliver less energy when cold. Keep the battery indoors until you ride, and charge it only at room temperature: the battery will not accept a charge below 0 \u00b0C.",
+     "score": 8.858266
+    },
+    {
+     "rank": 3,
+     "id": "kb-207",
+     "title": "Error E07: battery voltage",
+     "text": "The battery voltage is outside the controller's range, usually because the battery is almost empty or was just charged in the cold. Charge the battery fully at room temperature. If E07 returns, contact your dealer.",
+     "score": 6.598961
+    },
+    {
+     "rank": 4,
+     "id": "kb-608",
+     "title": "The alarm module",
+     "text": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+     "score": 6.164786
+    },
+    {
+     "rank": 5,
+     "id": "kb-613",
+     "title": "Carrying your bike on a car rack",
+     "text": "Use a rack rated for e-bikes and for the bike's weight of 26 kg. Remove the battery and the display before driving, and carry the battery inside the car.",
+     "score": 5.821384
+    },
+    {
+     "rank": 6,
+     "id": "kb-109",
+     "title": "Removing and refitting the battery",
+     "text": "Turn the key a quarter turn to unlock the battery, tilt it out of the down tube and lift it out. To refit it, seat the bottom end first, push the top in until it clicks, then lock it and remove the key.",
+     "score": 5.627264
+    },
+    {
+     "rank": 7,
+     "id": "kb-509",
+     "title": "Riding in the rain",
+     "text": "The motor, battery and display are rated IPX5 and can be ridden in heavy rain. Do not submerge the bike or ride through deep water, and dry the battery contacts before charging.",
+     "score": 5.473906
+    },
+    {
+     "rank": 8,
+     "id": "kb-111",
+     "title": "The battery will not turn on or charge",
+     "text": "A battery that was left empty for weeks switches into protection mode and does not respond to the power button. Connect the original charger for at least 30 minutes. If the charger light stays red and the battery still does not wake, take it to a dealer.",
+     "score": 5.366587
+    },
+    {
+     "rank": 9,
+     "id": "kb-508",
+     "title": "Washing your e-bike",
+     "text": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+     "score": 5.338999
+    },
+    {
+     "rank": 10,
+     "id": "kb-108",
+     "title": "Battery lifespan and replacement",
+     "text": "The battery keeps about 80% of its capacity after 800 full charge cycles. Replacement batteries are sold through Quillfoot dealers and fit all 2024 and later models.",
+     "score": 4.906791
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9840182231983224,
+     "expected_count": 1.3445608388537336,
+     "expected_f1": 0.8561829471584569,
+     "f1_curve": [
+      0.01598177680167752,
+      0.8561829471584569,
+      0.7643556464916723,
+      0.5942121356826596,
+      0.48618914561790694,
+      0.41147547150337865,
+      0.3567621441378495,
+      0.31494608739661073,
+      0.2819439035960851,
+      0.25524739437156413,
+      0.23312095888215803
+     ],
+     "p": [
+      0.9749711751937866,
+      0.34653082489967346,
+      0.009393606334924698,
+      0.004352086689323187,
+      0.0023722436744719744,
+      0.0016818821895867586,
+      0.001281942706555128,
+      0.0010597071377560496,
+      0.0010122113162651658,
+      0.0004686777829192579
+     ],
+     "head_ms": 17.0,
+     "answer_margin": 0.8402011703567793,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.8075780428720901,
+     "expected_count": 0.8498488960258442,
+     "expected_f1": 0.7827646625774921,
+     "f1_curve": [
+      0.19242195712790988,
+      0.7827646625774921,
+      0.5512314875404235,
+      0.41588652568977813,
+      0.3339730345151257,
+      0.27904625580119197,
+      0.23965456634517981,
+      0.2100193120679954,
+      0.1869137017161291,
+      0.16839460968992606,
+      0.15321035855234408
+     ],
+     "p": [
+      0.7968308329582214,
+      0.050685491412878036,
+      0.000953835726249963,
+      0.00043990349513478577,
+      0.00023935573699418455,
+      0.00016959370987024158,
+      0.0001292188826482743,
+      0.00010679647675715387,
+      0.00010200548422290012,
+      4.720780634670518e-05
+     ],
+     "head_ms": 16.59,
+     "answer_margin": 0.5903427054495822,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-105"
+    ]
+   }
+  },
+  "the brake lever feels spongy": {
+   "q": "the brake lever feels spongy",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-504",
+     "title": "The brakes feel soft or spongy",
+     "text": "If the brake lever pulls further than usual or feels soft, air has probably entered the hydraulic line. The brakes need to be bled by a dealer. Do not ride until they are fixed.",
+     "score": 11.578502
+    },
+    {
+     "rank": 2,
+     "id": "kb-406",
+     "title": "The motor feels weak",
+     "text": "Assist is reduced when the battery is below 10%, when the motor is hot, and in Eco. Also check the tyre pressure and that the brakes are not rubbing. Firmware 2.3 improves assist when starting from a stop.",
+     "score": 6.126882
+    },
+    {
+     "rank": 3,
+     "id": "kb-503",
+     "title": "When to replace brake pads",
+     "text": "Your bike has hydraulic disc brakes. Replace the pads when the pad material is thinner than 1.5 mm, or if the brakes squeal or lose power after cleaning. E-bikes wear pads faster than ordinary bikes.",
+     "score": 5.050668
+    },
+    {
+     "rank": 4,
+     "id": "kb-405",
+     "title": "Noises from the motor",
+     "text": "A soft whirring under load is normal. A clicking or grinding noise that follows the pedals usually comes from the chainring or bottom bracket, not the motor; have it checked by a dealer.",
+     "score": 4.453688
+    },
+    {
+     "rank": 5,
+     "id": "kb-507",
+     "title": "Service intervals",
+     "text": "Book the first service after 300 km, then a service every 2,000 km or once a year. A service includes a brake check, a chain wear check, a bolt torque check and a firmware update.",
+     "score": 3.865484
+    },
+    {
+     "rank": 6,
+     "id": "kb-508",
+     "title": "Washing your e-bike",
+     "text": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+     "score": 3.818262
+    },
+    {
+     "rank": 7,
+     "id": "kb-505",
+     "title": "Gears do not shift cleanly",
+     "text": "New gear cables stretch during the first few hundred kilometres. Turn the barrel adjuster on the shifter a quarter turn at a time until shifting is clean, or ask your dealer at the first service.",
+     "score": 3.806458
+    },
+    {
+     "rank": 8,
+     "id": "kb-206",
+     "title": "Error E05: torque sensor",
+     "text": "The torque sensor measured pressure on the pedals while the bike was switching on and could not calibrate. Take your feet off the pedals and restart the bike. If E05 stays after a restart without pedal pressure, contact your dealer.",
+     "score": 3.781878
+    },
+    {
+     "rank": 9,
+     "id": "kb-506",
+     "title": "Chain care",
+     "text": "Clean and lubricate the chain every 300 km, or after riding in the rain. E-bike chains carry more force and wear faster, so have the chain checked for wear at every service.",
+     "score": 3.629227
+    },
+    {
+     "rank": 10,
+     "id": "kb-202",
+     "title": "Error E01: speed sensor",
+     "text": "The speed sensor on the rear chainstay cannot see the magnet on the wheel. Check that the magnet is still on the spoke and passes within 5 mm of the sensor, then restart the bike.",
+     "score": 3.628582
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9848866343104495,
+     "expected_count": 0.9898720563794751,
+     "expected_f1": 0.9831488767959221,
+     "f1_curve": [
+      0.015113365689550478,
+      0.9831488767959221,
+      0.6576535542006339,
+      0.4936882456823478,
+      0.39514179126432103,
+      0.32938072239771327,
+      0.28239159591407165,
+      0.24714036618344873,
+      0.21971654180410746,
+      0.19777113238205343,
+      0.17981321775523654
+     ],
+     "p": [
+      0.9848098158836365,
+      0.0038697991985827684,
+      0.0005688081728294492,
+      0.00019884802168235183,
+      7.011592970229685e-05,
+      6.453888636315241e-05,
+      6.327111623249948e-05,
+      6.062052852939814e-05,
+      4.617915328708477e-05,
+      4.616145452018827e-05
+     ],
+     "head_ms": 16.71,
+     "answer_margin": 0.9680355111063716,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.8672216516095403,
+     "expected_count": 0.8676648416637228,
+     "expected_f1": 0.8670060436108796,
+     "f1_curve": [
+      0.13277834839045966,
+      0.8670060436108796,
+      0.5782327921645185,
+      0.4337178283659869,
+      0.3469922066055454,
+      0.2891689743138876,
+      0.24786514061842485,
+      0.2168864270300789,
+      0.1927913136276806,
+      0.17351462413237112,
+      0.15774255789438527
+     ],
+     "p": [
+      0.8671537637710571,
+      0.000390984263503924,
+      5.7298733736388385e-05,
+      2.002421570068691e-05,
+      7.05993443261832e-06,
+      6.498358288808959e-06,
+      6.370694791257847e-06,
+      6.103800842538476e-06,
+      4.649653419619426e-06,
+      4.647871264751302e-06
+     ],
+     "head_ms": 16.81,
+     "answer_margin": 0.73422769522042,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-504"
+    ]
+   }
+  },
+  "how many kilometres can I ride on one battery": {
+   "q": "how many kilometres can I ride on one battery",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-107",
+     "title": "How far can I ride on one charge?",
+     "text": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+     "score": 11.359461
+    },
+    {
+     "rank": 2,
+     "id": "kb-106",
+     "title": "Riding and charging in cold weather",
+     "text": "Range can fall by up to 30% below 0 \u00b0C because the cells deliver less energy when cold. Keep the battery indoors until you ride, and charge it only at room temperature: the battery will not accept a charge below 0 \u00b0C.",
+     "score": 7.600518
+    },
+    {
+     "rank": 3,
+     "id": "kb-110",
+     "title": "Taking your bike on a plane or train",
+     "text": "Airlines do not accept lithium batteries above 160 Wh, so the 630 Wh battery cannot travel by air, either in the cabin or as checked baggage. Many trains accept e-bikes; check your rail operator's rules before you travel.",
+     "score": 7.202858
+    },
+    {
+     "rank": 4,
+     "id": "kb-101",
+     "title": "How long does charging take?",
+     "text": "A full charge of the 630 Wh battery takes about 5 hours with the 4 A charger supplied with your bike. Charging from empty to 80% takes about 3 hours. The optional 6 A fast charger shortens a full charge to about 3.5 hours. You can charge the battery on or off the bike.",
+     "score": 7.154125
+    },
+    {
+     "rank": 5,
+     "id": "kb-108",
+     "title": "Battery lifespan and replacement",
+     "text": "The battery keeps about 80% of its capacity after 800 full charge cycles. Replacement batteries are sold through Quillfoot dealers and fit all 2024 and later models.",
+     "score": 6.957402
+    },
+    {
+     "rank": 6,
+     "id": "kb-307",
+     "title": "Ride history and trip data",
+     "text": "The Quillfoot app records distance, speed, assist use and battery consumption for every ride. Rides sync when the app connects to the bike and can be exported as GPX files.",
+     "score": 6.728379
+    },
+    {
+     "rank": 7,
+     "id": "kb-509",
+     "title": "Riding in the rain",
+     "text": "The motor, battery and display are rated IPX5 and can be ridden in heavy rain. Do not submerge the bike or ride through deep water, and dry the battery contacts before charging.",
+     "score": 6.714374
+    },
+    {
+     "rank": 8,
+     "id": "kb-506",
+     "title": "Chain care",
+     "text": "Clean and lubricate the chain every 300 km, or after riding in the rain. E-bike chains carry more force and wear faster, so have the chain checked for wear at every service.",
+     "score": 6.694674
+    },
+    {
+     "rank": 9,
+     "id": "kb-402",
+     "title": "Top assisted speed",
+     "text": "The motor assists up to 25 km/h on EU models and up to 20 mph on US models, as local law requires. Above that speed you can keep pedalling without assist.",
+     "score": 6.618941
+    },
+    {
+     "rank": 10,
+     "id": "kb-603",
+     "title": "Returns within 30 days",
+     "text": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+     "score": 6.601912
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9821747567551093,
+     "expected_count": 1.2028686192266278,
+     "expected_f1": 0.9078212171926213,
+     "f1_curve": [
+      0.017825243244890644,
+      0.9078212171926213,
+      0.6410435179755696,
+      0.49714357483708305,
+      0.4091938335342138,
+      0.34814648456464536,
+      0.3028419658485585,
+      0.26856819384874225,
+      0.24169015346985953,
+      0.2198531397512813,
+      0.20186664777122817
+     ],
+     "p": [
+      0.977616548538208,
+      0.05046384409070015,
+      0.02546752616763115,
+      0.023483945056796074,
+      0.016628680750727654,
+      0.011091014370322227,
+      0.010845016688108444,
+      0.010498756542801857,
+      0.009198586456477642,
+      0.008917172439396381
+     ],
+     "head_ms": 17.04,
+     "answer_margin": 0.8899959739477307,
+     "near_duplicates": [],
+     "f1": 0.6666666666666666
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.8189668861990985,
+     "expected_count": 0.8378537802332069,
+     "expected_f1": 0.8084783318396144,
+     "f1_curve": [
+      0.18103311380090134,
+      0.8084783318396144,
+      0.5428385884917224,
+      0.4088006335666246,
+      0.32821005544743376,
+      0.2742243066861617,
+      0.2354847167125322,
+      0.20640234592926748,
+      0.18376171711916647,
+      0.1656154587960212,
+      0.15075712013732004
+     ],
+     "p": [
+      0.8147264719009399,
+      0.005322404205799103,
+      0.0026242549065500498,
+      0.002415450057014823,
+      0.0016996451886370778,
+      0.0011279284954071045,
+      0.001102664740756154,
+      0.0010671233758330345,
+      0.0009338679956272244,
+      0.0009050669614225626
+     ],
+     "head_ms": 16.42,
+     "answer_margin": 0.627445218038713,
+     "near_duplicates": [],
+     "f1": 0.6666666666666666
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-107",
+     "kb-106"
+    ]
+   }
+  },
+  "where do I find the serial number": {
+   "q": "where do I find the serial number",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-604",
+     "title": "Finding your frame serial number",
+     "text": "The serial number is stamped under the bottom bracket, where the cranks meet the frame. It is also shown in the Quillfoot app under Bike, then About.",
+     "score": 10.705574
+    },
+    {
+     "rank": 2,
+     "id": "kb-602",
+     "title": "How to make a warranty claim",
+     "text": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+     "score": 7.958876
+    },
+    {
+     "rank": 3,
+     "id": "kb-610",
+     "title": "If your bike is stolen",
+     "text": "Report the theft to the police with your frame serial number, mark the bike as stolen in the Quillfoot app, and contact your insurer. If the bike has a GPS tracker, give its last location to the police.",
+     "score": 7.635846
+    },
+    {
+     "rank": 4,
+     "id": "kb-201",
+     "title": "Error codes on the display",
+     "text": "When the drive system detects a fault, the display shows a code from E01 to E09 and assist stops. Switch the bike off and on again. If the code comes back, look it up in its own article or contact your dealer with the code.",
+     "score": 4.052997
+    },
+    {
+     "rank": 5,
+     "id": "kb-302",
+     "title": "The app cannot find my bike",
+     "text": "The bike pairs with one phone at a time. Disconnect it from any other phone, close and reopen the app, and switch the bike off and on. If it is still not listed, remove the bike in your phone's Bluetooth settings and pair again.",
+     "score": 2.929325
+    },
+    {
+     "rank": 6,
+     "id": "kb-301",
+     "title": "Pairing your bike with the Quillfoot app",
+     "text": "Turn on Bluetooth on your phone, then hold the mode button on the display for 5 seconds until it shows PAIR. Open the Quillfoot app, tap Add bike and choose your bike from the list. Pairing works with iOS 16 and Android 12 or later.",
+     "score": 2.360024
+    },
+    {
+     "rank": 7,
+     "id": "kb-306",
+     "title": "The display does not turn on",
+     "text": "Check that the battery is charged, locked in place and switched on. Press the display's power button for 2 seconds. If the display stays dark, check that its cable is plugged in under the handlebar.",
+     "score": 2.007667
+    },
+    {
+     "rank": 8,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 1.947044
+    },
+    {
+     "rank": 9,
+     "id": "kb-609",
+     "title": "GPS tracker",
+     "text": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+     "score": 1.6051
+    },
+    {
+     "rank": 10,
+     "id": "kb-307",
+     "title": "Ride history and trip data",
+     "text": "The Quillfoot app records distance, speed, assist use and battery consumption for every ride. Rides sync when the app connects to the bike and can be exported as GPX files.",
+     "score": 1.450179
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9591249322210497,
+     "expected_count": 1.14610437567987,
+     "expected_f1": 0.8889558343518076,
+     "f1_curve": [
+      0.04087506777895031,
+      0.8889558343518076,
+      0.6642566524737862,
+      0.5347279317291866,
+      0.432843568178857,
+      0.36370986296242674,
+      0.3136900146444755,
+      0.27580180512391694,
+      0.24610039174777879,
+      0.22218618360563586,
+      0.20251547801020797
+     ],
+     "p": [
+      0.9497004151344299,
+      0.12307849526405334,
+      0.07314655184745789,
+      0.00013716328248847276,
+      1.869762309070211e-05,
+      6.836273314547725e-06,
+      3.623430529842153e-06,
+      3.26566191688471e-06,
+      1.777594434315688e-06,
+      1.3561718787968857e-06
+     ],
+     "head_ms": 16.94,
+     "answer_margin": 0.8480807665728572,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.662778566367541,
+     "expected_count": 0.6771251315104958,
+     "expected_f1": 0.6505321679694885,
+     "f1_curve": [
+      0.337221433632459,
+      0.6505321679694885,
+      0.44223396448836444,
+      0.3356782323752646,
+      0.26893018049203643,
+      0.22433703845327319,
+      0.1924357014824262,
+      0.16848114895085858,
+      0.1498320967116342,
+      0.1349012201629965,
+      0.12267712497581068
+     ],
+     "p": [
+      0.6552896499633789,
+      0.013934269547462463,
+      0.007883196696639061,
+      1.3811728422297165e-05,
+      1.8825679717338062e-06,
+      6.883014975755941e-07,
+      3.648190443072963e-07,
+      3.2879793820939085e-07,
+      1.789740053936839e-07,
+      1.3654374697580351e-07
+     ],
+     "head_ms": 16.59,
+     "answer_margin": 0.31331073433702955,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-604"
+    ]
+   }
+  },
+  "how do I install a firmware update": {
+   "q": "how do I install a firmware update",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 10.034987
+    },
+    {
+     "rank": 2,
+     "id": "kb-104",
+     "title": "Firmware 2.3 fixes overnight battery drain",
+     "text": "On firmware 2.1 and 2.2 the Bluetooth radio could stay awake after the display was switched off, draining up to 10% of the battery overnight. Firmware 2.3 fixes this. Update through the Quillfoot app; the update takes about 10 minutes.",
+     "score": 7.471506
+    },
+    {
+     "rank": 3,
+     "id": "kb-507",
+     "title": "Service intervals",
+     "text": "Book the first service after 300 km, then a service every 2,000 km or once a year. A service includes a brake check, a chain wear check, a bolt torque check and a firmware update.",
+     "score": 6.577558
+    },
+    {
+     "rank": 4,
+     "id": "kb-304",
+     "title": "Firmware 2.3 release notes",
+     "text": "Firmware 2.3 stops Bluetooth from keeping the system awake after switch-off, which caused overnight battery drain. It also adds an adjustable walk-assist speed and makes pedal assist respond faster when starting from a stop.",
+     "score": 5.542367
+    },
+    {
+     "rank": 5,
+     "id": "kb-406",
+     "title": "The motor feels weak",
+     "text": "Assist is reduced when the battery is below 10%, when the motor is hot, and in Eco. Also check the tyre pressure and that the brakes are not rubbing. Firmware 2.3 improves assist when starting from a stop.",
+     "score": 3.339975
+    },
+    {
+     "rank": 6,
+     "id": "kb-306",
+     "title": "The display does not turn on",
+     "text": "Check that the battery is charged, locked in place and switched on. Press the display's power button for 2 seconds. If the display stays dark, check that its cable is plugged in under the handlebar.",
+     "score": 2.405513
+    },
+    {
+     "rank": 7,
+     "id": "kb-604",
+     "title": "Finding your frame serial number",
+     "text": "The serial number is stamped under the bottom bracket, where the cranks meet the frame. It is also shown in the Quillfoot app under Bike, then About.",
+     "score": 1.812232
+    },
+    {
+     "rank": 8,
+     "id": "kb-301",
+     "title": "Pairing your bike with the Quillfoot app",
+     "text": "Turn on Bluetooth on your phone, then hold the mode button on the display for 5 seconds until it shows PAIR. Open the Quillfoot app, tap Add bike and choose your bike from the list. Pairing works with iOS 16 and Android 12 or later.",
+     "score": 1.403671
+    },
+    {
+     "rank": 9,
+     "id": "kb-204",
+     "title": "Error E03: battery communication",
+     "text": "The display cannot communicate with the battery. Remove the battery, check that the contacts on the battery and the frame are clean and dry, refit it firmly and restart.",
+     "score": 1.247495
+    },
+    {
+     "rank": 10,
+     "id": "kb-208",
+     "title": "Error E09: display connection",
+     "text": "The display lost its connection to the motor controller. Check that the display cable plug on the handlebar is pushed fully in, then restart.",
+     "score": 0.9699
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.8770070475666251,
+     "expected_count": 0.9455501171973675,
+     "expected_f1": 0.8439612790139132,
+     "f1_curve": [
+      0.12299295243337491,
+      0.8439612790139132,
+      0.5992696503343589,
+      0.458062230315944,
+      0.36899235367489663,
+      0.3085973911604008,
+      0.26521652778340193,
+      0.2325435527995068,
+      0.20704613418871762,
+      0.18659257449306804,
+      0.1698198622901153
+     ],
+     "p": [
+      0.8666151165962219,
+      0.06314539164304733,
+      0.013545867055654526,
+      0.0021822627168148756,
+      4.390469621284865e-05,
+      8.380046892852988e-06,
+      2.9251198156998726e-06,
+      1.4226851590137812e-06,
+      1.0730722124208114e-06,
+      6.556466018992069e-07
+     ],
+     "head_ms": 16.92,
+     "answer_margin": 0.7209683265805382,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.4004990197453375,
+     "expected_count": 0.4038068341256432,
+     "expected_f1": 0.5995009802546623,
+     "f1_curve": [
+      0.5995009802546623,
+      0.39435975906194326,
+      0.26713755550135815,
+      0.20113735417448622,
+      0.16107904604282788,
+      0.1342864298126512,
+      0.11513664761653057,
+      0.10076761887918492,
+      0.08958759148322525,
+      0.080640889224994,
+      0.07331902965939834
+     ],
+     "p": [
+      0.39545938372612,
+      0.0067404513247311115,
+      0.0013806596398353577,
+      0.00022014933347236365,
+      4.420639470481547e-06,
+      8.437355631940591e-07,
+      2.9451089744725323e-07,
+      1.4324066910376132e-07,
+      1.0804044592305218e-07,
+      6.601257496186008e-08
+     ],
+     "head_ms": 16.65,
+     "answer_margin": -0.205141221192719,
+     "near_duplicates": [],
+     "f1": 0.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-303"
+    ]
+   }
+  },
+  "how long is the battery warranty": {
+   "q": "how long is the battery warranty",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-601",
+     "title": "What the warranty covers",
+     "text": "The frame is covered for 10 years. The motor, battery, display and other components are covered for 2 years; for the battery, cover ends after 2 years or 500 charge cycles, whichever comes first. Wear parts such as tyres, brake pads and chains are not covered.",
+     "score": 9.949674
+    },
+    {
+     "rank": 2,
+     "id": "kb-108",
+     "title": "Battery lifespan and replacement",
+     "text": "The battery keeps about 80% of its capacity after 800 full charge cycles. Replacement batteries are sold through Quillfoot dealers and fit all 2024 and later models.",
+     "score": 7.927062
+    },
+    {
+     "rank": 3,
+     "id": "kb-111",
+     "title": "The battery will not turn on or charge",
+     "text": "A battery that was left empty for weeks switches into protection mode and does not respond to the power button. Connect the original charger for at least 30 minutes. If the charger light stays red and the battery still does not wake, take it to a dealer.",
+     "score": 6.291431
+    },
+    {
+     "rank": 4,
+     "id": "kb-112",
+     "title": "Can I use a different charger?",
+     "text": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+     "score": 6.133761
+    },
+    {
+     "rank": 5,
+     "id": "kb-510",
+     "title": "Using the lights",
+     "text": "The front and rear lights run from the main battery. Switch them on with the light button on the display. When the battery is too low for assist, it keeps about 2 hours of reserve for the lights.",
+     "score": 6.102947
+    },
+    {
+     "rank": 6,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 6.071277
+    },
+    {
+     "rank": 7,
+     "id": "kb-507",
+     "title": "Service intervals",
+     "text": "Book the first service after 300 km, then a service every 2,000 km or once a year. A service includes a brake check, a chain wear check, a bolt torque check and a firmware update.",
+     "score": 6.064214
+    },
+    {
+     "rank": 8,
+     "id": "kb-103",
+     "title": "Why the battery loses charge while the bike is switched off",
+     "text": "A battery slowly loses charge even when the bike is off, normally less than 1% per week. If yours loses more, the two usual causes are an armed alarm module and older firmware that keeps Bluetooth awake after switch-off. Both are described in their own articles.",
+     "score": 6.030519
+    },
+    {
+     "rank": 9,
+     "id": "kb-101",
+     "title": "How long does charging take?",
+     "text": "A full charge of the 630 Wh battery takes about 5 hours with the 4 A charger supplied with your bike. Charging from empty to 80% takes about 3 hours. The optional 6 A fast charger shortens a full charge to about 3.5 hours. You can charge the battery on or off the bike.",
+     "score": 5.874495
+    },
+    {
+     "rank": 10,
+     "id": "kb-207",
+     "title": "Error E07: battery voltage",
+     "text": "The battery voltage is outside the controller's range, usually because the battery is almost empty or was just charged in the cold. Charge the battery fully at room temperature. If E07 returns, contact your dealer.",
+     "score": 5.734094
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.8709651086098963,
+     "expected_count": 1.0281231007808986,
+     "expected_f1": 0.7926598540399196,
+     "f1_curve": [
+      0.12903489139010374,
+      0.7926598540399196,
+      0.603033095791845,
+      0.4620096076288854,
+      0.3752198195338198,
+      0.3165107149958985,
+      0.2740840698171068,
+      0.24201362649403613,
+      0.21685371500711884,
+      0.19640857205390208,
+      0.17946977948185713
+     ],
+     "p": [
+      0.8433762192726135,
+      0.12746593356132507,
+      0.00792704802006483,
+      0.005999729968607426,
+      0.0056873224675655365,
+      0.0053669121116399765,
+      0.00533188134431839,
+      0.005008501932024956,
+      0.003817187389358878,
+      0.002982525620609522
+     ],
+     "head_ms": 16.61,
+     "answer_margin": 0.6636249626498159,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.3646452419689923,
+     "expected_count": 0.3718411621196772,
+     "expected_f1": 0.6353547580310077,
+     "f1_curve": [
+      0.6353547580310077,
+      0.349183800883247,
+      0.24198605968682893,
+      0.1821685403915308,
+      0.14613041684856787,
+      0.12205864508064988,
+      0.10483606052693656,
+      0.09190675918414402,
+      0.08183643337722969,
+      0.07375206748262102,
+      0.06711933355710244
+     ],
+     "p": [
+      0.351555198431015,
+      0.014495300129055977,
+      0.0008038507075980306,
+      0.000607348745688796,
+      0.0005755613674409688,
+      0.0005429782904684544,
+      0.0005394171457737684,
+      0.0005065533332526684,
+      0.00038565052091144025,
+      0.00030109737417660654
+     ],
+     "head_ms": 16.66,
+     "answer_margin": -0.2861709571477607,
+     "near_duplicates": [],
+     "f1": 0.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-601"
+    ]
+   }
+  },
+  "why does the motor stop assisting at 25 km/h": {
+   "q": "why does the motor stop assisting at 25 km/h",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-402",
+     "title": "Top assisted speed",
+     "text": "The motor assists up to 25 km/h on EU models and up to 20 mph on US models, as local law requires. Above that speed you can keep pedalling without assist.",
+     "score": 10.527138
+    },
+    {
+     "rank": 2,
+     "id": "kb-203",
+     "title": "Error E02: motor overheating",
+     "text": "The motor has become too hot, usually on a long, steep climb in a high assist level. Assist is reduced until it cools. Stop for about 10 minutes or continue in Eco.",
+     "score": 8.408567
+    },
+    {
+     "rank": 3,
+     "id": "kb-406",
+     "title": "The motor feels weak",
+     "text": "Assist is reduced when the battery is below 10%, when the motor is hot, and in Eco. Also check the tyre pressure and that the brakes are not rubbing. Firmware 2.3 improves assist when starting from a stop.",
+     "score": 8.272086
+    },
+    {
+     "rank": 4,
+     "id": "kb-201",
+     "title": "Error codes on the display",
+     "text": "When the drive system detects a fault, the display shows a code from E01 to E09 and assist stops. Switch the bike off and on again. If the code comes back, look it up in its own article or contact your dealer with the code.",
+     "score": 7.22605
+    },
+    {
+     "rank": 5,
+     "id": "kb-304",
+     "title": "Firmware 2.3 release notes",
+     "text": "Firmware 2.3 stops Bluetooth from keeping the system awake after switch-off, which caused overnight battery drain. It also adds an adjustable walk-assist speed and makes pedal assist respond faster when starting from a stop.",
+     "score": 5.140813
+    },
+    {
+     "rank": 6,
+     "id": "kb-401",
+     "title": "Assist levels explained",
+     "text": "There are four assist levels. Eco adds 50% of your own effort, Tour 100%, Sport 200% and Turbo 300%. Change the level with the plus and minus buttons; lower levels give more range.",
+     "score": 4.86217
+    },
+    {
+     "rank": 7,
+     "id": "kb-202",
+     "title": "Error E01: speed sensor",
+     "text": "The speed sensor on the rear chainstay cannot see the magnet on the wheel. Check that the magnet is still on the spoke and passes within 5 mm of the sensor, then restart the bike.",
+     "score": 4.824009
+    },
+    {
+     "rank": 8,
+     "id": "kb-510",
+     "title": "Using the lights",
+     "text": "The front and rear lights run from the main battery. Switch them on with the light button on the display. When the battery is too low for assist, it keeps about 2 hours of reserve for the lights.",
+     "score": 4.692065
+    },
+    {
+     "rank": 9,
+     "id": "kb-403",
+     "title": "Using walk assist",
+     "text": "Walk assist moves the bike at walking pace when you push it, for example up a ramp. Hold the minus button for 2 seconds, then keep it pressed while you walk beside the bike.",
+     "score": 4.629167
+    },
+    {
+     "rank": 10,
+     "id": "kb-404",
+     "title": "Throttle (US models)",
+     "text": "US models have a thumb throttle that powers the bike up to 20 mph without pedalling. EU models have no throttle because it is not allowed on pedelecs.",
+     "score": 4.628024
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9449457453561935,
+     "expected_count": 1.3068449601307377,
+     "expected_f1": 0.8025823367431125,
+     "f1_curve": [
+      0.05505425464380651,
+      0.8025823367431125,
+      0.6507103816264576,
+      0.5646307826211046,
+      0.4703128240418139,
+      0.3979949760650414,
+      0.345054702518718,
+      0.3046254657535838,
+      0.2727116746611064,
+      0.2468763447726677,
+      0.22553395242365606
+     ],
+     "p": [
+      0.9154549241065979,
+      0.1974359154701233,
+      0.16151121258735657,
+      0.02885500155389309,
+      0.0007251338684000075,
+      0.0004392646951600909,
+      0.0004156892537139356,
+      0.00032625935273244977,
+      0.0002907886519096792,
+      0.00029172361246310174
+     ],
+     "head_ms": 16.95,
+     "answer_margin": 0.747528082099306,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.5435527300743229,
+     "expected_count": 0.5681151560693803,
+     "expected_f1": 0.5135377090498301,
+     "f1_curve": [
+      0.4564472699256771,
+      0.5135377090498301,
+      0.35763403665103893,
+      0.2776279829128052,
+      0.22381595119261344,
+      0.18692522890525334,
+      0.1604842689022105,
+      0.14060452455615866,
+      0.12511041615803478,
+      0.11269465153494834,
+      0.10252279962292313
+     ],
+     "p": [
+      0.5215763449668884,
+      0.0241700392216444,
+      0.01902480237185955,
+      0.0029826106037944555,
+      7.305636972887442e-05,
+      4.424405051395297e-05,
+      4.1868559492286295e-05,
+      3.2858446502359584e-05,
+      2.9285163691383786e-05,
+      2.9379347324720584e-05
+     ],
+     "head_ms": 17.54,
+     "answer_margin": 0.057090439124153014,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-402"
+    ]
+   }
+  },
+  "can I pay monthly": {
+   "q": "can I pay monthly",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-612",
+     "title": "Paying in instalments",
+     "text": "You can pay for a bike in 12 or 24 monthly instalments at checkout, subject to a credit check. There are no fees if every instalment is paid on time.",
+     "score": 9.374709
+    },
+    {
+     "rank": 2,
+     "id": "kb-507",
+     "title": "Service intervals",
+     "text": "Book the first service after 300 km, then a service every 2,000 km or once a year. A service includes a brake check, a chain wear check, a bolt torque check and a firmware update.",
+     "score": 2.086908
+    },
+    {
+     "rank": 3,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 2.035351
+    },
+    {
+     "rank": 4,
+     "id": "kb-603",
+     "title": "Returns within 30 days",
+     "text": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+     "score": 1.42905
+    },
+    {
+     "rank": 5,
+     "id": "kb-609",
+     "title": "GPS tracker",
+     "text": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+     "score": 1.107463
+    },
+    {
+     "rank": 6,
+     "id": "kb-602",
+     "title": "How to make a warranty claim",
+     "text": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+     "score": 0.80398
+    },
+    {
+     "rank": 7,
+     "id": "kb-601",
+     "title": "What the warranty covers",
+     "text": "The frame is covered for 10 years. The motor, battery, display and other components are covered for 2 years; for the battery, cover ends after 2 years or 500 charge cycles, whichever comes first. Wear parts such as tyres, brake pads and chains are not covered.",
+     "score": 0.791059
+    },
+    {
+     "rank": 8,
+     "id": "kb-112",
+     "title": "Can I use a different charger?",
+     "text": "Use only the Quillfoot charger supplied with your bike or the Quillfoot fast charger. Other chargers may not match the battery's charging profile, and damage caused by them is not covered by the warranty.",
+     "score": -0.220771
+    },
+    {
+     "rank": 9,
+     "id": "kb-107",
+     "title": "How far can I ride on one charge?",
+     "text": "Range is 40-120 km on a full battery. It depends mostly on the assist level, rider and cargo weight, hills, wind, tyre pressure and temperature. Riding in Eco on flat roads gives the most range; Turbo on hills gives the least.",
+     "score": -0.291608
+    },
+    {
+     "rank": 10,
+     "id": "kb-101",
+     "title": "How long does charging take?",
+     "text": "A full charge of the 630 Wh battery takes about 5 hours with the 4 A charger supplied with your bike. Charging from empty to 80% takes about 3 hours. The optional 6 A fast charger shortens a full charge to about 3.5 hours. You can charge the battery on or off the bike.",
+     "score": -0.524032
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.7203260291197995,
+     "expected_count": 0.7203382152852612,
+     "expected_f1": 0.7203172356127477,
+     "f1_curve": [
+      0.27967397088020085,
+      0.7203172356127477,
+      0.48021556335117077,
+      0.3601645262078913,
+      0.2881325785712876,
+      0.24011098440920628,
+      0.20580969757596157,
+      0.18008370927151618,
+      0.16007448844247774,
+      0.14406710001190579,
+      0.13097013424918205
+     ],
+     "p": [
+      0.7203212976455688,
+      6.21270555711817e-06,
+      5.69474468647968e-06,
+      1.9340998278494226e-06,
+      1.0915923667198513e-06,
+      6.358467317113536e-07,
+      6.201963174135017e-07,
+      1.0337764422274631e-07,
+      9.052221372485292e-08,
+      6.02024243789856e-08
+     ],
+     "head_ms": 17.13,
+     "answer_margin": 0.4406432647325469,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.2059173549769551,
+     "expected_count": 0.2059177057201665,
+     "expected_f1": 0.7940826450230453,
+     "f1_curve": [
+      0.7940826450230453,
+      0.2059158854786824,
+      0.13727767201600047,
+      0.10295854087778998,
+      0.08236691588976566,
+      0.0686391371933304,
+      0.05883356735515907,
+      0.051479389028055565,
+      0.045759460873950296,
+      0.041183517827113755,
+      0.037439563695136714
+     ],
+     "p": [
+      0.20591600239276886,
+      6.255179982872505e-07,
+      5.733674584007531e-07,
+      1.9473149848181492e-07,
+      1.0990501664309704e-07,
+      6.401905494612947e-08,
+      6.244332695359844e-08,
+      1.0408392370209185e-08,
+      9.114066834570167e-09,
+      6.061361190745629e-09
+     ],
+     "head_ms": 17.76,
+     "answer_margin": -0.5881667595443629,
+     "near_duplicates": [],
+     "f1": 0.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-612"
+    ]
+   }
+  },
+  "error E02 on a long climb": {
+   "q": "error E02 on a long climb",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-203",
+     "title": "Error E02: motor overheating",
+     "text": "The motor has become too hot, usually on a long, steep climb in a high assist level. Assist is reduced until it cools. Stop for about 10 minutes or continue in Eco.",
+     "score": 11.84343
+    },
+    {
+     "rank": 2,
+     "id": "kb-202",
+     "title": "Error E01: speed sensor",
+     "text": "The speed sensor on the rear chainstay cannot see the magnet on the wheel. Check that the magnet is still on the spoke and passes within 5 mm of the sensor, then restart the bike.",
+     "score": 6.695942
+    },
+    {
+     "rank": 3,
+     "id": "kb-201",
+     "title": "Error codes on the display",
+     "text": "When the drive system detects a fault, the display shows a code from E01 to E09 and assist stops. Switch the bike off and on again. If the code comes back, look it up in its own article or contact your dealer with the code.",
+     "score": 6.448356
+    },
+    {
+     "rank": 4,
+     "id": "kb-205",
+     "title": "Error E04: throttle fault",
+     "text": "The throttle (US models only) was pressed while the bike was switching on, or it is stuck. Release the throttle and restart. If E04 returns with the throttle released, the throttle needs replacing.",
+     "score": 5.751349
+    },
+    {
+     "rank": 5,
+     "id": "kb-204",
+     "title": "Error E03: battery communication",
+     "text": "The display cannot communicate with the battery. Remove the battery, check that the contacts on the battery and the frame are clean and dry, refit it firmly and restart.",
+     "score": 5.692492
+    },
+    {
+     "rank": 6,
+     "id": "kb-206",
+     "title": "Error E05: torque sensor",
+     "text": "The torque sensor measured pressure on the pedals while the bike was switching on and could not calibrate. Take your feet off the pedals and restart the bike. If E05 stays after a restart without pedal pressure, contact your dealer.",
+     "score": 5.533456
+    },
+    {
+     "rank": 7,
+     "id": "kb-208",
+     "title": "Error E09: display connection",
+     "text": "The display lost its connection to the motor controller. Check that the display cable plug on the handlebar is pushed fully in, then restart.",
+     "score": 5.187046
+    },
+    {
+     "rank": 8,
+     "id": "kb-207",
+     "title": "Error E07: battery voltage",
+     "text": "The battery voltage is outside the controller's range, usually because the battery is almost empty or was just charged in the cold. Charge the battery fully at room temperature. If E07 returns, contact your dealer.",
+     "score": 4.974836
+    },
+    {
+     "rank": 9,
+     "id": "kb-306",
+     "title": "The display does not turn on",
+     "text": "Check that the battery is charged, locked in place and switched on. Press the display's power button for 2 seconds. If the display stays dark, check that its cable is plugged in under the handlebar.",
+     "score": 4.629295
+    },
+    {
+     "rank": 10,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 4.406387
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.9894401918318683,
+     "expected_count": 1.0111565051479823,
+     "expected_f1": 0.981995932758759,
+     "f1_curve": [
+      0.010559808168131766,
+      0.981995932758759,
+      0.6605202635613009,
+      0.498549930591799,
+      0.3999095434744309,
+      0.3340114688454407,
+      0.2867951862213471,
+      0.2512310383467475,
+      0.22350733456824862,
+      0.20127703799732694,
+      0.1830647072223797
+     ],
+     "p": [
+      0.9892051219940186,
+      0.009305519051849842,
+      0.005971455946564674,
+      0.001737292273901403,
+      0.001566729974001646,
+      0.0011795919854193926,
+      0.0006376291858032346,
+      0.00043568992987275124,
+      0.00023773022985551506,
+      0.00016041069466155022
+     ],
+     "head_ms": 19.19,
+     "answer_margin": 0.9714361245906272,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 1,
+     "answerability": 0.9024301412276821,
+     "expected_count": 0.9044350127209485,
+     "expected_f1": 0.901545075943293,
+     "f1_curve": [
+      0.09756985877231791,
+      0.901545075943293,
+      0.601629028178648,
+      0.45154081512426214,
+      0.3613375411964209,
+      0.3011887372075585,
+      0.25821080387075784,
+      0.22596213418818148,
+      0.20087365599616744,
+      0.18079779347191505,
+      0.16436976125356975
+     ],
+     "p": [
+      0.9022130370140076,
+      0.0009448156924918294,
+      0.000604471133556217,
+      0.0001751897798385471,
+      0.000157965871039778,
+      0.00011889120651176199,
+      6.423531885957345e-05,
+      4.388385059428401e-05,
+      2.394053626630921e-05,
+      1.615297696844209e-05
+     ],
+     "head_ms": 18.9,
+     "answer_margin": 0.8039752171709751,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-203"
+    ]
+   }
+  },
+  "how to fix a puncture on the rear wheel": {
+   "q": "how to fix a puncture on the rear wheel",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-502",
+     "title": "Fixing a flat tyre",
+     "text": "Switch the bike off and remove the battery. Open the quick release or the thru-axle, remove the wheel, and replace or patch the inner tube. On the rear wheel, note how the chain runs before you take the wheel out.",
+     "score": 9.638124
+    },
+    {
+     "rank": 2,
+     "id": "kb-501",
+     "title": "Recommended tyre pressure",
+     "text": "Inflate the tyres to 2.0-3.5 bar (30-50 psi), using the higher end for heavier riders or cargo. Check the pressure every week; low pressure reduces range and increases the risk of punctures.",
+     "score": 6.393785
+    },
+    {
+     "rank": 3,
+     "id": "kb-508",
+     "title": "Washing your e-bike",
+     "text": "Wash the bike with a bucket, a sponge and a mild bike cleaner. Remove the battery first and never use a pressure washer, which can force water into the bearings and the motor.",
+     "score": 5.209517
+    },
+    {
+     "rank": 4,
+     "id": "kb-202",
+     "title": "Error E01: speed sensor",
+     "text": "The speed sensor on the rear chainstay cannot see the magnet on the wheel. Check that the magnet is still on the spoke and passes within 5 mm of the sensor, then restart the bike.",
+     "score": 4.812435
+    },
+    {
+     "rank": 5,
+     "id": "kb-303",
+     "title": "Updating your bike's firmware",
+     "text": "Firmware updates are installed from the Quillfoot app over Bluetooth. Charge the battery above 30%, keep the phone next to the bike and do not switch the bike off; an update takes about 10 minutes.",
+     "score": 4.201039
+    },
+    {
+     "rank": 6,
+     "id": "kb-602",
+     "title": "How to make a warranty claim",
+     "text": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+     "score": 3.494208
+    },
+    {
+     "rank": 7,
+     "id": "kb-503",
+     "title": "When to replace brake pads",
+     "text": "Your bike has hydraulic disc brakes. Replace the pads when the pad material is thinner than 1.5 mm, or if the brakes squeal or lose power after cleaning. E-bikes wear pads faster than ordinary bikes.",
+     "score": 3.465757
+    },
+    {
+     "rank": 8,
+     "id": "kb-506",
+     "title": "Chain care",
+     "text": "Clean and lubricate the chain every 300 km, or after riding in the rain. E-bike chains carry more force and wear faster, so have the chain checked for wear at every service.",
+     "score": 3.455826
+    },
+    {
+     "rank": 9,
+     "id": "kb-403",
+     "title": "Using walk assist",
+     "text": "Walk assist moves the bike at walking pace when you push it, for example up a ramp. Hold the minus button for 2 seconds, then keep it pressed while you walk beside the bike.",
+     "score": 2.551723
+    },
+    {
+     "rank": 10,
+     "id": "kb-605",
+     "title": "Delivery and assembly",
+     "text": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+     "score": 2.488141
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 1,
+     "answerability": 0.7703739165546444,
+     "expected_count": 0.7799237219095783,
+     "expected_f1": 0.7643102259624937,
+     "f1_curve": [
+      0.2296260834453556,
+      0.7643102259624937,
+      0.5155248119780778,
+      0.38760388953245484,
+      0.31054190178213775,
+      0.2589957099596853,
+      0.22210829756098985,
+      0.19442365713145224,
+      0.17287942089225028,
+      0.1556282379900759,
+      0.14150820347105694
+     ],
+     "p": [
+      0.7674883604049683,
+      0.010130799375474453,
+      0.0012483667815104127,
+      0.0006173088913783431,
+      0.00020866650447715074,
+      5.960185808362439e-05,
+      5.685513679054566e-05,
+      5.5666845582891256e-05,
+      1.119071021093987e-05,
+      1.0003594070440158e-05
+     ],
+     "head_ms": 18.68,
+     "answer_margin": 0.534684142517138,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.25038809068386886,
+     "expected_count": 0.2507029755418251,
+     "expected_f1": 0.7496119093161313,
+     "f1_curve": [
+      0.7496119093161313,
+      0.24933649829776577,
+      0.16688523427171018,
+      0.1252379796691643,
+      0.10022226170166164,
+      0.08353021558795062,
+      0.07160217226002134,
+      0.06265546396432654,
+      0.055696508124174586,
+      0.05012822000908171,
+      0.04557215431756877
+     ],
+     "p": [
+      0.24944138526916504,
+      0.0010293792001903057,
+      0.00012583064381033182,
+      6.218710041139275e-05,
+      2.1013134755776264e-05,
+      6.001221663609613e-06,
+      5.724643870053114e-06,
+      5.604991201835219e-06,
+      1.126726715483528e-06,
+      1.0072019449580694e-06
+     ],
+     "head_ms": 19.14,
+     "answer_margin": -0.5002754110183656,
+     "near_duplicates": [],
+     "f1": 0.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": [
+     "kb-502"
+    ]
+   }
+  },
+  "do you offer a student discount": {
+   "q": "do you offer a student discount",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-612",
+     "title": "Paying in instalments",
+     "text": "You can pay for a bike in 12 or 24 monthly instalments at checkout, subject to a credit check. There are no fees if every instalment is paid on time.",
+     "score": -0.476241
+    },
+    {
+     "rank": 2,
+     "id": "kb-401",
+     "title": "Assist levels explained",
+     "text": "There are four assist levels. Eco adds 50% of your own effort, Tour 100%, Sport 200% and Turbo 300%. Change the level with the plus and minus buttons; lower levels give more range.",
+     "score": -1.375054
+    },
+    {
+     "rank": 3,
+     "id": "kb-603",
+     "title": "Returns within 30 days",
+     "text": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+     "score": -1.438355
+    },
+    {
+     "rank": 4,
+     "id": "kb-601",
+     "title": "What the warranty covers",
+     "text": "The frame is covered for 10 years. The motor, battery, display and other components are covered for 2 years; for the battery, cover ends after 2 years or 500 charge cycles, whichever comes first. Wear parts such as tyres, brake pads and chains are not covered.",
+     "score": -2.171745
+    },
+    {
+     "rank": 5,
+     "id": "kb-609",
+     "title": "GPS tracker",
+     "text": "The optional GPS tracker shows the bike's location in the app and alerts you if the bike moves. It needs a mobile data subscription after the first free year.",
+     "score": -2.221452
+    },
+    {
+     "rank": 6,
+     "id": "kb-605",
+     "title": "Delivery and assembly",
+     "text": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+     "score": -2.705026
+    },
+    {
+     "rank": 7,
+     "id": "kb-602",
+     "title": "How to make a warranty claim",
+     "text": "Contact the dealer where you bought the bike, or use the online claim form. You will need your proof of purchase, the frame serial number and a short description or photo of the fault.",
+     "score": -2.825288
+    },
+    {
+     "rank": 8,
+     "id": "kb-307",
+     "title": "Ride history and trip data",
+     "text": "The Quillfoot app records distance, speed, assist use and battery consumption for every ride. Rides sync when the app connects to the bike and can be exported as GPX files.",
+     "score": -2.988733
+    },
+    {
+     "rank": 9,
+     "id": "kb-204",
+     "title": "Error E03: battery communication",
+     "text": "The display cannot communicate with the battery. Remove the battery, check that the contacts on the battery and the frame are clean and dry, refit it firmly and restart.",
+     "score": -3.071804
+    },
+    {
+     "rank": 10,
+     "id": "kb-507",
+     "title": "Service intervals",
+     "text": "Book the first service after 300 km, then a service every 2,000 km or once a year. A service includes a brake check, a chain wear check, a bolt torque check and a firmware update.",
+     "score": -3.088458
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 0,
+     "answerability": 1.397663974696136e-07,
+     "expected_count": 1.3976640356183623e-07,
+     "expected_f1": 0.9999998602336021,
+     "f1_curve": [
+      0.9999998602336021,
+      8.247928760126254e-08,
+      6.616921060812742e-08,
+      5.710951003252059e-08,
+      4.7317318160365686e-08,
+      4.067609906296276e-08,
+      3.531772467538729e-08,
+      3.122285341048295e-08,
+      2.7966299986213834e-08,
+      2.5333930476036958e-08,
+      2.3176353737992578e-08
+     ],
+     "p": [
+      8.247928917626268e-08,
+      1.6774528432961233e-08,
+      1.4965204186978553e-08,
+      4.074275139487327e-09,
+      3.735001641302915e-09,
+      1.5837390288098163e-09,
+      1.2793771597685577e-09,
+      9.569361969496981e-10,
+      8.213023594549895e-10,
+      8.002931095596466e-10
+     ],
+     "head_ms": 17.73,
+     "answer_margin": -0.9999997777543145,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 1.407210710613913e-08,
+     "expected_count": 1.4072107167896475e-08,
+     "expected_f1": 0.9999999859278932,
+     "f1_curve": [
+      0.9999999859278932,
+      8.304263039015326e-09,
+      6.662117438830722e-09,
+      5.7499588891304045e-09,
+      4.764051513722158e-09,
+      4.095393565874843e-09,
+      3.5558960819225423e-09,
+      3.1436119547035924e-09,
+      2.8157322684932365e-09,
+      2.5506972792579013e-09,
+      2.333465875986656e-09
+     ],
+     "p": [
+      8.30426305498122e-09,
+      1.6889131204678165e-09,
+      1.5067416203606854e-09,
+      4.102110040538065e-10,
+      3.7605191183232023e-10,
+      1.594555876227588e-10,
+      1.288115308861748e-10,
+      9.634738840080814e-11,
+      8.269118723092106e-11,
+      8.057592093546617e-11
+     ],
+     "head_ms": 17.8,
+     "answer_margin": -0.9999999776236301,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": []
+   }
+  },
+  "can I rent a bike for the weekend": {
+   "q": "can I rent a bike for the weekend",
+   "articles": [
+    {
+     "rank": 1,
+     "id": "kb-603",
+     "title": "Returns within 30 days",
+     "text": "You can return a bike within 30 days of delivery for a full refund if it has been ridden less than 100 km and is undamaged. Contact us to arrange collection; we pay for the return shipping.",
+     "score": 5.959268
+    },
+    {
+     "rank": 2,
+     "id": "kb-612",
+     "title": "Paying in instalments",
+     "text": "You can pay for a bike in 12 or 24 monthly instalments at checkout, subject to a credit check. There are no fees if every instalment is paid on time.",
+     "score": 5.362741
+    },
+    {
+     "rank": 3,
+     "id": "kb-110",
+     "title": "Taking your bike on a plane or train",
+     "text": "Airlines do not accept lithium batteries above 160 Wh, so the 630 Wh battery cannot travel by air, either in the cabin or as checked baggage. Many trains accept e-bikes; check your rail operator's rules before you travel.",
+     "score": 4.663414
+    },
+    {
+     "rank": 4,
+     "id": "kb-608",
+     "title": "The alarm module",
+     "text": "The alarm sounds when the bike is moved while armed. Arm and disarm it in the Quillfoot app or with the key fob. When armed, the alarm draws about 2% of the battery per day, so disarm it before storing the bike for a long time.",
+     "score": 4.565551
+    },
+    {
+     "rank": 5,
+     "id": "kb-613",
+     "title": "Carrying your bike on a car rack",
+     "text": "Use a rack rated for e-bikes and for the bike's weight of 26 kg. Remove the battery and the display before driving, and carry the battery inside the car.",
+     "score": 4.323943
+    },
+    {
+     "rank": 6,
+     "id": "kb-301",
+     "title": "Pairing your bike with the Quillfoot app",
+     "text": "Turn on Bluetooth on your phone, then hold the mode button on the display for 5 seconds until it shows PAIR. Open the Quillfoot app, tap Add bike and choose your bike from the list. Pairing works with iOS 16 and Android 12 or later.",
+     "score": 4.177257
+    },
+    {
+     "rank": 7,
+     "id": "kb-605",
+     "title": "Delivery and assembly",
+     "text": "Bikes arrive about 90% assembled. You need to straighten and tighten the handlebar, fit the pedals and the front wheel, and charge the battery. The tools you need are in the box; assembly takes about 30 minutes.",
+     "score": 4.10474
+    },
+    {
+     "rank": 8,
+     "id": "kb-103",
+     "title": "Why the battery loses charge while the bike is switched off",
+     "text": "A battery slowly loses charge even when the bike is off, normally less than 1% per week. If yours loses more, the two usual causes are an armed alarm module and older firmware that keeps Bluetooth awake after switch-off. Both are described in their own articles.",
+     "score": 3.714005
+    },
+    {
+     "rank": 9,
+     "id": "kb-610",
+     "title": "If your bike is stolen",
+     "text": "Report the theft to the police with your frame serial number, mark the bike as stolen in the Quillfoot app, and contact your insurer. If the bike has a GPS tracker, give its last location to the police.",
+     "score": 3.574895
+    },
+    {
+     "rank": 10,
+     "id": "kb-105",
+     "title": "Storing your bike over winter",
+     "text": "Store the battery indoors at 10-20 \u00b0C with 40-60% charge. Check it once a month and top it up if it falls below 30%. Never store the battery empty: after several weeks it can deep-discharge and switch into protection mode.",
+     "score": 3.492305
+    }
+   ],
+   "decisions": {
+    "help_centre": {
+     "k": 0,
+     "answerability": 0.013410959370518182,
+     "expected_count": 0.013467579375176918,
+     "expected_f1": 0.9865890406294814,
+     "f1_curve": [
+      0.9865890406294814,
+      0.007681858767630536,
+      0.0069114052685816186,
+      0.0055712783876781915,
+      0.0047187048391895865,
+      0.004074394413637256,
+      0.0035872653934739345,
+      0.003211306152445786,
+      0.002886898644871942,
+      0.0026210217705018046,
+      0.0024007008643149997
+     ],
+     "p": [
+      0.007696648593991995,
+      0.0026887920685112476,
+      0.000773746520280838,
+      0.0006528280209749937,
+      0.0004250344936735928,
+      0.00033105636248365045,
+      0.00028881040634587407,
+      0.00014484346320386976,
+      0.00011322854697937146,
+      9.803207649383694e-05
+     ],
+     "head_ms": 18.25,
+     "answer_margin": -0.9789071818618509,
+     "near_duplicates": [],
+     "f1": 1.0
+    },
+    "trec_dl": {
+     "k": 0,
+     "answerability": 0.0013615686531888243,
+     "expected_count": 0.0013621476281196754,
+     "expected_f1": 0.9986384313468109,
+     "f1_curve": [
+      0.9986384313468109,
+      0.000780173072728964,
+      0.0007010061914936597,
+      0.0005647421012814526,
+      0.00047810630092769087,
+      0.00041269672340275496,
+      0.00036326972880033784,
+      0.00032513500380792945,
+      0.0002922522656268827,
+      0.00026530902146011437,
+      0.00024298608123428245
+     ],
+     "p": [
+      0.0007803243934176862,
+      0.00027137238066643476,
+      7.795744022587314e-05,
+      6.576742453034967e-05,
+      4.281021756469272e-05,
+      3.334170833113603e-05,
+      2.9085882488288917e-05,
+      1.4585202734451741e-05,
+      1.1401361916796304e-05,
+      9.87104340310907e-06
+     ],
+     "head_ms": 17.93,
+     "answer_margin": -0.9978582582740819,
+     "near_duplicates": [],
+     "f1": 1.0
+    }
+   },
+   "reranker_ms": 0,
+   "gold": {
+    "split": "calibration",
+    "relevant": []
+   }
+  }
+ }
+}

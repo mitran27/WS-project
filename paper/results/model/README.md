@@ -62,7 +62,7 @@ Compared with the fallback, the same model with its learned residual at zero:
 - **Count MAE:** +0.26, 95% CI [−0.38, +0.90], p = 0.43.
 - **F1:** −0.008, 95% CI [−0.022, +0.005], p = 0.24.
 
-So DecisionRanker's decisions are far better calibrated than the MS MARCO Platt fit it starts from, and on these test years the gain comes from the dense-label calibration: we detected no further improvement from the trained head. Development studies run after the test (paper, Section 5.8) found that pretraining the head on the LLM teachers' count distributions keeps F1 and answerability while lowering count error; DecisionRanker v2 packages that recipe (`v2-dev/` on Hugging Face).
+So DecisionRanker's decisions are far better calibrated than the MS MARCO Platt fit it starts from, and on these test years the gain comes from the dense-label calibration: we detected no further improvement from the trained head. Development studies run after the test (paper, Section 5.7 and Appendix G) found that pretraining the head on the LLM teachers' count distributions keeps F1 and answerability while lowering count error; DecisionRanker v2 packages that recipe (`v2-dev/` on Hugging Face).
 
 `reliability_dl19_dl20.png` shows reliability on judged passages and the predicted against judged count per query. `calibration.json` has the numbers, including DL 2021.
 
@@ -112,6 +112,6 @@ m.save("checkpoints/decisionranker-mydomain")
 ## Limits
 
 - **Calibration domain:** TREC-style judgements on BM25 top-100 pools of MS MARCO passages. On DL 2019–20 the head is under-confident between p = 0.1 and 0.5, and it under-predicts the count for queries with many relevant passages.
-- **Decision model:** the return count assumes passages are independent given p_i. Near-duplicates in the returned list are flagged, not removed, by default: a learned diversity head that replaced them added distinct relevant passages but cost F1 beyond our guard, and so would a perfect duplicate detector. The `diversify` switch adds 0.11 distinct relevant answers per query for −0.004 F1 on DL 2021–23 (paper, Appendix E).
+- **Decision model:** the return count assumes passages are independent given p_i. Near-duplicates in the returned list are flagged, not removed, by default: a learned diversity head that replaced them added distinct relevant passages but cost F1 beyond our guard, and so would a perfect duplicate detector. The `diversify` switch adds 0.11 distinct relevant answers per query for −0.004 F1 on DL 2021–23 (`paper/results/diversity` in the code repository).
 - **Speed:** on CPU the frozen 400M reranker dominates the cost. Use a GPU for interactive latency.
 - **Scope:** English only. It was tested on 97 held-out queries; the intervals above are wide.
