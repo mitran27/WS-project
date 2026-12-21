@@ -74,10 +74,14 @@ class Beir:
         calib = test if self.calib_split == "test" else self._qrels(self.calib_split)
         rng = random.Random(SEED)
         pick_c = rng.sample(sorted(q for q in calib if q in text), N_CALIB)
-        pick_h = rng.sample(sorted(q for q in test if q in text and q not in pick_c), N_HELDOUT)
+        rest = sorted(q for q in test if q in text and q not in pick_c)
+        pick_h = rng.sample(rest, min(N_HELDOUT, len(rest)))     # TREC-COVID and Touché have under 64 queries
         row = lambda q, rel: {"id": q, "q": " ".join(text[q].split()), "relevant": sorted(rel[q])}   # noqa: E731
         self.calibration = [row(q, calib) for q in pick_c]
         self.heldout = [row(q, test) for q in pick_h]
+        # validation (method choice only): 50 more test queries, disjoint from both; none left for TREC-COVID, Touché
+        rest_v = sorted(q for q in test if q in text and q not in pick_c and q not in pick_h)
+        self.validation = [row(q, test) for q in random.Random(SEED + 1).sample(rest_v, min(N_HELDOUT, len(rest_v)))]
         self.gold = {x["q"].casefold(): (x["relevant"], split)
                      for split, rows in (("calibration", self.calibration), ("heldout", self.heldout)) for x in rows}
         self.loaded = True
@@ -137,3 +141,13 @@ def all_domains() -> list[Beir]:
                  "NFCorpus: 3,633 medical articles, searched with plain-language health questions", "dev"),
             Beir("finance", "fiqa", "Finance", "posts",
                  "FiQA: 57,638 finance forum posts, searched with personal-finance questions", "test")]
+
+
+def extra_domains() -> list[Beir]:
+    """The other ten BEIR collections with a Part I index: unseen-collection check only, not on the page."""
+    spec = [("arguana", "ArguAna", "arguments"), ("climate-fever", "Climate-FEVER", "Wikipedia articles"),
+            ("dbpedia-entity", "DBpedia", "entities"), ("fever", "FEVER", "Wikipedia articles"),
+            ("hotpotqa", "HotpotQA", "Wikipedia articles"), ("nq", "NQ", "Wikipedia passages"),
+            ("quora", "Quora", "questions"), ("scidocs", "SciDocs", "paper abstracts"),
+            ("trec-covid", "TREC-COVID", "COVID-19 papers"), ("webis-touche2020", "Touché-2020", "arguments")]
+    return [Beir(b, b, n, u, f"{n} (BEIR)", "dev" if b == "dbpedia-entity" else "test") for b, n, u in spec]

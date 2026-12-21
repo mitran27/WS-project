@@ -16,7 +16,7 @@ import sys
 import numpy as np
 import torch
 
-from decisionranker.app.domains import all_domains
+from decisionranker.app.domains import all_domains, extra_domains
 from decisionranker.model import KMAX, DecisionRanker
 
 
@@ -33,7 +33,9 @@ def main() -> None:
     m = DecisionRanker.load()
     trec = m.offset
     out, rows = {"model": f'{m.info["name"]} {m.info["version"]}', "trec_dl_offset": trec, "collections": {}}, []
-    for d in all_domains():
+    doms = all_domains() + (extra_domains() if "--all" in sys.argv else [])
+    for d in doms:
+        print(f"{d.name} ...", file=sys.stderr, flush=True)
         d.load()
         cal = d.pools(m, d.calibration, "calibration")
         refit = m.recalibrate([(H, R, y) for _, H, R, y in cal], f"{d.name} ({len(cal)} labelled queries)")
@@ -71,6 +73,7 @@ def main() -> None:
             "per_query": per}
         print(f"{d.name}: offset {refit:.3f}, best fixed k {best_k}, F1 trec {mean('trec_dl', 'f1'):.3f} "
               f"refit {mean('refit', 'f1'):.3f} fixed {mean('fixed', 'f1'):.3f}", file=sys.stderr, flush=True)
+        d.index = d.offsets = d.titles = None          # free the big corpora before the next collection
 
     rng = np.random.default_rng(13)
     keys = sorted({k for k, _ in rows})
