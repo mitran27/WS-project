@@ -62,7 +62,8 @@ def fit(zs: list, ys: list, slope: bool, c0: float) -> tuple[float, float]:
     return float(s.detach()), float(c.detach())
 
 
-def main() -> None:
+def load():
+    """Per collection: rows with the released logit z (offset 0), labels and the reranker order."""
     m = DecisionRanker.load()
     trec = m.offset
     data = {}
@@ -79,6 +80,12 @@ def main() -> None:
             rows.append({"split": r["split"], "qid": r["qid"], "ids": ids, "R": R, "z": z, "rel": rel & set(ids),
                          "y": np.array([1.0 if x in rel else 0.0 for x in ids]), "order": report_order(R, np.array(ids))})
         data[d["beir"]] = {"name": d["name"], "rows": rows}
+    return data, trec
+
+
+def main() -> None:
+    m = DecisionRanker.load()
+    data, trec = load()
 
     def decide(r, s, c):
         p = 1 / (1 + np.exp(-(s * r["z"] + c)))
