@@ -1,6 +1,6 @@
 # Part I: bi-encoders vs cross-encoders
 
-The course's Project 16 study. Every model reranks exactly the same BM25 top-100 candidates, so differences come from the encoder alone.
+The course's Project 16 study. Every model reranks exactly the same candidates, so differences come from the encoder alone: BM25's top 100 from our index (MS MARCO dev, BEIR, BRIGHT, FreshStack, the course-subset TREC DL runs), or, on TREC DL's full collections, the official lists (top 1,000 passages, top 100 documents).
 
 - **Published encoders:** eleven bi- and cross-encoders plus ColBERTv2, from their released weights at pinned revisions.
 - **Our own encoders:** a ModernBERT bi-encoder and cross-encoder on the same backbone, data and hard negatives, then with identical supervision (comparison 12) and distilled from Ettin-400m (comparison 13).

@@ -4,9 +4,12 @@ DecisionRanker keeps a frozen Ettin-400m cross-encoder (the best reranker in our
 
 ```bash
 python part2_training/reproduce.py                 # the training steps in the paper's order, and what each needs
+python part2_training/reproduce.py check           # are the cached teacher outputs present?
 python part2_training/reproduce.py all             # run them (the GPU steps expect an H100 or A100)
 python part2_training/check_weights.py --hf        # the released weights are exactly the training output
 ```
+
+**Prerequisite: the teacher caches.** `phase1`, `dense`, `prepare` and the grid read cached teacher outputs under `work/teachers/`, which are not distributed because they hold or derive from MS MARCO text. `reproduce.py all` checks for them first and stops with the rebuild command if any is missing: `python train.py teachers` for Jev and Gemini (paid OpenRouter API, key in `OPENROUTER_API_KEY`; our whole collection, including the 46k extra pools of the post-test study, cost $19.83, and spending stops at `RERANK_API_MAX_USD`, default 18), `python main.py qteach laya qtrain calib seldev` for Laya (GPU), and `python main.py qrrteach` for the screened rerankers (CPU).
 
 `check_weights.py` rebuilds the released head from the training run's output (`work/round3/replay_h100/heavy-labels-13.pt`, step 100). It loads it into the head architecture (4 attention blocks, width 1024, 8 heads, 51,439,620 parameters) and compares every tensor with `checkpoints/decisionranker/head.pt` and with the Hugging Face copy. All three are identical.
 
