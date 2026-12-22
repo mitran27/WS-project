@@ -1,4 +1,4 @@
-"""Part III: run the released DecisionRanker in the support answer engine.
+"""Part II application: run the released DecisionRanker in the support answer engine.
 
     python inference/run.py --replay   # start here: the page from the 24 recorded answers; no weights, no reranker
     python inference/run.py            # get the weights (Hugging Face), score the help centre, check the paper
