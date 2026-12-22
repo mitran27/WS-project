@@ -1,4 +1,4 @@
-# LayaRanker-Q results · backbone `ettin-reranker-400m-v1-L512`
+# Phase 1 results (MS MARCO labels) · backbone `ettin-reranker-400m-v1-L512`
 
 Ranking is the frozen reranker's in every decision-head row; attn_rank may reorder and has its own table below (identical runs checked: seldev yes, val yes, dev yes, dl19 yes, dl20 yes, calib yes).
 
