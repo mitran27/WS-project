@@ -5,6 +5,8 @@ CS-GY 6913 Web Search Engines (Prof. Torsten Suel), NYU Tandon, Fall 2026 · Pro
 
 [Paper (PDF)](paper/main.pdf) · [Code supplement](paper/SUPPLEMENT.md) · [Where every number comes from](paper/SOURCES.md) · [Model card](results/model/README.md)
 
+Results at a glance: [results/README.md](results/README.md), also as [results/README.pdf](results/README.pdf) for any viewer. The paper PDF contains every result.
+
 A reranker sorts candidates but makes no decision: it cannot say whether any result answers the query or where the answer list should end. **DecisionRanker** keeps a frozen cross-encoder's ranking and adds a 51.4M-parameter self-attention head that reads all candidates of a query at once. For every query it returns:
 
 - a calibrated probability that each passage is relevant;
@@ -125,7 +127,10 @@ To try it in a browser, run `python main.py serve` and open http://127.0.0.1:800
 
 A third mode, `python main.py serve --replay`, serves the live model's recorded answers to the 24 labelled questions (`inference/decisionranker/app/replay.json`), so the page runs on any computer without the weights; it says on the page that it is a replay. The paper's screenshots are of the live model (`python inference/screenshots.py`).
 
-<p align="center"><img src="paper/figs/app-bike.png" width="820" alt="The answer engine running DecisionRanker live on a held-out help-centre question: one article returned, the rest below the cutoff"></p>
+
+<p align="center"><img src="inference/screenshots/app-bike.png" width="820" alt="The answer engine running DecisionRanker live on a held-out help-centre question: one article returned, the rest below the cutoff"></p>
+
+More screenshots, from the science, health and finance collections and a question with no answer: [inference/README.md](inference/README.md#screenshots).
 
 ## Training and reproducing the paper
 
