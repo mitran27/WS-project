@@ -1,4 +1,4 @@
-# DecisionRanker: A Calibrated Decision Layer for Frozen Rerankers
+# DecisionRanker: A Calibrated Decision Layer for Rerankers
 
 **Mitran Ramesh Kumar, Sanchusri Kavitha Babu**
 CS-GY 6913 Web Search Engines (Prof. Torsten Suel), NYU Tandon, Fall 2026 · Project 16
