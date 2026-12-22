@@ -1,12 +1,6 @@
-"""File formats shared by every stage and by both team members.
+"""File formats shared by every stage.
 
-Candidate files are the contract between retrieval, feature caching, training and
-the baselines. Each row is
-
-    qid <tab> pid <tab> bm25_rank <tab> bm25_score <tab> grade
-
-where `grade` is the judged relevance grade, or -1 (`UNJUDGED`) when the passage
-has no judgment. Rows for one query are contiguous and in BM25 rank order.
+Candidate rows: qid <tab> pid <tab> bm25_rank <tab> bm25_score <tab> grade (-1 = unjudged).
 Run files use the standard six-column TREC format.
 """
 

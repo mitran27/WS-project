@@ -1,22 +1,13 @@
 """Command line for the whole pipeline. Run `python main.py -h` for the stage list.
 
 Typical order:
-    python main.py index                      build the BM25 index
-    python main.py splits                     train / val / calib query lists
-    python main.py retrieve all               top-100 BM25 candidates per split
-    python main.py groups                     sampled training groups
-    python main.py fullpool                   training pools over the full 8.8M collection (train500)
-    python main.py insertpos                  positives BM25 missed, with their exact BM25 score
-    python main.py teacher bench | score      cross-encoder ensemble teacher (A100)
-    python main.py gate val --base A1 A2 --new B1 B2      promotion gate (qid-clustered bootstrap)
+    python main.py index | splits | retrieve all | groups | fullpool | insertpos
+    python main.py teacher bench | score
     python main.py encode train val calib dev dl19 dl20
-    python main.py train candidate            (and pointwise, ffn_control)
-    python main.py finetune candidate         LoRA backbone + head, end to end
+    python main.py train candidate | finetune candidate
     python main.py predict <ckpt> dev dl19 dl20
     python main.py calibrate <ckpt> --fit calib --apply dev dl19 dl20
     python main.py evaluate dev runA runB --baseline runA
-    python main.py baseline bge|minilm dev dl19 dl20
-    python main.py stability <ckpt> dl19
 """
 
 from __future__ import annotations
@@ -569,7 +560,7 @@ def main(argv=None) -> None:
     s.add_argument("splits", nargs="+"); s.add_argument("--pools-from", default="ettin-reranker-400m-v1-L512")
     s.add_argument("--shuffle", action="store_true", help="also score each pool with its passages shuffled")
     s.add_argument("--limit", type=int); s.set_defaults(fn=cmd_qllm)
-    s = sub.add_parser("qexport", help="LLM-teacher pools with text for the Modal teachers (same pools as qllm)")
+    s = sub.add_parser("qexport", help="LLM-teacher pools with text for the LLM teachers (same pools as qllm)")
     s.add_argument("splits", nargs="+"); s.add_argument("--pools-from", default="ettin-reranker-400m-v1-L512")
     s.add_argument("--shuffle", nargs="*", default=[]); s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_qexport)
@@ -590,7 +581,7 @@ def main(argv=None) -> None:
     s = sub.add_parser("qdrank", help="candidate-aware ranking on dense graded TREC DL labels: two-backbone fusion "
                        "baselines (incl. per-query oracle) vs residual LambdaRank + grade heads")
     s.add_argument("a"); s.add_argument("b"); s.set_defaults(fn=cmd_qdrank)
-    s = sub.add_parser("qapi", help="API decision teacher via OpenRouter (Jev / Gemini Decision 1): count + any per pool")
+    s = sub.add_parser("qapi", help="API decision teacher (Jev / Gemini Decision 1): count + any per pool")
     s.add_argument("model", choices=["jev", "gemini"]); s.add_argument("splits", nargs="+")
     s.add_argument("--pools-from", default="ettin-reranker-400m-v1-L512"); s.add_argument("--limit", type=int)
     s.add_argument("--workers", type=int, default=8); s.set_defaults(fn=cmd_qapi)

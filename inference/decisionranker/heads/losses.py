@@ -1,25 +1,7 @@
-"""Objectives for the LayaRanker-Q head (proposal section 3).
+"""Objectives for the LayaRanker-Q head.
 
-Labels-only (stage 1), losses averaged within each pool, then across pools:
-    1.0  x BCE of marginal p_i   judged positives weight 1; unjudged = weak negatives at WEAK (0.2);
-                                 unjudged passages in a pool's raw top MASK_TOP are masked (kept visible to attention)
-    0.5  x BCE of a               known-positive pools (ord, p1) weight 1; positive-removed pools (p0) label 0 at 0.2;
-                                 ordinary pools without a judged positive get no pool label
-    0.25 x NLL of the observed positive set under the hurdle model:  -(log a - log u + sum_{i in J+} log b_i)
-Ranker variant (attn_rank) adds W_RANK x listwise softmax cross-entropy of the judged positives over the pool,
-on the standardised residual-adjusted score r'_i.
-Teaching (stage 2): Laya teaches how a decision model behaves, not what is relevant or in what order. The labels
-objective is kept unchanged (passage relevance and the ranking come from the labels and the frozen reranker); from the
-teacher's calibrated probabilities q_i (judged positives set to 1) only three decisions per pool are taught, all on
-the student's own ranking (behaviour_loss):
-    W_ANSWER x soft BCE of a toward the teacher's P(any relevant) = 1 - prod(1 - q_i)        answer or abstain
-    W_COUNT  x (log(1 + sum p_i) - log(1 + sum q_i))^2                                        how many are relevant
-    W_CUT    x KL(pi_T || pi_S), pi = softmax over k = 0..n of EF1(k) / DEC_TAU               where to cut (k = 0: abstain)
-The same objective serves the other rerankers as teachers (distill_rr).
-Ranking teacher (ranker heads only, batch["t_vote"]): the screened rerankers' vote (mean of their calib-standardised
-scores) as a listwise target, W_VOTE x KL(softmax(vote / VOTE_T) || softmax(r'_i / std r)) per pool, next to the label
-listwise loss: the ranking is learnt from the labels and from the rerankers' consensus (ensemble-teacher
-distillation, Hofstaetter et al. 2020).
+Labels: passage BCE, pool BCE and the hurdle NLL. Teaching (behaviour_loss): answer or abstain, how many
+are relevant and where to cut, from the teacher's probabilities; never passage-level relevance.
 """
 
 from __future__ import annotations

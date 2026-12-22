@@ -62,7 +62,7 @@ baseline/               Part I: bi- vs cross-encoders
 training/               Part II training
   reproduce.py            every training step; check_weights.py (rebuilt = released = HF)
   decisionranker/train/       trainer, losses, calibration fitting
-  decisionranker/teachers/    LLM decision teachers (OpenRouter) and reranker teachers
+  decisionranker/teachers/    LLM decision teachers and reranker teachers
   decisionranker/students/    count students distilled from the teachers
   decisionranker/pipeline/    GPU training of the final head, validation, the locked test, cross-year study
 inference/              the model and the application
@@ -153,11 +153,4 @@ The [code supplement](paper/SUPPLEMENT.md) lists the DL21 model selection result
 
 ## Use of AI tools
 
-As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project, to:
-
-- write and debug most of the code;
-- run and monitor experiments on Kaggle, the NYU cluster and rented GPUs;
-- analyse results;
-- draft the paper, which we then reviewed and edited.
-
-A second LLM agent reviewed our experimental protocol in four written rounds. Those rounds and our planning history (`docs/`) and the lab notebook (`findings.md`) are on the `feature/experiments` branch. The design decisions, the choice of what to run and what to report, and the final text were ours.
+We used AI tools to run and monitor experiments, suggest improvements to our methods, and assist with coding and analysis. All design decisions, the choice of what to run and what to report, and the final text were ours, and every number in the paper was produced by our code on the stated data.

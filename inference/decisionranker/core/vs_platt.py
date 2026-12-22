@@ -1,12 +1,6 @@
-"""What DecisionRanker's decisions gain over the reranker's standard calibration: a post-hoc analysis of the locked
-DL19/20 predictions.
+"""What DecisionRanker's decisions gain over Platt scaling, from the locked DL19/20 predictions (no training).
 
-No model is trained or selected here. The rows are the locked predictions (Platt on MS MARCO calib, the same plus the
-DL22/23 offset, i.e. DecisionRanker with its learned residual at zero, and DecisionRanker seeds 13-15 at step 100),
-regenerated exactly as the locked pass and core/fixed_length.py do; the script first checks that it reproduces the
-locked table. Per query: count error |sum_i p_i - n_rel|, F1 of the returned prefix at the expected-F1 cutoff (k = 0
-abstains), answerability Brier and passage Brier over the judged passages, all from heads/dense.metrics as in the locked
-pass. Head metrics are averaged over seeds per query. Contrasts are paired, with a year-stratified bootstrap over queries.
+Per-query count error, F1, answerability and passage Brier; paired year-stratified bootstrap.
 Run from the repo root:  PYTHONPATH=inference:training:baseline python -m decisionranker.core.vs_platt
 """
 import json

@@ -107,7 +107,7 @@ The released model runs a search page over a help centre we wrote and three BEIR
 
 ## 4. Files
 
-`.md` files are readable tables, `.json` files hold the same numbers for scripts, and the `.py` files in `unseen/` and `depth/` recompute their JSON. `build_pdf.py` rebuilds [results.pdf](results.pdf). The design studies that shaped the final model (Phase 1, the Phase 2 candidates, learned ranking and diversity) are in `tables/` and `diversity/`, collected in Appendix A of results.pdf; the paper's Appendix C lists every variant.
+`.md` files are readable tables, `.json` files hold the same numbers for scripts, and the `.py` files in `unseen/` and `depth/` recompute their JSON. The design studies that shaped the final model (Phase 1, the Phase 2 candidates, learned ranking and diversity) are in `tables/` and `diversity/`, collected in Appendix A of results.pdf; the paper's Appendix C lists every variant.
 
 **Table 6.** Folder contents.
 

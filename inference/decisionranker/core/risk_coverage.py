@@ -1,14 +1,6 @@
-"""Risk-coverage of selective answering on DL19+20: a post-hoc analysis of the locked predictions (the proposal's plot).
+"""Risk-coverage of selective answering on DL19+20, from the locked predictions (no training).
 
-No model is trained or selected here, and every curve is threshold-free. The predictions are the locked ones (Platt,
-Platt + DL22/23 offset, DecisionRanker seeds 13-15 at step 100), regenerated exactly as the locked pass and
-core/fixed_length.py do. For every query the model answers with its best non-empty prefix k1 = argmax_{k>=1} E[F1(k)],
-and its confidence is the expected-utility advantage of that answer over abstaining, E[F1(k1)] - E[F1(0)] with
-E[F1(0)] = P(no relevant candidate) (the proposal's sweep). Answering the most confident queries first gives, at every
-coverage (share of queries answered), a risk = 1 - mean realized F1 of the answered queries (core/fixed_length.f1_at:
-relevant = TREC grade >= 2, unjudged = not relevant). AURC = mean risk over the 97 coverage levels; tied confidences
-use the expected risk under a random order. The proposal's second comparison orders the same answers by answerability
-P(any relevant) and by the maximum passage probability instead.
+Queries are answered in order of confidence; risk = 1 - mean F1 of the answered queries.
 Run from the repo root:  PYTHONPATH=inference:training:baseline python -m decisionranker.core.risk_coverage
 """
 import json
@@ -91,8 +83,7 @@ def main():
             "risk_at_50": {sg: float(aurc(name, sg, curve=True)[int(round(0.5 * nq)) - 1]) for sg in SIGNALS},
             "curve_advantage": [round(float(x), 5) for x in aurc(name, "advantage", curve=True)],
             "curve_oracle": [round(float(x), 5) for x in oracle(name)]}
-    # why answerability orders badly: it saturates near 1, and the most certainly answerable queries are those with
-    # the most relevant passages, whose F1 the k <= 10 cap holds down (head, per seed; top quarter = 24 of 97 queries)
+    # answerability saturates near 1, so it orders queries badly
     res["answerability_head_per_seed"] = []
     for r in data[head]:
         a, nr, f = cat(r, "answerability"), cat(r, "n_rel"), cat(r, "f1")
@@ -101,7 +92,7 @@ def main():
             "above_0.999": int((a > 0.999).sum()), "median_relevant_top_quarter": float(np.median(nr[o[:q]])),
             "median_relevant_rest": float(np.median(nr[o[q:]])), "f1_top_quarter": float(f[o[:q]].mean()),
             "f1_rest": float(f[o[q:]].mean())})
-    # paired, year-stratified bootstrap of the AURC difference (advantage ordering): head - offset, head - Platt
+    # paired bootstrap of the AURC difference
     rng = np.random.default_rng(13)
     sizes = {n: len(sp[n].qids) for n in YEARS}
     diffs = {"head - offset": [], "head - Platt": [], "head: advantage - answerability": [], "head: advantage - max p": []}

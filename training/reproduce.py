@@ -1,22 +1,13 @@
 """Part II: train DecisionRanker step by step, in the paper's order. Code: inference/decisionranker.
 
     python training/reproduce.py                  # list the steps, what each needs (CPU / GPU / API)
-    python training/reproduce.py head --seeds 13  # run one step (any train.py step; extra arguments pass through)
-    python training/reproduce.py check            # are the teacher caches the training steps read present?
+    python training/reproduce.py head --seeds 13  # run one step (extra arguments pass through)
+    python training/reproduce.py check            # are the teacher caches present?
     python training/reproduce.py all              # every training step of the released model, in order
     python training/check_weights.py --hf         # the released weights are exactly the training output
 
-First build the data and features once (paper Appendix C): python main.py index, splits, retrieve <splits>, trecdl and
---backbone ettin400 encode <split>. The released model then needs phase1 (MS MARCO heads), dense (dense TREC DL
-labels), prepare, grid and validate (the candidate heads and the selection on DL 2021), head (the selected head, GPU)
-and main.py build. The LLM teachers (paid API) and the post-test studies are separate steps; their answers and
-results are already in work/ and results/, so the released model never calls the API again.
-
-Teacher caches: phase1, dense, prepare and the grid read cached teacher outputs under work/teachers/. They are not in
-the code archive (they hold MS MARCO text or are derived from it), so `all` first checks them and, if any is missing,
-stops and prints the command that rebuilds it. The Jev and Gemini answers come from the paid OpenRouter API
-(`train.py teachers`, key in OPENROUTER_API_KEY; our full collection, including the 46k extra pools of the
-post-test study, cost $19.83; spending stops at RERANK_API_MAX_USD, default 18).
+First build the data and features (paper Appendix C). Teacher caches are not in the archive; `all`
+checks them and prints the command that rebuilds any that are missing.
 """
 import subprocess
 import sys
@@ -27,7 +18,7 @@ SPLITS = ("qtrain", "seldev", "dl21", "dl22", "dl23")
 PREREQS = [  # (what, files under work/teachers, how to rebuild it)
     ("LLM teachers Jev and Gemini (dense, prepare, grid)",
      [f"{t}/{s}.npz" for t in ("jev", "gemini") for s in SPLITS],
-     "python train.py teachers   # paid OpenRouter API (OPENROUTER_API_KEY), see the note above"),
+     "python train.py teachers   # paid API (DECISIONS_API_KEY), see the note above"),
     ("Laya teacher scores (phase1 distillation arms)",
      [f"laya/{s}.npz" for s in ("qtrain", "calib", "seldev")],
      "python main.py qteach laya qtrain calib seldev   # GPU, Laya weights"),

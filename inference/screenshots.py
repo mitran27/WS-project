@@ -1,13 +1,7 @@
-"""Screenshots of the running answer engine (inference/screenshots/app-*.png; also paper/figs/ when that folder exists).
+"""Screenshots of the running answer engine (inference/screenshots/app-*.png).
 
-    python main.py serve                                   # in one terminal (or: serve --replay)
-    python inference/screenshots.py                # in another; writes inference/screenshots/app-{bike,science,health,finance,noanswer}.png
-
-Each screenshot is the real page in headless Chrome, opened at ?bare=1&q=<question> (bare hides the rows of
-example questions), so the page asks the server and draws
-the answer exactly as a user would see it. The five questions are the paper's examples (Section 5.8 and Appendix B), held-out questions whose decision is exactly
-right: one per collection and one with no answer. The paper's figures were captured from a normal browser window
-(screencapture -l <window id> on macOS, so the localhost address bar shows), with Chrome's "Keep in Dock" bar cut out.
+    python main.py serve                   # in one terminal (or: serve --replay)
+    python inference/screenshots.py        # in another
 """
 import argparse
 import shutil

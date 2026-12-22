@@ -1,38 +1,12 @@
-"""DecisionRanker, the final model as an application: frozen Ettin-400m reranker + trained candidate-attention head.
+"""DecisionRanker: the frozen Ettin-400m reranker plus the trained candidate-attention head.
 
-One call takes a query and its candidate passages (for example BM25 top-100) and returns the proposal's reusable
-outputs, with the backbone revision, the head's file hash and the calibration domain recorded in every response:
-  ranking          the candidates in the frozen reranker's order: raw score r_i, ties by descending passage id
-  p_relevant       calibrated probability that each passage is relevant (TREC grade >= 2)
-  answerability    P(at least one candidate is relevant) = 1 - prod_i (1 - p_i)
-  expected_count   expected number of relevant candidates = sum_i p_i
-  return_count     the k in 0..10 with the highest exact expected F1 of the top-k prefix (k = 0 abstains)
-  abstain          return_count == 0
-  expected_f1_by_k the exact expected F1 of every prefix length 0..10
-  answer_margin    expected F1 of the best non-empty prefix minus that of abstaining: how clearly answering beats a
-                   hand-off (the confidence that orders queries for selective answering, paper Appendix F)
-  near_duplicates  with passage texts: returned passages that repeat an earlier returned one (TF-IDF cosine above 0.8;
-                   precision 0.82-0.90, recall 0.96-1.00 against NIST's near-duplicate classes on DL 2021-23). They are
-                   flagged, never removed by default: replacing them cost F1 in our diversity study (results/diversity)
-  diversified      only with diversify=True (off by default): each returned repeat is swapped for the next candidate
-                   among the first 30 that repeats nothing returned and has p_relevant at least its own minus 0.1; k
-                   stays, `returned` and `expected_f1` describe the new list, and this lists what was removed and added.
-                   On DL 2021-23: +0.11 distinct relevant answers per query for -0.004 F1 (results/diversity)
-
-The probability: logit_i = A r_i + B + offset + delta(c_i) + shift(pool). c_i is passage i's state after four
-self-attention layers over the whole candidate pool, from the reranker's 1024-d pair vector h_i and its standardised
-score z_i = (r_i - mu) / sd. There are no position embeddings, so the head sees the pool as a set. A and B are Platt
-scaling on MS MARCO calib. The offset is one logit shift fitted on TREC DL 2022-23 judged passages. The head was
-pretrained on MS MARCO training pools, adapted on DL 2022-23 and selected on DL 2021. The head only changes
-probabilities and decisions. The ranking is exactly the frozen reranker's.
-
-recalibrate() refits the offset on labelled pools of another domain, since the proposal notes that an application
-needs calibration on its own query and retrieval distribution.
+Outputs per query: ranking, p_relevant, answerability, expected_count, return_count (k with the highest
+expected F1, k = 0 abstains), expected_f1_by_k, answer_margin and near_duplicates.
 
     m = DecisionRanker.load("checkpoints/decisionranker")
-    out = m.predict(query, passages, ids)           # live: runs the frozen reranker, then the head
-    out = m.decide(H, R, ids, query)                # from cached reranker outputs (h_i, r_i)
-    out = m.predict(query, passages, ids, diversify=True)   # optional: swap repeated passages (off by default)
+    out = m.predict(query, passages, ids)           # runs the reranker, then the head
+    out = m.decide(H, R, ids, query)                # from cached reranker outputs
+    m.recalibrate(...)                              # refit the offset for a new domain
 """
 
 from __future__ import annotations
@@ -111,7 +85,7 @@ class DecisionRanker:
                 "head_sha256": self.info["head"]["sha256"], "calibration_domain": self.domain,
                 "offset": self.offset}
 
-    # -------------------------------------------------------------------------------- the frozen reranker
+    # ---- the frozen reranker
     @property
     def encoder(self):
         if self._encoder is None:
@@ -134,7 +108,7 @@ class DecisionRanker:
             R[idx] = r.numpy()
         return H, R
 
-    # -------------------------------------------------------------------------------- the head
+    # ---- the head
     @torch.no_grad()
     def logits(self, H: np.ndarray, R: np.ndarray, offset: float | None = None) -> torch.Tensor:
         """Calibrated relevance logits [n] in input order (float32, as in training and evaluation)."""
@@ -209,7 +183,7 @@ class DecisionRanker:
         out["reranker_ms"] = round(1000 * (t1 - t0), 1)
         return out
 
-    # -------------------------------------------------------------------------------- a new domain
+    # ---- a new domain
     def recalibrate(self, pools: list, domain: str) -> float:
         """Refit the one global logit offset on labelled pools of the target domain and use it from now on.
 
@@ -235,10 +209,7 @@ class DecisionRanker:
             return loss
         opt.step(closure)
         c = float(d.detach())
-        # LBFGS has no line search here and can overshoot when the start is far from the optimum (NFCorpus: -59
-        # instead of 9.16). The objective is convex in the offset and its derivative, the mean of p - y, rises with
-        # it, so a fit that did not converge is redone by bisection on that derivative. Converged fits are kept
-        # bit for bit (derivative below 1e-7 on the help centre, SciFact and FiQA).
+        # LBFGS can overshoot from a far start; redo an unconverged fit by bisection
         with torch.no_grad():
             base64, ys64 = [b.detach().double() for b in base], [y.double() for y in ys]
             slope = lambda v: float(torch.stack([(torch.sigmoid(b + v) - y).mean() for b, y in zip(base64, ys64)]).mean())  # noqa: E731
@@ -262,7 +233,7 @@ class DecisionRanker:
         return dest
 
 
-# ------------------------------------------------------------------------------------ BM25 front end for a demo
+# ---- BM25 front end for a demo
 class Search:
     """Query text -> BM25 top-depth over the course corpus -> DecisionRanker (what `python main.py qfinal ask` runs)."""
 
@@ -304,7 +275,7 @@ class Search:
         return out
 
 
-# ------------------------------------------------------------------------------------ building the folder
+# ---- building the folder
 def build(cfg, seed: int = 13, step: int = 100, dest: Path = FOLDER) -> dict:
     """The final model folder from the locked run (results/locked_test/manifest.json: heavy-labels@100). The application
     carries one model: seed 13, the first of the three predeclared seeds. The locked test numbers are the mean over
@@ -355,10 +326,10 @@ def build(cfg, seed: int = 13, step: int = 100, dest: Path = FOLDER) -> dict:
     return {"folder": str(dest), "parameters": info["head"]["parameters"], "sha256": info["head"]["sha256"]}
 
 
-# ------------------------------------------------------------------------------------ checks for the report
+# ---- checks for the report
 def verify_live(cfg, split: str = "dl21", queries: int = 10, dest: Path = FOLDER) -> dict:
     """Live path (text -> frozen reranker on this CPU in float32 -> head) against the cached reranker outputs
-    (the cluster's bfloat16 GPU run that training and evaluation used), on the first `queries` pools of a split
+    (the bfloat16 A100 run that training and evaluation used), on the first `queries` pools of a split
     that has passage texts (dl21: validation, never test)."""
     from scipy.stats import kendalltau
     from decisionranker.heads import dense as D

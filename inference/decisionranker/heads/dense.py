@@ -1,29 +1,8 @@
-"""Main experiment (suggestions.md section 6): does a candidate-attention decision head earn its size once dense human
-labels (TREC DL 2021-23) are available, and does a decision teacher add anything on top?
+"""Main experiment: candidate-attention decision heads trained on dense TREC DL labels.
 
-Every model outputs one probability per candidate of a natural pool (the backbone's 100 candidates, ranked by the
-backbone's raw score r, which is never changed). From those: expected count = sum p, answerability = 1 - prod(1 - p),
-and the cutoff k in 0..10 that maximises expected F1 (E[F1] ~ 2 sum_{i<=k} p_i / (k + sum p); k = 0 is worth
-prod(1 - p)). Rows:
-
-  platt        Platt scaling of r fitted on calib (sparse MS MARCO marks)                         reference 0
-  offset       platt + one global logit offset fitted on DL22/23 (dense calibration alone)        reference 1
-  scoreglm     offset + a pool-level shift from score statistics only (top r, gaps, reference count)
-  ffn          matched pooled FFN: per-candidate MLP on [h, r] + the pool mean, no attention
-  att-256x2 / att-512x2 / att-512x3   candidate attention (transformer blocks), width x depth
-  att-512x3-nocount   the flagship without its pool-level count branch
-  att-512x3+<teacher> the flagship + a teacher's expected count on its top-32 window (decision behaviour only)
-
-Neural rows start exactly at `offset` (zero-initialised outputs), train with lr 1e-4 on DL22/23 (8 queries per
-step; passage BCE on judged rows + log-count + answerability, each averaged per query), seeds 13-15, checkpoints
-at steps 0/100/300/500. Selection on DL21 only: per row the checkpoint with the lowest seed-averaged count MAE
-among those whose DL21 and seldev passage Brier stay within 2% of `offset`'s and whose DL21 answerability Brier is
-at most 0.005 above it (ties: lower passage Brier, then earlier step); if none qualifies the row stays at step 0.
-(Revised after the first run: requiring "no worse" on both Briers admitted no checkpoint on any backbone.)
-Every trained row is also reported at its last step without selection (`<row>@500`), so the effect of training
-is visible whatever the rule picks.
-Test: DL19 and DL20 (never used for fitting or selection), paired query bootstrap vs `offset`, seeds averaged per
-query first. Output work/dense/<backbone>/{results.json, tables.md, preds_<row>.npz}.
+Rows: platt, offset (platt + one offset fitted on DL22/23), scoreglm, ffn and attention heads.
+Fit on DL22/23, checkpoint selected on DL21, tested on DL19/20 with a paired bootstrap against offset.
+Output work/dense/<backbone>/{results.json, tables.md, preds_<row>.npz}.
 """
 
 from __future__ import annotations
@@ -51,7 +30,7 @@ SIZES = {"att-256x2": (256, 2), "att-512x2": (512, 2), "att-512x3": (512, 3)}
 W_COUNT, W_ANS, W_TEACH = 1.0, 1.0, 0.5
 
 
-# ----------------------------------------------------------------------------------------------------- data
+# ---- data
 class Split:
     """One split's natural pools as padded tensors: features, raw score, labels, validity."""
 
@@ -60,7 +39,7 @@ class Split:
         self.name, self.thr = split, split_spec(cfg, split).threshold
         self.qids = list(c.by_qid)
         rows = [c.by_qid[q] for q in self.qids]
-        # ranked by r, ties by descending passage id: the report's rule (decide.ranking), so every prefix matches it
+        # ranked by r, ties by descending passage id
         rows = [rw[ranking(c.r[rw], np.array([c.pids[j] for j in rw]))[:depth]] for rw in rows]
         n, w = len(rows), max(len(rw) for rw in rows)
         self.feats = torch.zeros(n, w, c.dim)
@@ -115,7 +94,7 @@ def load_teacher(cfg: Config, split: Split, spec: str) -> dict:
     return {"dist": dist / len(parts), "win": win}
 
 
-# ----------------------------------------------------------------------------------------------------- models
+# ---- models
 class Head(nn.Module):
     """Logit correction on top of the reference: per-candidate delta (+ a pool-level count shift)."""
 
@@ -156,7 +135,7 @@ def pool_stats(logit: torch.Tensor, r: torch.Tensor, valid: torch.Tensor) -> tor
     return torch.stack([top[:, 0], top[:, 0] - top[:, 1], top[:, 0] - top[:, 9], torch.log1p(cnt)], 1)
 
 
-# ----------------------------------------------------------------------------------------------------- outputs
+# ---- outputs
 def outputs(logit: torch.Tensor, valid: torch.Tensor) -> dict:
     p = torch.sigmoid(logit) * valid
     log1m = torch.where(valid, torch.nn.functional.logsigmoid(-logit), torch.zeros_like(logit))
@@ -243,7 +222,7 @@ def bootstrap(a: np.ndarray, b: np.ndarray, reps: int = 2000, seed: int = 13) ->
     return {"diff": float(d.mean()), "lo": float(np.quantile(bs, 0.025)), "hi": float(np.quantile(bs, 0.975))}
 
 
-# ----------------------------------------------------------------------------------------------------- fitting
+# ---- fitting
 def fit_offset(ref: dict, splits: dict) -> float:
     """One global logit offset on DL22/23 judged passages (BCE, per-query averaged)."""
     d = torch.zeros(1, requires_grad=True)
@@ -365,7 +344,7 @@ def _apply(head: Head, s: Split, bs: int = 64) -> torch.Tensor:
     return torch.cat([head(s.feats[i:i + bs], s.r[i:i + bs], s.valid[i:i + bs]) for i in range(0, len(s.qids), bs)])
 
 
-# ----------------------------------------------------------------------------------------------------- driver
+# ---- driver
 def seed_metrics(plist: list, s: Split) -> dict:
     """Per-query metrics averaged over seeds (what selection averages too); plist = one probability tensor per seed."""
     ms = [metrics(p, s) for p in plist]
@@ -429,7 +408,7 @@ def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) 
             cand.append((st, ok, avg[SELECT]["count_mae"], avg[SELECT]["pass_brier"], avg[GUARD]["weak_brier"]))
         # promote a later step only if strictly better DL21 count MAE than the start; ties -> earlier step
         good = [c for c in cand if c[1] and (c[0] == 0 or c[2] < cand[0][2])]
-        # a warm-started head may fail every guard at step 0 too: fall back to the reference (offset) explicitly
+        # no checkpoint passed the guards: fall back to offset
         best = min(good, key=lambda c: (c[2], c[3], c[0])) if good else None
         if best is None:                                          # no eligible checkpoint at all: reference stands
             chosen[row], sel_mae[row] = "ref", ref_sel[SELECT]["count_mae"]
@@ -452,7 +431,7 @@ def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) 
                                                         "selection": seldetail}, indent=2))
         log("== selection done; DL19/20 not loaded (set RERANK_OPEN_TEST=1 for the locked test step)")
         return {"backbone": tag, "chosen_step": chosen, "test": "not loaded"}
-    # ------------------------------------------------------------- test: DL19, DL20, pooled; seeds averaged per query
+    # ---- test: DL19, DL20, pooled; seeds averaged per query
     res = {"version": 2, "backbone": tag, "platt": [A, B], "offset": d, "shift3": d3, "chosen_step": chosen,
            "selection": seldetail, "selection_reference": ref_sel, "teachers": sorted(teach), "rows": {}}
     M = ("count_ae", "pass_brier", "ans_brier", "f1")

@@ -1,16 +1,4 @@
-"""Training objectives over padded candidate groups.
-
-All functions take logits [B, N] and a `valid` mask [B, N]; padding never
-contributes to a loss or a reward. Losses are averaged within each group and
-then across groups, so long and short groups weigh the same.
-
-- group_bce:  per-passage probability objective (always on).
-- ranknet:    supervised pairwise ranking loss, softplus(-(s_i - s_j)) for
-              every valid pair with label_i > label_j.
-- reinforce:  Plackett-Luce policy over the logits; sample a top-k ranking,
-              reward it with binary nDCG@k, subtract the greedy ranking's
-              reward as a baseline, and push up the sampled ranking's log-prob.
-"""
+"""Training objectives over padded candidate groups: group_bce, ranknet and reinforce (averaged per group)."""
 
 from __future__ import annotations
 

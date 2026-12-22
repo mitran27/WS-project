@@ -1,15 +1,4 @@
-"""Train a relevance head on cached backbone vectors, then score splits with it.
-
-Objectives (always with BCE, so logits stay tied to passage-level labels):
-    bce           BCE only
-    ranknet       BCE + ranknet_weight * RankNet pairwise loss
-    rl            BCE + rl_weight * Plackett-Luce REINFORCE on nDCG@rl_cutoff
-
-Matched comparisons: give every run the same `--seed`, the same cached groups
-and the same `steps`; continue the three objectives from one supervised
-checkpoint with `--init` for the "does RL help" experiment. The checkpoint with
-the best validation MRR@10 is kept.
-"""
+"""Train a relevance head on cached backbone vectors (bce, ranknet or rl objective), then score splits."""
 
 from __future__ import annotations
 

@@ -1,15 +1,6 @@
 """Cache of frozen-backbone [CLS] vectors, one row per query-passage pair.
 
-Layout of `work/features/<backbone tag>/<split>/`:
-
-    pairs.tsv     the candidate rows that were encoded (candidate-file format);
-                  row i of pairs.tsv is row i of vectors.npy
-    vectors.npy   float16 [num_pairs, hidden]
-    scores.npy    float32 [num_pairs] raw ranking score r_i (frozen rerankers only)
-    meta.json     backbone tag, hidden size, pair count
-
-The training split encodes the sampled groups (`train.groups.tsv`); every other
-split encodes its full top-`depth` BM25 pool.
+work/features/<backbone>/<split>/: pairs.tsv, vectors.npy, scores.npy, meta.json.
 """
 
 from __future__ import annotations

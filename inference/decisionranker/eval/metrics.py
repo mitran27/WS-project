@@ -1,15 +1,4 @@
-"""Ranking and probability metrics.
-
-Ranking measures follow trec_eval, as verified in assignment 3:
-- nDCG uses linear gain (the grade) and log2(rank + 1) discount; the ideal
-  ordering is over every judged passage of the query.
-- MRR@10, Recall and MAP binarize at the split's threshold (1 for MS MARCO,
-  2 for TREC DL).
-- Queries with no relevant judgment are skipped.
-- Runs are re-sorted by score with ties broken by descending passage id.
-
-Probability measures (Brier score, reliability bins) use judged pairs only.
-"""
+"""Ranking metrics (trec_eval conventions) and probability metrics (Brier, reliability) on judged pairs."""
 
 from __future__ import annotations
 
@@ -89,7 +78,7 @@ def ceiling_run(candidates: dict[str, list], qrels: dict[str, dict[str, int]]) -
             for q, cands in candidates.items()}
 
 
-# ---------------------------------------------------------------- probability
+# ---- probability
 
 def brier(probs: np.ndarray, labels: np.ndarray) -> float:
     return float(np.mean((probs - labels) ** 2)) if len(probs) else math.nan
@@ -113,7 +102,7 @@ def expected_calibration_error(probs: np.ndarray, labels: np.ndarray, bins: int 
     return float(sum(r["count"] / n * abs(r["mean_prob"] - r["frac_relevant"]) for r in rows if r["count"]))
 
 
-# ------------------------------------------------------------------ inference
+# ---- inference
 
 def paired_bootstrap(a: dict[str, float], b: dict[str, float], samples: int = 2000,
                      seed: int = 0) -> dict[str, float]:

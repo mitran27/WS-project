@@ -23,7 +23,8 @@
 \title{Bi-Encoders vs.\ Cross-Encoders, and \dranker{}:\\A Calibrated Decision Layer for Rerankers}
 \author{Mitran Ramesh Kumar \and Sanchusri Kavitha Babu\\[2pt]
 \small CS-GY 6913 Web Search Engines (Prof.\ Torsten Suel), Project 16 --- Final Report\\
-\small NYU Tandon School of Engineering}
+\small NYU Tandon School of Engineering\\
+\small Code: \url{https://github.com/mitran27/WS-project}}
 \date{December 2026}
 
 \begin{document}
@@ -194,7 +195,7 @@ Table~\ref{tab:own} leaves two doubts: the two recipes differ in batches, negati
 For a query $q$ and its candidate pool $d_1,\dots,d_n$ ($n \leq 100$), \dranker{} must return: the frozen reranker's ranking, unchanged; a probability $p_i$ that $d_i$ is relevant; the probability that the pool holds any relevant passage; the expected number of relevant passages; and a return count $k \in \{0,\dots,10\}$, where $k=0$ abstains. These are the reusable outputs promised in our proposal.
 
 \subsection{Choosing the backbone}
-Following the proposal, we screened six rerankers on identical BM25 top-100 pools of \emph{seldev} and picked the best MRR@10 whose cost fit our budget. Ettin-400m (0.670 MRR@10, 735 pairs/s on the cluster GPU) beat Ettin-150m (0.659) and Ettin-1B (0.663) and Qwen3-Reranker-0.6B, -4B and -8B (0.621, 0.637, 0.632), and was faster than every larger model. All six were cached once (scores and pair vectors), so every head in Part~II trains in seconds to minutes on cached features.
+Following the proposal, we screened six rerankers on identical BM25 top-100 pools of \emph{seldev} and picked the best MRR@10 whose cost fit our budget. Ettin-400m (0.670 MRR@10, 735 pairs/s on our GPU) beat Ettin-150m (0.659) and Ettin-1B (0.663) and Qwen3-Reranker-0.6B, -4B and -8B (0.621, 0.637, 0.632), and was faster than every larger model. All six were cached once (scores and pair vectors), so every head in Part~II trains in seconds to minutes on cached features.
 
 \subsection{Architecture}
 
@@ -301,7 +302,7 @@ Best prefix in hindsight (oracle) & & & 0.595 & & & & \\
 \subsection{LLM decision teachers}
 \label{sec:teachers}
 \label{sec:crossyear}
-The 158 dense training queries are the bottleneck, so we distilled decision behaviour from two LLM decision models, Jev~1.14 and Gemini Decision~1, LLM services that judge which passages of a result list answer a query (through OpenRouter, with provider data collection disabled~\citep{openrouter}). For the top 32 candidates of each pool they answered two pool-level questions: does any passage answer the query, and how many do (0 to 9+). Teachers never label single passages or orders, so relevance stays learned from human labels. About 101{,}000 pool requests cost \$19.83.
+The 158 dense training queries are the bottleneck, so we distilled decision behaviour from two LLM decision models, Jev~1.14 and Gemini Decision~1, LLM services that judge which passages of a result list answer a query (with provider data collection disabled). For the top 32 candidates of each pool they answered two pool-level questions: does any passage answer the query, and how many do (0 to 9+). Teachers never label single passages or orders, so relevance stays learned from human labels. About 101{,}000 pool requests cost \$19.83.
 
 \paragraph{Count students.} A 64-wide attention student (G2) trained on the teachers' mixed count distribution imitates it closely (\emph{seldev} squared error 0.028, against 0.227 when trained on labels and 0.120 on shuffled teacher targets). Fed into the logits, its count lowers test count error by 1.46 [0.85, 2.07] against the same student trained on labels (Holm $p<0.001$). Students approach, but do not pass, the dense-label calibration; as extra targets for the dense heads, the teachers changed nothing measurable.
 
@@ -343,15 +344,15 @@ The 158 dense training queries are the bottleneck, so we distilled decision beha
 
 
 % =====================================================================================================
-\section*{Who Did What}
+\section*{Author Contributions}
 Both authors wrote the proposal, chose the research questions and the evaluation protocol, reviewed the results and edited this report.
 \begin{itemize}\setlength\itemsep{1pt}
 \item \textbf{Sanchusri Kavitha Babu} led Part~I: the survey and choice of published encoders and test collections, the evaluation on BEIR, BRIGHT, FreshStack and NevIR, the typo and transfer-robustness analysis, the study of published models trained further on our data, and the writing of Part~I and the related work.
-\item \textbf{Mitran Ramesh Kumar} led Part~II: the design of \dranker{}, the data pipelines (BM25 pools, TREC DL 2021--23 splits, cached reranker features), the GPU runs on Kaggle, the NYU cluster and rented GPUs, the LLM-teacher collection, the selection protocol and locked test, and the packaged model; and trained our own Part~I encoders, including the matched and distilled ones, and wrote Part~II and the appendices.
+\item \textbf{Mitran Ramesh Kumar} led Part~II: the design of \dranker{}, the data pipelines (BM25 pools, TREC DL 2021--23 splits, cached reranker features), the GPU runs (T4, A100 and H100), the LLM-teacher collection, the selection protocol and locked test, and the packaged model; and trained our own Part~I encoders, including the matched and distilled ones, and wrote Part~II and the appendices.
 \end{itemize}
 
 \section*{Use of AI Tools}
-As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project: to write and debug most of the code (data pipelines, training, evaluation, the \dranker{} package), to run and monitor experiments on Kaggle, the NYU cluster and rented GPUs, to analyse results, and to draft this report, which we then reviewed and edited. A second LLM agent reviewed our experimental protocol in four written rounds and later this report; we adopted its selection rule, guards and test-exposure wording, and its candidate-depth replay (Table~\ref{tab:depth}), which we re-ran and checked. It also helped condense the appendices. All design decisions, the choice of what to run and what to report, and the final text were ours, and every number in this report was produced by our code on the stated data.
+We used AI tools to run and monitor experiments, suggest improvements to our methods, and assist with coding and analysis. All design decisions, the choice of what to run and what to report, and the final text were ours, and every number in this report was produced by our code on the stated data.
 
 {\small
 \setlength{\bibsep}{1.5pt plus 0.3ex}

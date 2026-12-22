@@ -1,31 +1,6 @@
-"""Teacher-data scale-up for DecisionRanker's pretraining (after the locked test; DL19/20 are never loaded).
+"""Teacher-data scale-up: pretrain the head on more LLM-teacher pools and test by leaving one TREC year out.
 
-The cross-year study found one change worth pursuing: pretraining the head's body on the LLM teachers' count
-distributions instead of human counts. That body saw 11,991 pools. Jev and Gemini also answered the 46,201 other
-MS MARCO training pools of qtrain58 (Jev on 46,189, Gemini on 26,395), so this study encodes those pools with the
-same frozen Ettin-400m and asks whether more teacher data helps.
-
-Protocol (fixed before any output was produced):
-  Bodies (pretraining set, target; two passes at batch 32 unless stated, as in the paper):
-    L12    11,991 qtrain pools, human counts                    the paper's body
-    M12    11,991 qtrain pools, Jev+Gemini mixture              the cross-year winner
-    M12x   M12 with as many updates as M38                       is it the data or the extra updates?
-    M38    qtrain + the 26,395 new pools both teachers answered, mixture
-    L38    the same pools as M38, human counts                   data-scale control for M38
-    J58    qtrain + the 46,189 new pools Jev answered, Jev        more pools, one teacher
-    L58    the same pools as J58, human counts                   data-scale control for J58
-  Adaptation: the paper's recipe (squared log-count loss, 50 readout-only steps, then the whole head), steps
-  50/100/300, primary step 100, seeds 13-17.
-  Evaluation: leave one TREC year out over DL21, DL22 and DL23 (train on two years, score the third; 211 held-out
-  queries), every calibration refitted on the training years only.
-  Rule: a body improves on M12 if, at step 100, its pooled count MAE is below M12's, it beats the training-years
-  offset on count MAE in all three folds, and on the pooled held-out queries F1 >= offset - 0.005, passage
-  Brier <= 1.02 x offset and answerability Brier <= offset + 0.005. Among bodies that pass (M12 included), the lowest
-  pooled MAE is the development recipe for DecisionRanker v2, trained on all three years; the locked v1 stays the
-  paper's headline model.
-
-Steps (run from the repo root):
-  python -m decisionranker.pipeline.teacher58 build     # features -> work/t58/pretrain.pt (where the features are)
+  python -m decisionranker.pipeline.teacher58 build     # features -> work/t58/pretrain.pt
   python -m decisionranker.pipeline.teacher58 run       # GPU: pretrain, leave-one-year-out, final fits
 """
 import argparse
@@ -55,7 +30,7 @@ def digest(sd: dict) -> str:
     return h.hexdigest()[:16]
 
 
-# ----------------------------------------------------------------------------------------------- build (CPU)
+# ---- build (CPU)
 def build():
     from decisionranker.config import load_config
     from decisionranker.core.store import Cache
@@ -107,7 +82,7 @@ def build():
     print(info, flush=True)
 
 
-# ------------------------------------------------------------------------------------------------- run (GPU)
+# ---- run (GPU)
 def pretrain(W, model, x, z, m, y, steps, seed):
     """W.pretrain(model, arm, seed, large=True) with the pool set and the number of updates as arguments."""
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=.01)

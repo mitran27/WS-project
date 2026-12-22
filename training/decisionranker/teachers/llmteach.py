@@ -145,7 +145,7 @@ def score_split(cfg: Config, teacher: Teacher, split: str, backbone_tag: str, sh
     np.savez_compressed(out_dir / f"{name}.npz", meta=json.dumps(meta), qid=np.array([q for q, _ in pools]),
                         offs=offs, pid=np.array([p for _, ps in pools for p in ps]), probs=probs)
     part.unlink(missing_ok=True)
-    # quick quality read against human judgments (TREC splits: relevant = grade >= 2; unjudged counted as 0)
+    # quick quality check against human judgments
     qrels, thr = spec.qrels(), spec.threshold
     if qrels:
         n_rel = np.array([sum(qrels.get(q, {}).get(p, 0) >= thr for p in ps) for q, ps in pools], float)
@@ -158,7 +158,7 @@ def score_split(cfg: Config, teacher: Teacher, split: str, backbone_tag: str, sh
 
 
 def export_pools(cfg: Config, splits: list[str], backbone_tag: str, shuffle: list[str], path: Path) -> dict:
-    """Pools with their text for an off-cluster teacher (a Modal job, not part of this repository): one JSON line per pool
+    """Pools with their text for an external LLM teacher: one JSON line per pool
     {split, qid, query, pids, passages, n_rel}, the same pools and prompt order as score_split. n_rel = judged relevant
     passages in the pool (TREC: grade >= threshold), so the teacher's quality can be read without the qrels."""
     path.parent.mkdir(parents=True, exist_ok=True)

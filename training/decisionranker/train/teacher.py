@@ -1,19 +1,7 @@
-"""Teacher scores from a cross-encoder ensemble: distillation targets, and the filter for empty pools.
+"""Cross-encoder ensemble teacher scores: distillation targets and the filter for empty pools.
 
-The ensemble uses Part 1's encoder families: bge-reranker-large, gte-reranker-modernbert-base and
-ms-marco-MiniLM-L12-v2. Each is a sequence-classification cross-encoder with one logit per pair.
-Raw logits are written, one column per model; the ensemble probability is the mean of their sigmoids.
-
-Which pairs are scored (`depth`):
-  each query's BM25 top `depth` + its judged positives + its inserted positives (`<split>.inserted.tsv`).
-  depth 100 scores every pair a training group can draw; a smaller depth (e.g. 32) is the subset fallback
-  when the throughput test says all 100 do not fit the budget.
-
-    rerank teacher bench [--pairs N]                         pairs/s per model and projected A100 hours
+    rerank teacher bench [--pairs N]
     rerank teacher score <split> [--depth K] [--shard i/n]   ->  work/teacher/<split>.d<K>.<i>of<n>.tsv
-
-Scoring runs in chunks of `chunk` queries, each written atomically, so a job that hits its time limit
-resumes where it stopped when it is submitted again.
 """
 
 from __future__ import annotations

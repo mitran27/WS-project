@@ -1,44 +1,8 @@
 """QHead: the decision head over a frozen reranker's pairs.
 
-Input per pool: vectors h_i [N, H], raw scores r_i [N], valid mask. Output per pool: slope alpha > 0, shift beta,
-the set logit (answerability), and optional conditional grade logits per passage.
-
-    b_i  = sigmoid(alpha * r_i + beta)                  auxiliary independent Bernoulli model
-    u    = 1 - prod_j (1 - b_j)                          P(nonempty) under that model
-    a    = sigmoid(set logit)        (hurdle arms)      P(pool holds a relevant passage)
-    p_i  = a * b_i / u                                   marginal relevance, <= a, same order as r_i
-
-Variants
-- attn_hurdle  [SET] + one candidate-attention block (no position embeddings), hurdle outputs
-- attn_indep   same block, no hurdle: a := u, p_i := b_i
-- ffn_hurdle   the same block with attention replaced by a parameter-matched FFN (each passage alone);
-               the pool summary is the masked mean of the passage outputs (plus a learned [SET] vector)
-- ffn_indep    attn_indep without candidate attention: the candidate-awareness control for the independent arm
-- attn_rank_rcr  attn_rank whose listwise loss is -log(sum_pos b_i / sum_j b_j) on the same b_i = sigmoid(z_i) the
-               calibration loss uses: regression-compatible ranking (Bai et al., CIKM 2023), so the two losses share a minimiser
-- attn_indep_dec attn_indep plus a decision loss: a softmax over cut positions k = 0..n scored by the model's own expected
-               F1 (temperature DEC_TAU), loss = - E_pi[true F1(k)] (Choppy, Bahri et al. 2020); selected on seldev F1
-- attn_indep_dec_xl  attn_indep_dec at width 512, 8 heads, FFN 2048, 2 blocks (~8x the parameters): head scaling
-- attn_hurdle_score  feature ablation (Choppy-style, Bahri et al. 2020): attn_hurdle that sees only the raw scores r_i
-               (the reranker vectors h_i are zeroed), so any gain of attn_hurdle over it comes from h_i
-- attn_hurdle_b2  depth ablation: attn_hurdle with two candidate-attention blocks (Pobrotyn et al. 2020 cut 4 -> 2
-               blocks for re-ranking because of overfitting; our Sprint 2b depth screen found +0.0006)
-
-- attn_anchor_dec  attn_indep_dec built against the phase-1 overfitting: a 64-wide bottleneck (2 heads, FFN 256), pool-
-               shape inputs per passage (rank fraction, standardised gap to the next score, Choppy-style) and an L2
-               anchor pulling the pool outputs back to the Platt start (weights 0, bias = init): every correction of
-               the Platt fit has to pay for itself on the training loss
-- attn_rank    candidate-aware RANKER: attn_hurdle plus a per-passage residual on the reranker score,
-               r'_i = r_i + r_std * w . o_i (zero-initialised, so training starts at the frozen ranking), trained with
-               an extra listwise softmax loss and selected on seldev MRR@10. The hurdle uses r'_i, so its calibrated
-               probabilities and return counts follow the new order (a decision-aware, calibrated, candidate-aware ranker).
-- attn_anchor_dec_qs / _qe / _qx  query-conditioning ablation (Q1 / Q3 / Q2): attn_anchor_dec whose [SET] token is
-               conditioned on an explicit query input, s_q = s + W2 GELU(W1 x_q) (rank 16, W2 zero-initialised and inside
-               the L2 anchor, so training starts at attn_anchor_dec). x_q: _qs pre-retrieval scalar query statistics;
-               _qe a frozen bge-base query embedding; _qx the embedding of another query under a fixed derangement (the
-               capacity-matched control). Conditioning [SET] rather than adding a [QUERY] token: with one attention block,
-               a separate token could not change how [SET] weighs the passages (decisionranker.core.qfeat).
-Ranking never changes for the other variants: alpha > 0, so b_i, p_i are increasing in r_i within a pool.
+Input per pool: vectors h_i, raw scores r_i and a mask. Output: b_i = sigmoid(alpha r_i + beta), the set
+logit (answerability) and p_i = a b_i / u. Variants (attn_*, ffn_*) differ in candidate attention, the
+hurdle, the decision loss and extra inputs. Except for attn_rank, the ranking never changes.
 """
 
 from __future__ import annotations
@@ -75,7 +39,7 @@ def log1mexp(x: torch.Tensor) -> torch.Tensor:
 
     torch.where differentiates both branches, so each branch only ever sees inputs that are safe for it: in float32
     exp(x) rounds to 1 for x > -3e-8, and the unused log1p branch's infinite gradient times 0 was NaN. That NaN'd
-    every head on the cluster once a pool had all b_j tiny (log prod(1 - b_j) ~ -1e-9)."""
+    every head in training once a pool had all b_j tiny (log prod(1 - b_j) ~ -1e-9)."""
     x = x.clamp(max=-1e-12)
     near = x > -math.log(2)
     a = torch.where(near, x, torch.full_like(x, -1.0))

@@ -150,7 +150,7 @@ class Config:
     train: TrainConfig = field(default_factory=TrainConfig)
     finetune: FinetuneConfig = field(default_factory=FinetuneConfig)
 
-    # ------------------------------------------------------------ work layout
+    # ---- work layout
     @property
     def work(self) -> Path:
         return self.data.work_dir

@@ -1,14 +1,7 @@
-"""Three public collections for the answer-engine page and the unseen-collection check (paper Section 5.8).
+"""Public collections for the answer-engine page: SciFact (science), NFCorpus (health), FiQA (finance).
 
-    science   SciFact: 5,183 paper abstracts, searched with scientific claims       calibration: 14 train queries
-    health    NFCorpus: 3,633 medical articles, plain-language health questions     calibration: 14 dev queries
-    finance   FiQA: 57,638 finance forum posts, personal-finance questions          calibration: 14 test queries
-
-Each uses the Part I BM25 index and corpus file (work/baseline/<beir>/) with BEIR's queries and judgments
-(data/external/beir/<beir>/), reranks BM25's top 30 with the frozen Ettin-400m, and refits DecisionRanker's one offset
-on its 14 labelled calibration queries, as the help centre does on its 14. Held-out test queries (never in the
-calibration set) are the page's examples and the queries of the unseen-collection check. A document BEIR does not
-judge relevant counts as not relevant (BEIR's convention). Calibration scores are cached in work/search_app/<key>/.
+Each reranks BM25's top 30 with the frozen Ettin-400m and refits the offset on 14 labelled queries.
+Held-out test queries are the page's examples. Scores are cached in work/search_app/<key>/.
 """
 from __future__ import annotations
 
@@ -79,7 +72,7 @@ class Beir:
         row = lambda q, rel: {"id": q, "q": " ".join(text[q].split()), "relevant": sorted(rel[q])}   # noqa: E731
         self.calibration = [row(q, calib) for q in pick_c]
         self.heldout = [row(q, test) for q in pick_h]
-        # validation (method choice only): 50 more test queries, disjoint from both; none left for TREC-COVID, Touché
+        # validation: 50 more test queries, disjoint from both
         rest_v = sorted(q for q in test if q in text and q not in pick_c and q not in pick_h)
         self.validation = [row(q, test) for q in random.Random(SEED + 1).sample(rest_v, min(N_HELDOUT, len(rest_v)))]
         self.gold = {x["q"].casefold(): (x["relevant"], split)

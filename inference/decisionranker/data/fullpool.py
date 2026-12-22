@@ -1,13 +1,4 @@
-"""Training pools over the full MS MARCO passage collection (8.8M passages).
-
-The course corpus (1M passages) holds the judged positive of only 60,201 of the
-502,939 judged training queries. Training on all of them needs pools retrieved
-from the full collection (`data.collection_train`); validation, calibration and
-every reported evaluation stay on the course corpus.
-
-Same BM25 as the course pools: tokenizer, k1, b and depth from the config. Each
-posting's BM25 impact is precomputed once, with the same float32 operations as
-`BM25.search`, so a query costs one scatter-add per term.
+"""Training pools over the full MS MARCO passage collection (8.8M passages), with the course BM25 settings.
 
     rerank fullpool      ->  work/index_full/, work/splits/train500.qids, work/candidates/train500.tsv
 """
@@ -230,12 +221,7 @@ def retrieve_full(cfg: Config, workers: int, limit: int | None = None) -> dict:
 
 
 def insert_positives(cfg: Config) -> dict:
-    """Judged positives of the train500 queries whose BM25 top 100 missed them, with their exact BM25 score.
-
-    Written as candidates ranked after the pool (rank 101, 102, ...) so they are never drawn as negatives.
-    The exact score matters for the BM25 feature: a positive inserted from outside the top 100 always has
-    the lowest BM25 score of its group, so groups holding one also get dense negatives from outside the
-    top 100 (audit point 4 of the lab notebook, findings.md §22 on the feature/experiments branch)."""
+    """Judged positives missing from a query's BM25 top 100, added after the pool with their exact BM25 score."""
     start = time.time()
     found: set[str] = set()
     pooled: set[str] = set()

@@ -1,16 +1,4 @@
-"""Rerankers that score raw text, sharing one interface for timing and comparison.
-
-    system.score(query, passages) -> np.ndarray of one score per passage
-
-- TrainedReranker: backbone + trained head, end to end (no feature cache).
-- BiEncoder: BGE-small-en-v1.5; query and passages encoded separately, [CLS]
-  pooling, cosine similarity. Passages are encoded at query time here, so its
-  latency is an upper bound; a deployed bi-encoder would precompute them.
-- CrossEncoder: MS MARCO MiniLM-L6-v2 cross-encoder logit.
-
-`rerank_split` runs any system over a split's BM25 pool and records latency
-and peak memory with the same depth and batch settings for every system.
-"""
+"""Rerankers that score raw text through one interface, `system.score(query, passages)`, for timing and comparison."""
 
 from __future__ import annotations
 

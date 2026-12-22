@@ -1,16 +1,6 @@
-"""Extra evaluation splits for LayaRanker-Q (proposal section 4: transfer and candidate-set robustness).
+"""Extra evaluation splits: BEIR, FreshStack and BRIGHT pools, and dense / hybrid first stages.
 
-Heads trained on MS MARCO are applied unchanged to pools they never saw:
-
-    x-<collection>       BEIR (5), FreshStack (5) and BRIGHT (12) BM25 top-100 pools from the baseline study
-                         (work/baseline/<collection>/bm25.top100.json); binary relevance, grade >= 1
-    <base>-dense         dev / dl19 / dl20 pools from the bge-small-en-v1.5 dense first stage (top 100)
-    <base>-hybrid        reciprocal-rank fusion (k = 60) of the BM25 and bge-small top 100, cut to 100
-
-Depth 20/50 and shuffling reuse the existing BM25 caches (see q/apply.py). Candidate files keep the first-stage
-order, so `Cache.eval_pools(depth)` cuts by first-stage rank. External collections carry their own queries,
-judgments and (pooled) passages under work/external/<collection>/; MS MARCO variants reuse the course files.
-`bundle` writes everything an A100 job needs into one folder (texts included: keep it private).
+Heads trained on MS MARCO are applied unchanged. External collections live under work/external/<collection>/.
 """
 
 from __future__ import annotations
@@ -68,7 +58,7 @@ def expand(names: list[str]) -> list[str]:
     return out
 
 
-# ------------------------------------------------------------------ building (on the Mac, CPU)
+# ---- building (on the Mac, CPU)
 import re
 
 SECRET = re.compile(r"(?<![A-Za-z0-9_\-])(sk-(?:proj-|ant-)?[A-Za-z0-9_\-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"
@@ -175,7 +165,7 @@ def build_external(cfg: Config, names=EXTERNAL) -> dict:
 
 
 def bundle(cfg: Config, dest: Path) -> dict:
-    """Copy every extra split's files into dest/ (laid out like work/) for upload to the cluster."""
+    """Copy every extra split's files into dest/ (laid out like work/) for upload to the GPU machine."""
     stats = build_msmarco_variants(cfg) | build_external(cfg)
     if dest.exists():
         shutil.rmtree(dest)

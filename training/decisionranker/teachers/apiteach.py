@@ -1,15 +1,7 @@
-"""API decision teachers (nextplan L2): Jev (typesafe/jev-1.14) and Gemini Decision 1 (google/gemini-decision-1)
-through OpenRouter's Decisions API. Approved by the team on 14 Dec 2026; sends query + passage text to OpenRouter
-and the model's provider, with provider.data_collection = "deny" (no provider that stores or trains on prompts).
+"""API decision teachers (Jev and Gemini Decision 1) through a hosted decisions API.
 
-One request per pool, the same pools as the local LLM teacher (llmteach.pools_for: the student's view, top 32 by the
-backbone's raw score, best first). Two pool-level questions only -- decision behaviour, never relevance or order:
-    any:   "Does any passage answer the query?"                       (noul -> P(yes))
-    count: "How many passages answer the query?" 0..8 or 9 = nine+     (choice -> distribution over 10 counts)
-Output work/teachers/<name>/<split>.npz in the local teacher's format (qid, offs, pid, probs [pools, 10], meta) plus
-p_any [pools]; a refusal or failed pool is NaN. Every answer is appended to <split>.jsonl first, so a rerun resumes.
-The key is read from OPENROUTER_API_KEY and never printed; spending stops at RERANK_API_MAX_USD (default 18) of the
-`usage.cost` OpenRouter reports, summed over every split and model in work/teachers/api_spend.json.
+Per pool they answer "does any passage answer the query?" and "how many passages answer it?".
+The key is read from DECISIONS_API_KEY and never printed; spending stops at RERANK_API_MAX_USD.
 """
 
 from __future__ import annotations
@@ -94,9 +86,9 @@ def _parse(resp: dict) -> tuple[list[float] | None, float | None]:
 
 def score_split(cfg: Config, which: str, split: str, backbone_tag: str, limit: int | None = None,
                 workers: int = 8) -> dict:
-    key = os.environ.get("OPENROUTER_API_KEY")
+    key = os.environ.get("DECISIONS_API_KEY")
     if not key:
-        raise SystemExit("set OPENROUTER_API_KEY in this shell first (it is never printed)")
+        raise SystemExit("set DECISIONS_API_KEY in this shell first (it is never printed)")
     model, name = MODELS[which], which
     out_dir = cfg.work / "teachers" / name
     out_dir.mkdir(parents=True, exist_ok=True)

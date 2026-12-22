@@ -133,13 +133,7 @@ def build_splits(cfg: Config) -> dict:
 
 
 def build_seldev(cfg: Config, n: int = 1000, seed: int = 13) -> dict:
-    """`seldev`: a selection split no pretrained backbone has seen.
-
-    `val` and `calib` are held-out MS MARCO *training* queries, which published rerankers (e.g. Ettin, trained on
-    MS MARCO train) may have seen, so comparing backbones on them would favour those models. `seldev` takes MS MARCO
-    *dev* queries instead: outside the course's 1,000 reported dev queries and TREC DL, with no normalized-text match
-    to any MS MARCO training query or reported query, and with a judged positive inside the course 1M collection.
-    """
+    """`seldev`: MS MARCO dev queries no pretrained backbone has seen, for selecting between backbones."""
     corpus = io.collection_ids(cfg.data.collection)
     full = io.load_qrels(cfg.data.qrels_dev_full)
     texts = io.load_queries(cfg.data.queries_dev, set(full))
@@ -172,13 +166,7 @@ def build_seldev(cfg: Config, n: int = 1000, seed: int = 13) -> dict:
 
 
 def build_qtrain(cfg: Config, n: int = 12000, pairs: int = 32, seed: int = 13, name: str = "qtrain") -> dict:
-    """LayaRanker-Q stage 0 training sample: `n` train58 queries (fixed seed), up to `pairs` candidates each.
-
-    Every judged positive in the BM25 top-100 pool is kept (a known positive when available); the rest are
-    distractors drawn uniformly from the same pool; candidates stay in BM25 order. Writes candidates/qtrain.tsv
-    and splits/qtrain.qids (or <name>.tsv / <name>.qids; qtrain58 = every train58 query, n ignored;
-    qtrain100 = the same 12k queries as qtrain with their whole train58 pool: run with a large `pairs`).
-    """
+    """Training sample: `n` train58 queries with up to `pairs` candidates each (all judged positives kept)."""
     import random
 
     pool = io.read_candidates(cfg.candidates_dir / "train58.tsv")

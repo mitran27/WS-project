@@ -1,31 +1,7 @@
 """End-to-end fine-tuning: LoRA on the backbone, trained jointly with the relevance head.
 
-Each step takes `queries_per_step` training queries, samples a group of
-`group_size` BM25 candidates for each (retrieved positives plus hard negatives
-from ranks 1..negative_depth), encodes every query-passage pair through the
-adapted backbone, and scores the group with the chosen head. With the
-candidate head, attention runs across the group in the same forward pass, so
-the backbone learns representations that are useful in context.
-
-    loss = listwise softmax CE over the group + bce_weight * per-passage BCE (+ set_weight * [SET] BCE)
-
-Empty pools for the [SET] head are *added* to the batch (an extra negatives-only group for a share
-`empty_rate` of the step's queries), so every query keeps its ranking group. With
-`empty_teacher_filter`, passages the teacher ensemble finds likely relevant are kept out of empty pools,
-since MS MARCO leaves most relevant passages unjudged.
-
-A resume checkpoint (`resume.pt`: adapter, head, optimizer, schedule, sampler and RNG states, best so
-far) is written every `ckpt_every` steps; a job stopped by its time limit continues from it when it is
-submitted again, and the file is removed when training ends.
-
-The listwise term is what fine-tuned cross-encoder rerankers are usually
-trained with; BCE keeps the sigmoid output a per-passage probability.
-
-Output directory (`work/models/ft-<variant>-s<seed>/`):
-    adapter.pt   LoRA tensors and their rank/alpha
-    best.pt      head checkpoint in the same format as the frozen trainer,
-                 plus "adapter" pointing at adapter.pt
-`rerank live <best.pt> <splits>` then scores any split end to end.
+loss = listwise softmax CE + bce_weight * passage BCE (+ set_weight * [SET] BCE).
+Resumes from resume.pt after a time limit. Output work/models/ft-<variant>-s<seed>/.
 """
 
 from __future__ import annotations

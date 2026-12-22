@@ -1,17 +1,7 @@
-"""Probabilities, post-hoc intercepts and return policies from exported head outputs (numpy, CPU).
+"""Probabilities, calibration intercepts and return policies from exported head outputs (numpy, CPU).
 
-An export (`*.npz`, written by decisionranker.heads.train.export) holds, per pool, the pre-calibration auxiliary logits
-z_i = alpha r_i + beta and the set logit. Calibration adds two intercepts (delta_b to every z_i, delta_a to the set
-logit), fitted jointly on `calib` (ordinary + p0/p1 pools) by the passage and pool losses, so p_i = a b_i / u keeps
-its identities. Every policy uses at most CAP results. fit_intercepts(scale=True) also fits a scale on each logit
-(two-parameter recalibration: shift and temperature, which removes most decision-model miscalibration in Beyond
-Ranking, arXiv 2611.11480); scale_export applies it, and the intercepts are then refit on the scaled logits.
-
-Policies
-- ef1        hurdle expected utility: U(0) = 1 - a; U(k) = (a / u) * E_ind[F1(k)] with inputs b_i (prefix of r order)
-- threshold  return passages with p_i >= t (t chosen on calib), at most CAP
-- top10      always CAP
-Abstention confidence for risk-coverage: max_k>0 U(k) - U(0).
+Policies: ef1 (highest expected F1, k = 0 abstains), threshold (p_i >= t, t chosen on calib) and top10.
+fit_intercepts(scale=True) also fits a temperature on each logit.
 """
 
 from __future__ import annotations
@@ -110,7 +100,7 @@ def decide_pool(ex: Export, i: int, sl: slice, hurdle: bool, db: float, da: floa
             "exp_count": float(pr["p"].sum())}
 
 
-# ---------------------------------------------------------------- post-hoc fitting on calib
+# ---- post-hoc fitting on calib
 def fit_intercepts(ex: Export, hurdle: bool, threshold: int = 1, weak: float = 0.2, mask_top: int = 3,
                    scale: bool = False) -> dict:
     """delta_b (and delta_a for hurdle arms) minimising passage BCE + pool BCE on calib exports; scale=True also fits

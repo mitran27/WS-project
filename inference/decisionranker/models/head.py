@@ -1,23 +1,5 @@
-"""Relevance heads over the N pooled candidate vectors of one query.
-
-    pooled [B, N, d_backbone]
-      -> Linear projection to width w
-      -> (variant block, residual, pre-norm)
-      -> LayerNorm
-      -> Linear w -> 1                      one logit per passage
-      -> sigmoid                            P(relevant), same order as the logit
-
-Variants
-- "pointwise":   no block; every passage is scored independently.
-- "candidate":   one or more pre-norm transformer blocks with multi-head
-                 self-attention across the N candidates of the same query.
-- "ffn_control": the same blocks with attention replaced by a feed-forward layer
-                 of (almost) equal parameter count. It isolates whether a gain
-                 comes from candidate interaction or just from extra capacity.
-
-No candidate position embeddings and no BM25 rank features are used, so the
-candidate model is permutation-equivariant: shuffling the candidates shuffles
-the logits and changes nothing else. Padding is masked out of attention.
+"""Relevance heads over the N candidate vectors of one query: pointwise, candidate (self-attention across
+candidates) and ffn_control (same size, no attention). No position embeddings, so order does not matter.
 """
 
 from __future__ import annotations

@@ -1,14 +1,7 @@
 """Cached pairs of one frozen reranker, grouped into pools.
 
-A pool is a list of cache rows of one query. Pool kinds:
-    ord   an ordinary pool (training: up to 32 or a nested 16; eval: the BM25 top 100)
-    p0    positive-removed: the ordinary pool minus every judged positive (weak "nothing relevant" label)
-    p1    depth-matched counterpart of p0: the ordinary pool minus as many distractors as p0 lost positives,
-          so pool size cannot reveal which of the two had its positives removed
-    sub   TREC DL fully judged subpool: the judged passages inside the BM25 top 100
-    zero  TREC DL zero-relevant counterfactual: the 10 highest-r judged non-relevant (grade < 2) passages
-    zpos  its matched positive pool: `zero` with its lowest-r member replaced by the highest-r relevant passage
-The sub/zero/zpos rules are fixed here, before any head is evaluated on TREC DL (proposal section 4).
+Pool kinds: ord (ordinary), p0 (positives removed), p1 (depth-matched to p0), sub (TREC DL judged
+subpool), zero (10 non-relevant passages) and zpos (zero with one relevant passage swapped in).
 """
 
 from __future__ import annotations
@@ -43,8 +36,7 @@ class Cache:
 
     def __init__(self, directory: Path, device: torch.device | None = None) -> None:
         self.dir = Path(directory)
-        # RERANK_Q_MMAP=1 (CPU nodes with little RAM): vectors stay on disk and are paged in as pools are read (a pool
-        # is a contiguous block of rows, so reads are sequential); results are identical
+        # RERANK_Q_MMAP=1: keep vectors on disk (low-RAM nodes); results are identical
         self.mmap = os.environ.get("RERANK_Q_MMAP") == "1" and (device is None or torch.device(device).type == "cpu")
         self.vec = np.load(self.dir / "vectors.npy", mmap_mode="r" if self.mmap else None)
         self.r = np.load(self.dir / "scores.npy").astype(np.float32)
@@ -86,7 +78,7 @@ class Cache:
         v = np.asarray(self.vec[rows])
         return np.where(np.isfinite(v), v, 0).astype(v.dtype) if self.mmap and self.nonfinite else v
 
-    # ------------------------------------------------------------------ pools
+    # ---- pools
     def eval_pools(self, depth: int = 100) -> list[Pool]:
         return [Pool(q, "ord", rows[:depth]) for q, rows in self.by_qid.items()]
 
@@ -119,7 +111,7 @@ class Cache:
                     out.append(Pool(q, "zpos", np.sort(np.append(keep, top_rel))))
         return out
 
-    # ------------------------------------------------------------------ batches
+    # ---- batches
     def batch(self, pools: list[Pool], device: torch.device, extra: dict | None = None) -> dict:
         width = max(len(p.rows) for p in pools)
         idx = torch.zeros(len(pools), width, dtype=torch.long)
@@ -188,7 +180,7 @@ class TrainSampler:
 
 
 def write_json(path: Path, obj) -> None:
-    """Atomic (temp file + rename): concurrent Slurm jobs share work/teachers and work/q."""
+    """Atomic (temp file + rename): concurrent jobs share work/teachers and work/q."""
     import os
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")

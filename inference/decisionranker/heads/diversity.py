@@ -1,20 +1,7 @@
-"""Diversity of a ranked candidate list, from calibrated probabilities (used by decisionranker.model, decisionranker.core.predict
-and decisionranker.core.report).
+"""Diversity of a ranked list from calibrated probabilities.
 
-The diversity head (pair_features, same_class, new_relevant) is a logistic regression on six features of a candidate
-pair that estimates the probability that the two passages are near-duplicates, trained on NIST's near-duplicate
-classes of TREC DL 2021-23 (decisionranker.core.diversity_study). Below, the older lexical version.
-
-Redundancy is lexical: TF-IDF cosine between the passages of one pool. Near-duplicates are the main redundancy in web
-collections (Bernstein & Zobel 2005), and a text similarity measures redundancy rather than shared relevance (reranker
-vectors of two relevant passages are close because both are relevant; DSR, arXiv 2609.05824).
-
-    P(novel relevant)_i = p_i * prod_{j ranked above i} (1 - p_j s_ij)        (independence approximation)
-
-is the probability that passage i is relevant and not already covered by a relevant passage above it; summed over a
-list it is the expected number of distinct relevant passages. diversify() picks greedily
-argmax_i p_i * prod_{j picked} (1 - lam p_j s_ij): lam = 0 keeps the ranking, lam = 1 greedily maximises the expected
-number of distinct relevant passages (an MMR-style trade-off, Carbonell & Goldstein 1998, on calibrated probabilities).
+The diversity head is a logistic regression on six pair features, trained on NIST's near-duplicate classes.
+diversify() greedily trades relevance for novelty (lam = 0 keeps the ranking).
 """
 
 from __future__ import annotations
