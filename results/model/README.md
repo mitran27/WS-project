@@ -5,7 +5,7 @@ DecisionRanker (called LayaRanker-Q in our proposal) takes a query and its candi
 - a calibrated probability that each passage is relevant;
 - the probability that any candidate is relevant;
 - the expected number of relevant candidates;
-- how many results to return, where 0 means abstain;
+- the cutoff k of the answer list, where 0 means abstain;
 - how clearly answering beats abstaining (the answer margin);
 - given the passage texts, which returned passages repeat one above them;
 - optionally (`diversify=True`, off by default), the returned list with each repeat swapped for the next distinct candidate.
