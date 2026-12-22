@@ -4,9 +4,9 @@ DecisionRanker keeps a frozen Ettin-400m cross-encoder (the best reranker in our
 
 ```bash
 python training/reproduce.py                 # the training steps in the paper's order, and what each needs
-python training/reproduce.py check           # are the cached teacher outputs present?
+python training/reproduce.py check           # are the cached teacher outputs present? (lists what is missing; exit 1 if any)
 python training/reproduce.py all             # run them (the GPU steps expect an H100 or A100)
-python training/check_weights.py --hf        # the released weights are exactly the training output
+python training/check_weights.py --hf        # the released weights are exactly the training output (needs work/round3/)
 ```
 
 **Prerequisite: the teacher caches.** `phase1`, `dense`, `prepare` and the grid read cached teacher outputs under `work/teachers/`, which are not distributed because they hold or derive from MS MARCO text. `reproduce.py all` checks for them first and stops with the rebuild command if any is missing: `python train.py teachers` for Jev and Gemini (paid OpenRouter API, key in `OPENROUTER_API_KEY`; our whole collection, including the 46k extra pools of the post-test study, cost $19.83, and spending stops at `RERANK_API_MAX_USD`, default 18), `python main.py qteach laya qtrain calib seldev` for Laya (GPU), and `python main.py qrrteach` for the screened rerankers (CPU).
@@ -27,8 +27,11 @@ The training code is in [`decisionranker/`](decisionranker) here (`train/`, `tea
 
 ## What a fresh checkout can rerun
 
-- **Without the cached data:** `python training/check_weights.py`, `python training/reproduce.py check`, and every
-  script in `results/` that reads only the JSON files shipped there.
+- **Without the cached data:** `python training/reproduce.py check` (it lists the missing teacher caches), and every
+  script in `results/` that reads only the JSON files shipped there. `python inference/run.py` checks the published
+  weights against the paper's decisions.
+- **With the training output** (`work/round3/`, from `python train.py head` and `python main.py build`):
+  `python training/check_weights.py`, which rebuilds the released head and compares every tensor.
 - **With the cached features** (`work/features/`, built by `python main.py encode` on a GPU): `prepare`, `grid`,
   `validate`, `head` and `dense`. `prepare` creates `work/round3/`. `dense` reports DL21 selection only; DL19/20 are
   loaded only with `RERANK_OPEN_TEST=1`, the locked test step.
