@@ -5,7 +5,7 @@ CS-GY 6913 Web Search Engines (Prof. Torsten Suel), NYU Tandon, Fall 2026 · Pro
 
 [Paper (PDF)](paper/main.pdf) · [Code supplement](paper/SUPPLEMENT.md) · [Where every number comes from](paper/SOURCES.md) · [Model card](results/model/README.md)
 
-Results at a glance: [results/README.md](results/README.md), also as [results/README.pdf](results/README.pdf) for any viewer. The paper PDF contains every result.
+Results: [results/README.md](results/README.md), and every result in one PDF, [results/results.pdf](results/results.pdf), which opens in any viewer.
 
 A reranker sorts candidates but makes no decision: it cannot say whether any result answers the query or where the answer list should end. **DecisionRanker** keeps a frozen cross-encoder's ranking and adds a 51.4M-parameter self-attention head that reads all candidates of a query at once. For every query it returns:
 
