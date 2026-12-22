@@ -39,6 +39,13 @@ def main() -> None:
     ap.add_argument("--hf", action="store_true", help="also compare with the Hugging Face copy")
     a = ap.parse_args()
     os.chdir(ROOT)
+    need = [CKPT / "model.json", CKPT / "head.pt", ROOT / "work/round3/replay_h100/heavy-labels-13.pt",
+            ROOT / "work/round3/local.pt"]
+    missing = [str(p.relative_to(ROOT)) for p in need if not p.exists()]
+    if missing:
+        sys.exit("check_weights needs the training output and the locally built release; missing: "
+                 + ", ".join(missing) + "\n  build them with `python train.py head` (GPU) and `python main.py build`."
+                 "\n  To check the published weights without training, run `python inference/run.py`.")
     import torch
 
     from decisionranker.cli import DEFAULT_CONFIG
