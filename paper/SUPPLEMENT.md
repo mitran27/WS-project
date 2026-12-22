@@ -8,11 +8,11 @@ Some scripts cite the longer draft by appendix letter. Its A, C and D correspond
 
 | Report | Supporting material |
 |---|---|
-| Section 4 and Table 6 | [Part I report](../results/part1/REPORT.md), [matched supervision](../results/tables/matched_supervision.md), [distillation](../results/tables/distillation.md) and [BEIR by collection](../results/tables/distillation_beir.md) |
-| Table 7 | [Candidate depth replay](../results/depth/depth_replay.json) and [reranker timing measurements](../results/tables/latency_a100.json) |
+| Section 4 and Table 5 | [Part I report](../results/part1/REPORT.md), [matched supervision](../results/tables/matched_supervision.md), [distillation](../results/tables/distillation.md) and [BEIR by collection](../results/tables/distillation_beir.md) |
+| Table 6 | [Candidate depth replay](../results/depth/depth_replay.json) and [reranker timing measurements](../results/tables/latency_a100.json) |
 | Section 5 and Figure 5 | [Locked comparison](../results/locked_test/locked_results.md), [fixed lengths](../results/tables/fixed_length.md) and [risk versus coverage](../results/tables/risk_coverage.md) |
-| Table 8 | [BEIR adaptation](../results/unseen/adapt.json), [alternative offsets and label budgets](../results/unseen/adapt2.json), [head comparisons](../results/unseen/head_compare.json) |
-| Table 10 | [Three-year results](../results/tables/teacher58.md), [earlier two-year study](../results/tables/crossyear.md) and [diversity experiment](../results/diversity/results.md) |
+| Table 7 | [BEIR adaptation](../results/unseen/adapt.json), [alternative offsets and label budgets](../results/unseen/adapt2.json), [head comparisons](../results/unseen/head_compare.json) |
+| Table 9 | [Three-year results](../results/tables/teacher58.md), [earlier two-year study](../results/tables/crossyear.md) and [diversity experiment](../results/diversity/results.md) |
 
 ## DL21 selection details
 
@@ -67,7 +67,7 @@ The [locked-test manifest](../results/locked_test/manifest.json) records hashes 
 
 The BEIR comparison scores one collection at a time. The merged application is a demonstration. Calibration, validation and held-out query IDs are disjoint within each collection. TREC-COVID supplied 36 held-out queries and Touché supplied 35. The other 11 supplied 50 each. The reported scores apply to the exported candidate pools. Some indexes store postings only for terms in the Part I query sample. ArguAna also retained the query document in 45 of 50 held-out pools. Changing the pool construction requires regenerating cached scores and repeating calibration and evaluation.
 
-The teacher column in Table 8 is the Jev/Gemini mixture adapted for 100 steps, averaged over seeds 13–15. J58 in Table 10 is a separate Jev-only development model. M12x uses the smaller teacher sample for as many updates as the 38k run. The three-year study did not use DL19/20. Its intervals use year-stratified paired resampling.
+The teacher column in Table 7 is the Jev/Gemini mixture adapted for 100 steps, averaged over seeds 13–15. J58 in Table 9 is a separate Jev-only development model. M12x uses the smaller teacher sample for as many updates as the 38k run. The three-year study did not use DL19/20. Its intervals use year-stratified paired resampling.
 
 ## Replay and reproduction
 
