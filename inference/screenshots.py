@@ -1,7 +1,7 @@
-"""Screenshots of the running answer engine for the paper (paper/figs/app-*.png).
+"""Screenshots of the running answer engine (inference/screenshots/app-*.png; also paper/figs/ when that folder exists).
 
     python main.py serve                                   # in one terminal (or: serve --replay)
-    python inference/screenshots.py                # in another; writes paper/figs/app-{bike,science,health,finance,noanswer}.png
+    python inference/screenshots.py                # in another; writes inference/screenshots/app-{bike,science,health,finance,noanswer}.png
 
 Each screenshot is the real page in headless Chrome, opened at ?bare=1&q=<question> (bare hides the rows of
 example questions), so the page asks the server and draws
@@ -10,6 +10,7 @@ right: one per collection and one with no answer. The paper's figures were captu
 (screencapture -l <window id> on macOS, so the localhost address bar shows), with Chrome's "Keep in Dock" bar cut out.
 """
 import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,8 @@ SHOTS = {"bike": "what does error E05 mean",
          "health": "Are Dental X-Rays Safe?",
          "finance": "How do I notify the IRS of a new member to an LLC?",
          "noanswer": "does the bike come with a helmet"}
-OUT = Path(__file__).resolve().parents[1] / "paper" / "figs"
+OUT = Path(__file__).resolve().parent / "screenshots"
+PAPER = Path(__file__).resolve().parents[1] / "paper" / "figs"   # the paper's copies, on the paper branch
 
 
 def main() -> None:
@@ -37,6 +39,8 @@ def main() -> None:
         subprocess.run([a.chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--virtual-time-budget=15000",
                         f"--window-size={a.width},{a.height}", "--force-device-scale-factor=2",
                         f"--screenshot={png}", f"{a.url}/?bare=1&q={quote(q)}"], check=True, capture_output=True)
+        if PAPER.is_dir():
+            shutil.copy(png, PAPER / png.name)
         print(png, file=sys.stderr)
 
 

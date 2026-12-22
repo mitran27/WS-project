@@ -1,56 +1,99 @@
 # Results
 
-Every number in the paper comes from a file in this folder. `paper/SOURCES.md` maps each table, figure and sentence to its file and the command that produced it.
+Every number in the paper comes from a file in this folder; `paper/SOURCES.md` maps each table, figure and sentence to its file. Intervals are 95% paired bootstrap intervals.
 
-## Key results
+Can't view Markdown? Open [README.pdf](README.pdf), the same page as a PDF with its figures.
 
-### Part I: bi-encoders vs. cross-encoders
+## At a glance
 
-- **Cross-encoders lead in domain.** Comparing the best of each kind, they lead by +0.031 MRR@10 on MS MARCO dev (BGE-reranker-base 0.636 vs. E5-base 0.604) and by +0.036 nDCG@10 on TREC DL. See [part1/REPORT.md](part1/REPORT.md).
-- **The gap comes from the architecture.** We trained both models with identical batches, negatives and loss. Our ModernBERT cross-encoder still leads its bi-encoder twin by +0.089 MRR@10 (0.603 vs. 0.514). See [tables/matched_supervision.md](tables/matched_supervision.md).
-- **Our own encoder reaches the published state of the art.** We distilled Ettin-400m into a ModernBERT-large cross-encoder. It scores 0.645 MRR@10 on MS MARCO dev; the best published cross-encoder we tested scores 0.636 and the teacher 0.656. See [tables/distillation.md](tables/distillation.md).
-- **Training data predicts transfer.** Out of domain, broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Cross-encoders keep BEIR and the NevIR negation test (+0.282). See [part1/REPORT.md](part1/REPORT.md) and the figures in [part1/figures/](part1/figures/).
+| Question                                                      | Answer                      | Key number                                                                                      | File                                                           |
+| ------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Which architecture reranks better in domain?                  | Cross-encoders              | +0.031 MRR@10, best vs. best on MS MARCO dev                                                    | [part1/REPORT.md](part1/REPORT.md)                             |
+| Does the lead hold out of domain?                             | It depends on training data | bi-encoders tie or win on BRIGHT and FreshStack; cross-encoders keep BEIR and negation (+0.282) | [part1/REPORT.md](part1/REPORT.md)                             |
+| Is the in-domain gap architectural?                           | Yes                         | +0.089 MRR@10 with identical training                                                           | [tables/matched_supervision.md](tables/matched_supervision.md) |
+| Can our own encoder match the best published one?             | Yes                         | 0.645 vs. 0.636 MRR@10 on MS MARCO dev                                                          | [tables/distillation.md](tables/distillation.md)               |
+| Can DecisionRanker decide whether to answer and where to cut? | Yes                         | F1 of the returned set 0.315 → 0.499                                                            | [locked_test/locked_results.md](locked_test/locked_results.md) |
+| Does a per-query length beat a fixed one?                     | Yes                         | +0.034 F1 [0.010, 0.058]                                                                        | [tables/fixed_length.md](tables/fixed_length.md)               |
+| Does it know which queries to answer?                         | Yes                         | risk–coverage area 0.496 → 0.356                                                                | [tables/risk_coverage.md](tables/risk_coverage.md)             |
+| Do LLM teachers help?                                         | Yes                         | count error −0.91 [−1.74, −0.11] over three held-out years                                      | [tables/teacher58.md](tables/teacher58.md)                     |
+| Does it transfer to new collections?                          | Yes                         | +0.167 F1 [0.125, 0.210] on 13 BEIR collections, 14 labels each                                 | [unseen/adapt.json](unseen/adapt.json)                         |
+| Does it work as an application?                               | Yes                         | help-centre F1 0.71 → 0.82; all 20 decisions reproduced                                         | [answer_engine/outputs.json](answer_engine/outputs.json)       |
 
-### Part II: DecisionRanker
+## Part I: bi-encoders vs. cross-encoders
 
-- **Far better decisions than the reranker's own calibration.** On the locked test (TREC DL 2019–20, 97 queries), DecisionRanker is compared with the reranker calibrated on MS MARCO:
-  - the F1 of the returned set rises from 0.315 to 0.499;
-  - count error falls from 14.4 to 9.05 relevant passages per query;
-  - answerability Brier falls from 0.101 to 0.022.
+Every model reranks the same candidates ([tables/distillation.md](tables/distillation.md)). The best value in each column is in bold.
 
-  See [locked_test/locked_results.md](locked_test/locked_results.md) and [tables/vs_platt.md](tables/vs_platt.md).
-- **Choosing the list length per query pays.** It beats the best fixed length of the training years by +0.034 F1 [0.010, 0.058]. See [tables/fixed_length.md](tables/fixed_length.md).
-- **Better selective answering.** The area under the risk–coverage curve falls from 0.496 (Platt) to 0.356. See [tables/risk_coverage.md](tables/risk_coverage.md).
-- **LLM teachers improve the head.** The head pretrained on the Jev teacher's counts lowers count error by 0.91 [0.11, 1.74] passages per query across three held-out years. It stays within the pre-set F1 and answerability tolerances. See [tables/teacher58.md](tables/teacher58.md).
-- **Transfer to 13 unseen BEIR collections** (621 held-out questions):
-  - refitting one offset on 14 labelled questions beats the best fixed length by +0.167 F1 [0.125, 0.210];
-  - the head lowers count error and raises F1 (+0.009 [0.001, 0.016]);
-  - reranking the top 100 instead of the top 30 adds +0.039 nDCG@10.
+| Model                                               | MS MARCO dev MRR@10 | TREC DL nDCG@10 |  BEIR (5) | BRIGHT (12) | FreshStack |     NevIR |
+| --------------------------------------------------- | ------------------: | --------------: | --------: | ----------: | ---------: | --------: |
+| Best published cross-encoder                        |               0.636 |       **0.743** |     0.525 |       0.169 |      0.244 | **0.471** |
+| Best published bi-encoder                           |               0.604 |           0.707 |     0.514 |       0.170 |  **0.289** |     0.189 |
+| **Ours:** ModernBERT-large cross-encoder, distilled |               0.645 |           0.737 | **0.545** |       0.144 |      0.153 |     0.401 |
+| Teacher: Ettin-400m                                 |           **0.656** |       **0.743** |     0.519 |   **0.179** |      0.268 |     0.446 |
 
-  See [unseen/adapt.json](unseen/adapt.json), [unseen/head_transfer.json](unseen/head_transfer.json) and [unseen/depth_compare.json](unseen/depth_compare.json).
-- **A working application.** The released model reproduces all 20 held-out help-centre decisions of the paper. Its head adds 27 ms per query on a laptop CPU. See [answer_engine/outputs.json](answer_engine/outputs.json) and the model card [model/README.md](model/README.md).
+- Our distilled encoder beats the best published cross-encoder on MS MARCO dev (0.645 vs. 0.636) and has the highest BEIR (5) mean of any model, above its own teacher.
+- With identical batches, negatives and loss, our cross-encoder still leads its bi-encoder twin by +0.089 MRR@10 (0.603 vs. 0.514, [tables/matched_supervision.md](tables/matched_supervision.md)).
 
-## Folder map
+![Best cross-encoder minus best bi-encoder per collection](part1/figures/fig-gaps.png)
 
-| Folder | Contents |
-|---|---|
-| [part1/](part1/) | Part I report, results and figures |
-| [locked_test/](locked_test/) | The single locked test on TREC DL 2019–20, with its hash manifest |
-| [tables/](tables/) | Every Part II table: comparison with Platt, fixed lengths, risk–coverage, teachers, the three-year study, the Part I controls |
-| [unseen/](unseen/) | Transfer to 13 unseen BEIR collections, with the scripts that produce each JSON |
-| [depth/](depth/) | Candidate-depth replay (20, 50 or 100 BM25 candidates) |
-| [model/](model/) | Model card, calibration constants and live checks of the released model |
-| [answer_engine/](answer_engine/) | Decisions of the released model on the help centre |
-| [diversity/](diversity/) | Pre-registered diversity study (plan and results) |
+*Best cross-encoder minus best bi-encoder on each collection. Right of zero, the cross-encoder is better; an interval crossing zero is not significant.*
 
-## Studies that shaped the design
+The full report, with every model and collection, is [part1/REPORT.md](part1/REPORT.md) (also as [PDF](part1/REPORT.pdf)); its figures are in [part1/figures/](part1/figures/).
 
-The paper's Table 10 (Appendix C) lists every Part II variant and the evidence that decided it.
+## Part II: DecisionRanker
 
-- [tables/phase1.md](tables/phase1.md): Phase 1 on MS MARCO labels.
-  - Attending over all candidates lowered the Brier score by 0.019 against a pooled head, so the final head keeps candidate attention.
-  - MS MARCO has about one judged positive per query, which is too few to teach counts. Phase 2 therefore trains on dense TREC labels.
-- [tables/phase2_dense.md](tables/phase2_dense.md) and [tables/students.md](tables/students.md): the Phase 2 candidates and count students, selected on DL21.
-- [tables/crossyear.md](tables/crossyear.md): an earlier two-year study, extended to three years in [tables/teacher58.md](tables/teacher58.md).
-- [tables/learned_ranking.md](tables/learned_ranking.md): learned reranking and fusion with a second reranker. The final model keeps the frozen ranking as a guarantee.
-- [diversity/](diversity/): a learned diversity head. It is shipped as a switch that is off by default.
+**Locked test, TREC DL 2019–20** (97 queries, one reporting pass; [locked_test/locked_results.md](locked_test/locked_results.md))
+
+| Decisions from                                        | F1 of returned set ↑ | Count error ↓ | Answerability Brier ↓ |
+| ----------------------------------------------------- | -------------------: | ------------: | --------------------: |
+| The reranker's own calibration (Platt on MS MARCO)    |                0.315 |         14.39 |                 0.101 |
+| **DecisionRanker**, offset only (head output at zero) |            **0.507** |      **8.79** |                 0.023 |
+| **DecisionRanker** with its head                      |                0.499 |          9.05 |             **0.022** |
+
+Both DecisionRanker rows beat the reranker's own calibration on every measure. Most of the gain comes from fitting on dense labels; the head adds most on new collections (below).
+
+**Transfer to 13 unseen BEIR collections** (621 held-out questions; [unseen/metrics.json](unseen/metrics.json) and [unseen/adapt.json](unseen/adapt.json))
+
+| Policy                                                             |      F1 ↑ | Count error ↓ |
+| ------------------------------------------------------------------ | --------: | ------------: |
+| Best fixed list length (no model)                                  |     0.407 |             – |
+| DecisionRanker, TREC calibration, no adaptation                    |     0.512 |          2.27 |
+| **DecisionRanker**, offset refitted on 14 labelled questions       |     0.574 |          1.32 |
+| **DecisionRanker**, teacher-pretrained head (chosen on validation) | **0.585** |      **1.27** |
+| Perfect knowledge of the answers (upper bound)                     |     0.822 |             – |
+
+The head significantly lowers count error (−0.049 [−0.072, −0.029]) and raises F1 (+0.009 [0.001, 0.016]) on these collections ([unseen/head_transfer.json](unseen/head_transfer.json)).
+
+![Reliability of DecisionRanker's probabilities on TREC DL 2019+2020](model/reliability_dl19_dl20.png)
+
+*Left: predicted probability against the observed share of relevant passages; the dashed line is perfect calibration. Right: predicted against true number of relevant passages per query.*
+
+More detail: [tables/vs_platt.md](tables/vs_platt.md) (paired intervals), [tables/fixed_length.md](tables/fixed_length.md), [tables/risk_coverage.md](tables/risk_coverage.md), [tables/teacher58.md](tables/teacher58.md) (three held-out years), and the model card [model/README.md](model/README.md).
+
+## More experiments
+
+| Experiment                                        | Result                                                                                                     | File                                                                                     |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Bi-encoders as first-stage retrievers             | Recall@100 over BM25: +0.163 on MS MARCO dev, +0.174 on DL19, +0.171 on DL20                               | [part1/REPORT.md](part1/REPORT.md) (Section 5.5)                                         |
+| Rerank more candidates (BEIR, top 100 vs. top 30) | nDCG@10 0.455 → 0.494 (+0.039 [0.027, 0.052]); MRR@10 0.564 → 0.603                                        | [unseen/depth_compare.json](unseen/depth_compare.json)                                   |
+| Depth and head together (chosen on validation)    | +0.026 F1 [0.006, 0.047] on held-out BEIR questions                                                        | [unseen/depth_compare.json](unseen/depth_compare.json)                                   |
+| Choosing the length, beyond abstaining            | +0.020 F1 [0.008, 0.033] over a fixed length with the same abstentions                                     | [unseen/abstain_fixed.json](unseen/abstain_fixed.json)                                   |
+| More labels per collection (64 instead of 14)     | +0.019 F1 [0.003, 0.035] on 11 collections                                                                 | [unseen/adapt2.json](unseen/adapt2.json)                                                 |
+| Count students distilled from the LLM teachers    | imitation error 0.028 vs. 0.227 when trained on labels; DL21 count error 8.84 vs. 9.74                     | [tables/students.md](tables/students.md)                                                 |
+| Speed                                             | the head adds 27 ms per query on a laptop CPU; the reranker scores 100 candidates in 168 ms (median, A100) | [model/README.md](model/README.md), [tables/latency_a100.json](tables/latency_a100.json) |
+
+The paper's Appendix C lists every Part II variant we tried and the evidence that decided it.
+
+## Where to look
+
+`.md` files are readable tables; `.json` files hold the same numbers for scripts. The `.py` files in `unseen/` and `depth/` recompute their JSON.
+
+| Folder                           | Open first                                         | Contents                                                                             |
+| -------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [part1/](part1/)                 | [REPORT.md](part1/REPORT.md)                       | Part I report, results and figures                                                   |
+| [locked_test/](locked_test/)     | [locked_results.md](locked_test/locked_results.md) | The single locked test, with its hash manifest                                       |
+| [tables/](tables/)               | [vs_platt.md](tables/vs_platt.md)                  | Every other table: Part I controls, Part II comparisons, teachers, development years |
+| [unseen/](unseen/)               | [metrics.json](unseen/metrics.json)                | Transfer to 13 unseen BEIR collections                                               |
+| [depth/](depth/)                 | [depth_replay.json](depth/depth_replay.json)       | Candidate depth: 20, 50 or 100 BM25 candidates                                       |
+| [model/](model/)                 | [README.md](model/README.md)                       | Model card, calibration constants, live checks                                       |
+| [answer_engine/](answer_engine/) | [outputs.json](answer_engine/outputs.json)         | The released model's decisions on the help centre                                    |
+| [diversity/](diversity/)         | [results.md](diversity/results.md)                 | Diversity study and its plan                                                         |
