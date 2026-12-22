@@ -384,7 +384,9 @@ def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) 
     calib = Cache(cfg.work / "features" / tag / "calib")
     cthr = split_spec(cfg, "calib").threshold
     A, B = fit_platt_raw(calib.r, (calib.grades >= cthr).astype(np.float32))   # judged positive vs the rest
-    splits = {n: Split(cfg, tag, n) for n in TRAIN + (SELECT,) + TEST + (GUARD,)}
+    import os
+    open_test = os.environ.get("RERANK_OPEN_TEST") == "1"     # DL19/20 are loaded only for the explicit test step
+    splits = {n: Split(cfg, tag, n) for n in TRAIN + (SELECT,) + (TEST if open_test else ()) + (GUARD,)}
     log("pools: " + ", ".join(f"{n} {len(s.qids)}" for n, s in splits.items()))
     ref0 = {n: A * s.r + B for n, s in splits.items()}
     d = fit_offset(ref0, splits)
@@ -445,6 +447,11 @@ def run(cfg: Config, tag: str, teachers: tuple = (), rows: tuple | None = None) 
         seeds[f"{row}@{STEPS[-1]}"] = [snaps[sd][STEPS[-1]] for sd in SEEDS]
         chosen[f"{row}@{STEPS[-1]}"] = STEPS[-1]
         log(f"{row}: chosen step {best[0]}" + ("" if best[0] else " (start kept: no step cleared the rule)"))
+    if not open_test:                                         # selection only: no test pools, files or numbers
+        (out / "selection.json").write_text(json.dumps({"backbone": tag, "offset": d, "shift3": d3, "chosen_step": chosen,
+                                                        "selection": seldetail}, indent=2))
+        log("== selection done; DL19/20 not loaded (set RERANK_OPEN_TEST=1 for the locked test step)")
+        return {"backbone": tag, "chosen_step": chosen, "test": "not loaded"}
     # ------------------------------------------------------------- test: DL19, DL20, pooled; seeds averaged per query
     res = {"version": 2, "backbone": tag, "platt": [A, B], "offset": d, "shift3": d3, "chosen_step": chosen,
            "selection": seldetail, "selection_reference": ref_sel, "teachers": sorted(teach), "rows": {}}

@@ -7,3 +7,8 @@ Use identical qtrain pools with both answers and no normalized calibration match
 Use a fixed dense attention head with a matched human arm, Jev, Gemini and their mean on DL22/23. Checkpoints 100,300,500. The mixture is the primary teacher, single teachers are contrasts. For the heavy transfer comparison use 1024×4, 500 pretrain updates at batch 32, soft mixture vs capped labels vs scratch. Discard the count classifier. Fit fresh zero-initialized corrections at DL steps 50/100/300, body frozen through 50 then lower LR for all. Compare each against its own selected controls. Keep the heavy arm only on strict guarded improvement over simpler candidates.
 
 One fixed E5 trial averages probabilities of the eligible mixture student and eligible mixture dense head, paired per seed. It must beat both parents. No more DL21 tuning. Use paired pointwise bootstrap validation intervals. Treat the entire selection as exploratory. The team owns the single held-out evaluation after locking the model.
+
+## Note added 21 Dec 2026: pretraining length as run
+
+The plan above says 500 pretraining updates. The runs used 750 updates of 32 randomly sampled pools
+(`worker.py`), and the report describes the runs as executed. The plan is kept unchanged above.

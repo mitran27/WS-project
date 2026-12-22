@@ -11,6 +11,7 @@ from decisionranker.core.decide import fit_platt_raw
 os.environ["RERANK_Q_MMAP"]="1"
 torch.set_num_threads(1)
 root=Path('work/round3')
+root.mkdir(parents=True,exist_ok=True)
 cfg=load_config('inference/decisionranker/configs/pilot.toml')
 tag='ettin-reranker-400m-v1-L512'
 cdir=cfg.work/'features'/tag
