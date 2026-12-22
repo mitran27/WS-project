@@ -92,7 +92,7 @@ def load_distill_data(directory: str | None = None):
     """Teacher-scored training pools: {qid: (pids, teacher scores)}, query texts and passage texts."""
     import csv
     import os
-    d = Path(directory or os.environ["BASELINE_DISTILL_DIR"])
+    d = Path(directory or os.environ.get("BASELINE_DISTILL_DIR", Path(__file__).resolve().parents[2] / "work" / "baseline" / "distill"))
     pools: dict[str, tuple[list[str], list[float]]] = {}
     with open(d / "distill.tsv") as f:
         for qid, pid, score in csv.reader(f, delimiter="\t"):

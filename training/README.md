@@ -23,4 +23,18 @@ python training/check_weights.py --hf        # the released weights are exactly 
 | `head` | The selected head (seeds 13–15; the release is seed 13, step 100) | GPU |
 | `crossyear`, `teacher58` | Development studies after the locked test; DecisionRanker v2 | GPU, then CPU |
 
-The code is in [`inference/decisionranker`](../inference/decisionranker): `model.py` (the model and its decision), `heads/`, `teachers/`, `students/` and `pipeline/` (GPU training and the locked test). Nothing trains on or selects with TREC DL 2019/2020, the locked test.
+The training code is in [`decisionranker/`](decisionranker) here (`train/`, `teachers/`, `students/`, `pipeline/`); the model, its decision and the heads are in [`inference/decisionranker`](../inference/decisionranker). Nothing trains on or selects with TREC DL 2019/2020, the locked test.
+
+## What a fresh checkout can rerun
+
+- **Without the cached data:** `python training/check_weights.py`, `python training/reproduce.py check`, and every
+  script in `results/` that reads only the JSON files shipped there.
+- **With the cached features** (`work/features/`, built by `python main.py encode` on a GPU): `prepare`, `grid`,
+  `validate`, `head` and `dense`. `prepare` creates `work/round3/`. `dense` reports DL21 selection only; DL19/20 are
+  loaded only with `RERANK_OPEN_TEST=1`, the locked test step.
+- **Not rebuilt by a command here:** `work/crossyear/dev_inputs.pt` and `work/t58/dev3.pt`, the DL21-23 inputs of the
+  development studies, were assembled from the cached features during the cluster runs. Without them `crossyear`
+  and `teacher58` cannot run; their outputs are in `results/tables/` (`crossyear.md`, `teacher58.md`). `crossyear`
+  trains seeds 13-18 by default, the six seeds its evaluator reads.
+- **Distillation (Part I, comparison 13)** reads `work/baseline/distill` (override with `BASELINE_DISTILL_DIR`),
+  built by `python -m baseline.distill_data`.

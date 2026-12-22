@@ -157,7 +157,7 @@ def adapt(pre_state, arm, seed, train, data, offs, width, depth):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cpu", action="store_true"); ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--arms", nargs="+", default=list(ARMS)); ap.add_argument("--seeds", nargs="+", type=int, default=[13, 14, 15])
+    ap.add_argument("--arms", nargs="+", default=list(ARMS)); ap.add_argument("--seeds", nargs="+", type=int, default=[13, 14, 15, 16, 17, 18])  # crossyear_eval reads all six
     ap.add_argument("--out", default="work/crossyear/outputs")
     a = ap.parse_args()
     W.smoke, W.gpu = a.smoke, not (a.cpu or a.smoke)

@@ -91,7 +91,7 @@ def score_decision(out: dict, rel: list) -> dict:
             "count_err": abs(out["expected_count"] - len(rel))}
 
 
-def run() -> dict:
+def run(write: bool = True) -> dict:
     torch.set_num_threads(8)
     kb = load()
     m = DecisionRanker.load()
@@ -125,8 +125,9 @@ def run() -> dict:
     out = {"model": m.stamp, "corpus": kb["name"], "articles": len(kb["articles"]),
            "calibration_queries": len(kb["calibration"]), "summary": summary,
            "heldout": {name: res for name, res in rows}, "titles": titles, "texts": texts}
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "outputs.json").write_text(json.dumps(out, indent=1) + "\n")
+    if write:                                         # the check in inference/run.py compares without rewriting
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "outputs.json").write_text(json.dumps(out, indent=1) + "\n")
     return out
 
 

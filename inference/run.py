@@ -1,8 +1,11 @@
 """Part III: run the released DecisionRanker in the support answer engine.
 
+    python inference/run.py --replay   # start here: the page from the 24 recorded answers; no weights, no reranker
     python inference/run.py            # get the weights (Hugging Face), score the help centre, check the paper
-    python inference/run.py --serve    # then open the page on http://127.0.0.1:8000 (live model)
-    python inference/run.py --replay   # the page from recorded answers; no weights, no reranker
+    python inference/run.py --serve    # the live page on http://127.0.0.1:8000 (help centre)
+
+The four-collection search box (python main.py serve) also needs the BEIR files and BM25 indexes under
+data/external/beir (see baseline/README.md); collections that are missing are left out with a message.
 
 1. The head is downloaded from Hugging Face (Mitrannyu/decisionranker, model.safetensors, 206 MB) into
    checkpoints/decisionranker unless it is already there; a locally built head.pt is checked against model.json. The frozen Ettin-400m reranker is downloaded by
@@ -10,7 +13,8 @@
 2. The help centre's 24 labelled questions are scored on the CPU (about 3 minutes the first time, then cached), the
    offset is refitted on the 14 calibration questions, and the 10 held-out questions are decided with both offsets.
 3. Every decision is compared with results/answer_engine/outputs.json, the file behind the paper's numbers
-   (mean F1 0.71 with the TREC DL offset, 0.82 with the help-centre one).
+   (mean F1 0.71 with the TREC DL offset, 0.82 with the help-centre one). The file is never rewritten here;
+   any difference exits with status 1.
 """
 import argparse
 import hashlib
@@ -46,9 +50,9 @@ def weights() -> None:
 
 
 def check() -> None:
-    paper = json.loads(PAPER.read_text())                             # read before run() rewrites the file
+    paper = json.loads(PAPER.read_text())
     from decisionranker.app.answer_engine import run
-    out = run()
+    out = run(write=False)
     same = 0
     for name, rows in paper["heldout"].items():
         for old, new in zip(rows, out["heldout"][name]):
@@ -62,6 +66,8 @@ def check() -> None:
         print(f"{name:12s} offset {s['offset']:.3f}  mean F1 {s['mean_f1']:.3f}  answered {s['answered_correctly']}/"
               f"{s['answerable']}  handed off {s['abstained_correctly']}/{s['unanswerable']}")
     print(f"{same}/{n} held-out decisions match the paper")
+    if same != n:
+        sys.exit(1)
 
 
 def main() -> None:
