@@ -1,17 +1,7 @@
 """Decision layer: how many results to return per query, including none (abstention).
 
-Given calibrated relevance probabilities p₁ ≥ p₂ ≥ … for one query's ranked candidates, returning the
-top k has expected F1
-
-    E[F1(k)] = Σₜ Σᵣ P(TP = t) · P(R_out = r) · 2t / (k + t + r)        for k ≥ 1
-
-where TP is the number of relevant passages among the top k and R_out the number below it. Both are
-Poisson-binomial sums of independent Bernoullis, computed exactly by dynamic programming. Returning
-nothing is correct only when nothing is relevant, so E[F1(0)] = P(no relevant passage), taken from the
-set head when there is one, else Π(1 − pᵢ). The cutoff is the k with the highest expected F1, so
-abstention (k = 0) comes from the same objective instead of a separate rule.
-For independent labels the F1-optimal set is always a top-k of the sorted probabilities, so searching
-over k is exact.
+For calibrated probabilities p_1 >= p_2 >= ..., the exact expected F1 of each top-k prefix is computed by
+dynamic programming; E[F1(0)] = P(no relevant passage). The cutoff is the k with the highest expected F1.
 """
 
 from __future__ import annotations
@@ -60,7 +50,7 @@ def global_threshold_count(probs: np.ndarray, t: float, max_k: int = 10) -> int:
     return int(min((np.asarray(probs) >= t).sum(), max_k))
 
 
-# ---------------------------------------------------------------- evaluation
+# ---- evaluation
 
 def set_scores(returned: list[str], relevant: set[str]) -> dict:
     """Precision, recall and F1 of a returned set; an empty answer is right only when nothing is relevant."""

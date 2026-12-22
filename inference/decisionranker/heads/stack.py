@@ -1,15 +1,4 @@
-"""Stacked features of two frozen rerankers: one LayaRanker-Q head reads both.
-
-A stack is a virtual frozen reranker. Per (query, passage) pair it has
-
-    h = [h_A ; h_B ; z_B]      the two rerankers' pair vectors and B's score standardised on calib
-    r = r_A                    reranker A's score: the ranking, the pools and the Platt start stay A's
-
-so a stacked decision head differs from A's own heads only in what it reads (report tests S1, S2), while the ranker
-heads (attn_rank*) may reorder with both models. Pre-registered pair: A = the best seldev ranker (Ettin-400m,
-MRR@10 0.670), B = the best of the other family (Qwen3-Reranker-4B, 0.637): an encoder and an LLM reranker.
-Built from the two cached feature folders on CPU (work/features/<stack>/<split>/, same files as any reranker).
-"""
+"""Stacked features of two frozen rerankers: h = [h_A ; h_B ; z_B], r = r_A (A's ranking is kept)."""
 
 from __future__ import annotations
 
@@ -24,8 +13,7 @@ import torch
 from decisionranker.config import Config
 
 STACKS = {"stack-ettin400-qwen4b": ("ettin-reranker-400m-v1-L512", "qwen3-reranker-4b-L512"),
-          # added after wave 3 phase 1-2: BGE-M3 was the best single backbone for decisions (seldev F1 0.617, hurdle
-          # Brier 0.00520) while Qwen3-4B added ~nothing to Ettin in the first stack; Ettin keeps the ranking
+          # BGE-M3 was the best single backbone for decisions
           "stack-ettin400-bgem3": ("ettin-reranker-400m-v1-L512", "bge-reranker-v2-m3-L512")}
 CHUNK = 65536
 SKIP = ("qtrain58",)            # stacks train on qtrain only (qtrain58 stacked would be ~42 GB of features)

@@ -1,17 +1,7 @@
-"""Decision teachers scored in their native typed-question format (proposal section 3, stage 2).
+"""Laya decision teachers scored in their typed-question format.
 
-Laya English and Laya Typed Decisions are System One decision models: a state (here: the passage) plus typed
-questions, answered with temperature-calibrated option probabilities in one encoder pass. We ask two questions
-per (query, passage) pair, using the model's own code (rl_common.py from the pinned Laya repo):
-
-    noul   "Does the passage answer the web search query?"           -> P(true)  (binary relevance target)
-    score  4 levels written from the TREC DL grading rubric           -> grade distribution over 0..3
-
-Screening (frozen before any TREC DL evaluation): each teacher's P(true) is Platt-calibrated on `calib`
-(judged positive vs the rest of the pool). A teacher is eligible when, on `seldev`, its calibrated Brier beats the
-constant-rate baseline and its AUC is at least 0.6. Eligible teachers' calibrated outputs are averaged per pair.
-Kev (jaredpalmer/kev-4b, a LoRA on Qwen3.5-4B-Base with Gated DeltaNet layers) is not included: its local
-scoring format and throughput were not verified (the proposal's rule), and no 8B version exists.
+Each (query, passage) pair gets P(true) and a grade distribution. A teacher is used only if, on seldev,
+its calibrated Brier beats the constant baseline and its AUC is at least 0.6.
 """
 
 from __future__ import annotations
@@ -167,19 +157,13 @@ def _logit(p):
 
 
 RR = "rr-"                                                           # reranker teachers: rr-<feature tag>
-# Pre-registered teacher pool: the six rerankers screened on seldev before this experiment (all cached on Torch before
-# any extension job runs, so every student sees the same teachers whatever the job order); bgem3 / gtemb are students only.
+# Teacher pool: the six rerankers screened on seldev
 RR_POOL = ("ettin-reranker-400m-v1-L512", "qwen3-reranker-4b-L512", "ettin-reranker-1b-v1-L512",
            "ettin-reranker-150m-v1-L512", "qwen3-reranker-0.6b-L512", "qwen3-reranker-8b-L512")
 
 
 def build_reranker_teachers(cfg: Config, tags=RR_POOL, splits=("qtrain", "qtrain58", "calib", "seldev")) -> dict:
-    """The screened frozen rerankers as a second teacher of decision behaviour for the decision head, next to Laya: from
-    their calibrated probabilities (MS MARCO marks about one relevant passage per query while many unmarked ones are
-    relevant; RocketQA, Qu et al. 2021) the head learns when to abstain, how many passages are relevant and where to cut
-    (losses.behaviour_loss), never a passage-level target. p_rel = sigmoid of the score standardised on calib; screen() Platt-fits it on calib
-    labels. CPU only, from work/features/<tag>/<split>/{scores.npy,pairs.tsv} of the pool (RR_POOL); splits already
-    written are skipped; writes are atomic (ext jobs of several backbones run at once)."""
+    """The screened rerankers as a second teacher of decision behaviour (CPU; finished splits are skipped)."""
     done = {}
     for tag in tags:
         fdir = cfg.work / "features" / tag

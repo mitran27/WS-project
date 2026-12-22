@@ -1,15 +1,9 @@
-"""The diversity head on the development years: the study fixed in results/diversity/plan.md.
+"""The diversity study on DL 2021-23 (plan in results/diversity/plan.md); DL19/20 are never loaded.
 
     PYTHONPATH=inference:training:baseline python -m decisionranker.core.diversity_study
 
-Reads the cached DL21-23 pools (frozen Ettin-400m scores, pair vectors, grades), the passage texts, NIST's
-near-duplicate classes and the held-out-year predictions of the v2 recipe (J58, step 100, seeds 13-17). DL19/20 are
-never loaded. For each test year, the diversity head, tau and lambda are fitted on the two other years with the
-predictions of the same fold model on those years. Writes results/diversity/{results.json, results.md}.
-The head failed the plan's rule, so the released model does not use it; it reports near-duplicates in its returned
-list with the TF-IDF rule (cosine above 0.8), whose precision and recall against NIST's classes are measured here, and
-offers arm D (heads.diversity.replace, tau refitted on all three years) as an off-by-default diversify switch. Arm P
-(added after the plan, selects nothing) runs arm D with NIST's own classes: the ceiling of any duplicate detector.
+Each test year is scored with the head, tau and lambda fitted on the other two years.
+Writes results/diversity/{results.json, results.md}.
 """
 from __future__ import annotations
 
@@ -39,7 +33,7 @@ OUT = Path("results/diversity")
 W10 = 1.0 / np.log2(np.arange(2, 12))
 
 
-# ------------------------------------------------------------------------------------------------------ data
+# ---- data
 def load() -> dict:
     group = {}
     for line in Path("work/trecdl/neardupes.txt").read_text().splitlines():
@@ -79,7 +73,7 @@ def predictions(fold: str) -> dict:
     return {y: np.stack([z[f"{y}_100"] for z in zs]).astype(np.float64) for y in YEARS}
 
 
-# ------------------------------------------------------------------------------------------------------ the head
+# ---- the head
 def pairs(pools: list) -> tuple:
     iu = np.triu_indices(TOP, 1)
     X = np.concatenate([q["X"][iu] for q in pools])
@@ -95,7 +89,7 @@ def fit_head(pools: list) -> dict:
             "intercept": float(lr.intercept_[0]), "pairs": int(len(y)), "positives": int(y.sum())}
 
 
-# ------------------------------------------------------------------------------------------------------ the arms
+# ---- the arms
 def padded(S: np.ndarray) -> np.ndarray:
     full = np.zeros((100, 100))
     full[:TOP, :TOP] = S
@@ -179,7 +173,7 @@ def fit_cost(pools: list, P: np.ndarray, Dl: list, lam: float) -> float:
     return (lo + hi) / 2
 
 
-# ------------------------------------------------------------------------------------------------------ study
+# ---- study
 def interval(diff: dict, draws: int = 10_000, seed: int = 13) -> list:
     """Year-stratified paired bootstrap of the mean over all test queries: [mean, lo, hi]."""
     rng = np.random.default_rng(seed)

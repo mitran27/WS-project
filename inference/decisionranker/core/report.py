@@ -1,45 +1,9 @@
-"""LayaRanker-Q evaluation from exported head outputs (CPU; proposal section 4).
+"""LayaRanker-Q evaluation from exported head outputs (CPU).
 
     python main.py q-report --backbone <tag>        -> work/q/<tag>/report/{results.json, tables.md, figs/}
 
-Rows: the raw reranker with global Platt (independent expected F1), the three labels-only heads, and the
-extensions (continuation, distillation, RLCD continuation, RLCD). Every probability row is shown raw and
-source-calibrated (intercepts fitted on calib); cross-year DL fits are a separate adaptation diagnostic.
-Primary tests (labels-only, 3 seeds, seed-averaged per query, Holm over the two):
-    T1  attn_hurdle vs ffn_hurdle, binary Brier on pooled DL19+DL20 judged pairs (source-calibrated)
-    T2  attn_hurdle vs attn_indep, decision F1 (cap 10) on fully judged DL subpools (source-calibrated)
-Secondary (reported, outside the Holm family): A1 depth ablation, attn_hurdle_b2 vs attn_hurdle on the T1 metric;
-A2 feature ablation, attn_hurdle vs attn_hurdle_score (scores only, Choppy-style) on the T1 metric;
-A3 candidate awareness for the independent arm, attn_indep vs ffn_indep on the T1 metric (added after the hurdle arms
-failed to improve on their initialisation; reported as exploratory); A4 decision loss, attn_indep_dec vs attn_indep on the
-T2 metric (Choppy-style expected-F1 training, Bahri et al. 2020); A5 attn_rank_rcr vs attn_rank on the T1 metric
-(regression-compatible listwise loss, Bai et al. 2023; their ranking is compared in the ranker tables); A6 Laya teaching the decision
-head how a decision model behaves (answer or abstain, how many relevant, where to cut; no passage-level targets),
-distill_dec vs cont_dec on the T2 metric, and A15 on the error of its expected relevant count (DL subpools); A7 head scaling,
-attn_indep_dec_xl vs attn_indep_dec on the T2 metric; A8 / A9 deep ensemble (every labels seed, logits averaged;
-Lakshminarayanan et al. 2017, Ovadia et al. 2019) vs the seed-averaged single attn_indep_dec head on the T1 / T2 metrics.
-Ensemble rows "ens<n>-<arm>" appear in every table.
-A16 / A17 the anchored head (attn_anchor_dec: 64-wide bottleneck, pool-shape inputs, L2 anchor to the Platt start;
-added after phase 1 showed every head drifting away from its Platt start) vs attn_indep_dec on the T2 / T1 metrics.
-A10 the other rerankers teaching the same behaviour (distill_rr vs cont_dec, T2 metric); A11 the Laya teacher vs the reranker teacher (distill_dec vs
-distill_rr). A12 / A13 two-parameter recalibration of attn_indep_dec (shift + temperature fitted on calib,
-rows "<model>+scale") vs shift only, on the T1 / T2 metrics. Stacked backbones (decisionranker.heads.stack: [h_A ; h_B ; z_B], ranking A's): S1 / S2 the stacked decision head vs
-reranker A's own (same ranking, same pools; rows "<A>/labels-attn_indep_dec-s*") on the T1 / T2 metrics.
-A22-A30 query-conditioning ablation (decisionranker.core.qfeat; extension, outside Holm): attn_anchor_dec with its [SET] conditioned
-on a frozen query embedding (_qe) vs attn_anchor_dec (A22 F1, A23 Brier, A24 count error) and vs the same head fed a
-deranged query's embedding (_qx, capacity-matched control; A25 / A26); scalar query statistics (_qs; A27 / A28); A29 / A30
-evidence sensitivity, P(answerable) with minus without the best relevant passage on the same query (zpos - zero).
-A18 / A19 Laya teaching the anchored head (distill_dec vs cont_dec on attn_anchor_dec, T2 / T1 metrics); A20 / A21 the
-other rerankers teaching it. A14 Laya teaching the width-512 head on stacked backbones.
-The final architecture (attn_anchor_dec head, Laya teacher, seed ensemble; row "ens<n>-final"). It was the width-512
-head until phase 2: there the anchored head had the lower seldev Brier on all nine backbones and beat attn_indep_dec on
-TREC DL (A16 / A17) on each backbone tested, while the width-512 head lost to attn_indep_dec on the stack (A7). F1 / F2 the deployed ensemble vs the raw reranker + Platt (expected-F1 on
-Platt probabilities, the bottom line); F3 / F4 vs reranker A's simplest decision head (labels-only attn_indep_dec).
-Heads read each pool's top-32 rows by raw score (train.WINDOW, the largest training pool); see train.head_outputs.
-Baselines from the literature (computed here, CPU): raw + Platt and raw + isotonic probabilities; best fixed k
-(chosen on calib) and oracle k for ranked list truncation (Meng et al., SIGIR 2024); reference-free abstention
-signals top score, top-1 minus top-2 margin and score spread (Gisserot-Boukhlef et al., 2024); split-conformal
-return sets at 90% / 95% target coverage fitted on calib (TRAQ-style); Murphy decomposition of the Brier score.
+Compares the heads with the raw reranker + Platt and with literature baselines (fixed k, oracle k,
+score-based abstention, split-conformal sets), with paired bootstrap tests and Holm correction.
 """
 
 from __future__ import annotations
@@ -139,7 +103,7 @@ def holm(ps: dict) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- one model, one split
+# ---- one model, one split
 def evaluate(ex: decide.Export, hurdle: bool, db: float, da: float, t: float | None, thr: int) -> dict:
     """Per-query records for ordinary pools and DL subpools."""
     rec = defaultdict(dict)
@@ -201,7 +165,7 @@ def summarize(ev: dict) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- model loading
+# ---- model loading
 def models(root: Path) -> dict:
     out = {}
     for m in sorted(root.glob("*/meta.json")):
@@ -659,8 +623,7 @@ def build(cfg, tag: str) -> dict:
             diff = np.array([da[q] - db[q] for q in common])
             tests[name] = paired(diff) | {"a": a, "b": b, "metric": key, "pools": kind,
                                           "better_if": "negative" if sign < 0 else "positive"}
-    # evidence sensitivity: P(answerable) on the same query with vs without its best relevant passage (DL zpos vs zero);
-    # a head answering from the query rather than the pool would shrink this gap
+    # evidence sensitivity: P(answerable) with vs without the best relevant passage
     gaps = {}
     for arm in ("attn_anchor_dec", "attn_anchor_dec_qs", "attn_anchor_dec_qe", "attn_anchor_dec_qx"):
         g = {}

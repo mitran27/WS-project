@@ -4,17 +4,7 @@
     python inference/run.py            # get the weights (Hugging Face), score the help centre, check the paper
     python inference/run.py --serve    # the live page on http://127.0.0.1:8000 (help centre)
 
-The four-collection search box (python main.py serve) also needs the BEIR files and BM25 indexes under
-data/external/beir (see baseline/README.md); collections that are missing are left out with a message.
-
-1. The head is downloaded from Hugging Face (Mitrannyu/decisionranker, model.safetensors, 206 MB) into
-   checkpoints/decisionranker unless it is already there; a locally built head.pt is checked against model.json. The frozen Ettin-400m reranker is downloaded by
-   sentence-transformers at its pinned revision on first use.
-2. The help centre's 24 labelled questions are scored on the CPU (about 3 minutes the first time, then cached), the
-   offset is refitted on the 14 calibration questions, and the 10 held-out questions are decided with both offsets.
-3. Every decision is compared with results/answer_engine/outputs.json, the file behind the paper's numbers
-   (mean F1 0.71 with the TREC DL offset, 0.82 with the help-centre one). The file is never rewritten here;
-   any difference exits with status 1.
+Decisions are compared with results/answer_engine/outputs.json; any difference exits with status 1.
 """
 import argparse
 import hashlib

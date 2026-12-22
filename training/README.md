@@ -9,7 +9,7 @@ python training/reproduce.py all             # run them (the GPU steps expect an
 python training/check_weights.py --hf        # the released weights are exactly the training output (needs work/round3/)
 ```
 
-**Prerequisite: the teacher caches.** `phase1`, `dense`, `prepare` and the grid read cached teacher outputs under `work/teachers/`, which are not distributed because they hold or derive from MS MARCO text. `reproduce.py all` checks for them first and stops with the rebuild command if any is missing: `python train.py teachers` for Jev and Gemini (paid OpenRouter API, key in `OPENROUTER_API_KEY`; our whole collection, including the 46k extra pools of the post-test study, cost $19.83, and spending stops at `RERANK_API_MAX_USD`, default 18), `python main.py qteach laya qtrain calib seldev` for Laya (GPU), and `python main.py qrrteach` for the screened rerankers (CPU).
+**Prerequisite: the teacher caches.** `phase1`, `dense`, `prepare` and the grid read cached teacher outputs under `work/teachers/`, which are not distributed because they hold or derive from MS MARCO text. `reproduce.py all` checks for them first and stops with the rebuild command if any is missing: `python train.py teachers` for Jev and Gemini (paid API, key in `DECISIONS_API_KEY`; our whole collection, including the 46k extra pools of the post-test study, cost $19.83, and spending stops at `RERANK_API_MAX_USD`, default 18), `python main.py qteach laya qtrain calib seldev` for Laya (GPU), and `python main.py qrrteach` for the screened rerankers (CPU).
 
 `check_weights.py` rebuilds the released head from the training run's output (`work/round3/replay_h100/heavy-labels-13.pt`, step 100). It loads it into the head architecture (4 attention blocks, width 1024, 8 heads, 51,439,620 parameters) and compares every tensor with `checkpoints/decisionranker/head.pt` and with the Hugging Face copy. All three are identical.
 
@@ -36,7 +36,7 @@ The training code is in [`decisionranker/`](decisionranker) here (`train/`, `tea
   `validate`, `head` and `dense`. `prepare` creates `work/round3/`. `dense` reports DL21 selection only; DL19/20 are
   loaded only with `RERANK_OPEN_TEST=1`, the locked test step.
 - **Not rebuilt by a command here:** `work/crossyear/dev_inputs.pt` and `work/t58/dev3.pt`, the DL21-23 inputs of the
-  development studies, were assembled from the cached features during the cluster runs. Without them `crossyear`
+  development studies, were assembled from the cached features during the GPU runs. Without them `crossyear`
   and `teacher58` cannot run; their outputs are in `results/tables/` (`crossyear.md`, `teacher58.md`). `crossyear`
   trains seeds 13-18 by default, the six seeds its evaluator reads.
 - **Distillation (Part I, comparison 13)** reads `work/baseline/distill` (override with `BASELINE_DISTILL_DIR`),

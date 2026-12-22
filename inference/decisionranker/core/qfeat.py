@@ -1,15 +1,7 @@
-"""Query features for the query-conditioning ablation (Q1-Q3; CPU, minutes).
+"""Query features for the query-conditioning ablation (CPU, minutes).
 
-The head never sees the query on its own: it enters through the frozen cross-encoder, inside every pair vector h_i.
-This ablation asks whether an explicit query input adds anything. Per split, work/qfeat/<split>.npz holds, by qid:
-
-    emb   frozen bge-base-en-v1.5 query embedding (CLS, L2-normalised, with its retrieval instruction), 768-d
-    scal  pre-retrieval query statistics (Cronen-Townsend / He & Ounis QPP family): number of terms, mean / max / min
-          IDF, fraction of rare terms (df <= 100) and of unseen terms, all from the 1M-passage course collection
-    emb_x emb of another query of the same split under a fixed derangement (no query keeps its own; seed 13): the
-          capacity-matched control, same per-query constancy, no semantic link to the pools
-
-Scalars are standardised with the qtrain mean / std (never DL data). Query text is read on Torch only and never leaves it.
+Per split, work/qfeat/<split>.npz holds a frozen bge-base query embedding (emb), pre-retrieval query
+statistics (scal) and another query's embedding as a control (emb_x).
 """
 
 from __future__ import annotations

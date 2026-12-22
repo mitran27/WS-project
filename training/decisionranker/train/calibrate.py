@@ -79,13 +79,7 @@ def read_scores(path: Path, threshold: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def anchor_grades(cal: PlattCalibrator, logits: np.ndarray, shares: dict[int, float], fitted: int = 2) -> dict:
-    """Anchor the ordinal thresholds that binary labels cannot identify.
-
-    MS MARCO labels say only "relevant or not", so training identifies one threshold (grade `fitted`);
-    the others are fixed offsets that receive no gradient. Here each other grade k gets the offset δₖ for which
-    the mean P(g ≥ k) over a reference pool equals a target share of passages with grade ≥ k. The shares must
-    come from outside the reported sets: teacher-score quantiles or DL21's grade distribution, never DL19/DL20.
-    Offsets are monotone in the shares, so P(g ≥ 1) ≥ P(g ≥ 2) ≥ P(g ≥ 3) holds when the shares are ordered."""
+    """Set the grade thresholds that binary labels cannot identify, from target shares outside DL19/DL20."""
     u = cal.a * np.asarray(logits, dtype=np.float64) + cal.b
     base = float(np.mean(1 / (1 + np.exp(-u))))
     out = {}

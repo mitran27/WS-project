@@ -1,16 +1,6 @@
-"""Frozen rerankers that return, per (query, passage) pair, the raw ranking score r_i and a pair vector h_i.
+"""Frozen rerankers that return the raw score r_i and pair vector h_i for each (query, passage) pair.
 
-LayaRanker-Q keeps the reranker frozen: r_i fixes the ranking, h_i feeds the decision head.
-
-- QwenReranker (`backbone.kind = "qwen-reranker"`): Qwen3-Reranker's official prompt; r_i = logit("yes") -
-  logit("no") at the last position (log-odds of the official yes-probability), h_i = final hidden state
-  at that position. Left padding, so the last position is the same token for every row.
-- STCrossEncoder (`backbone.kind = "st-crossencoder"`, Ettin rerankers): r_i = the published score,
-  h_i = the input of its final linear layer.
-- HFSeqCls (`backbone.kind = "hf-seqcls"`, e.g. bge-reranker-v2-m3, gte-reranker-modernbert-base): a transformers
-  sequence-classification reranker with one output logit; r_i = that logit, h_i = the input of its final linear layer.
-
-Both expose `hidden_size` and `score_pairs(queries, passages) -> (h [B, H] float32, r [B] float32)` on CPU.
+Kinds: qwen-reranker, st-crossencoder (Ettin) and hf-seqcls. All run on CPU or CUDA.
 """
 
 from __future__ import annotations
@@ -103,8 +93,7 @@ class STCrossEncoder:
             m.to(device, dtype).eval()
         self.device = device
         self.max_length = cfg.max_length
-        # multi-layer variant (backbone.layers = "14,21"): the [CLS] state of those encoder layers is appended to h_i
-        # (G7: is the head starved of input?); r_i and the first H columns are exactly the single-layer cache's
+        # multi-layer variant (backbone.layers = "14,21"): extra [CLS] states appended to h_i
         self.layers = [int(x) for x in cfg.layers.split(",") if x.strip()] if getattr(cfg, "layers", "") else []
         if any(not 1 <= x <= config.num_hidden_layers for x in self.layers):
             raise ValueError(f"backbone.layers {self.layers}: the encoder has {config.num_hidden_layers} layers")

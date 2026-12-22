@@ -1,23 +1,6 @@
-"""Candidate-aware ranking on dense graded labels (reviewer's plan, 14 Dec 2026): can a head over frozen rerankers
-improve the ORDER once it learns from dense graded TREC DL labels and from two backbones at once?
+"""Candidate-aware ranking on dense graded labels: can a head over two frozen rerankers improve the order?
 
-Inputs per candidate (same 100 official candidates per query for every backbone, cache order): each backbone's
-[CLS] vector and raw score r. Labels: TREC grades 0-3 (unjudged = 0 for ranking metrics; excluded from grade loss).
-Fit DL22/23, select DL21, test DL19/DL20 (nDCG@10, trec_eval gain = grade, within the 100-candidate pool).
-
-Rows
-  frozen-<a>, frozen-<b>   each reranker's own order
-  fuse-equal               z(r_a) + z(r_b)   (z = calib-free per-split standardisation over all pairs of DL22/23)
-  fuse-global              z(r_a) + w z(r_b), w by grid on DL22/23 nDCG@10
-  fuse-oracle              best w per query in hindsight (upper bound for adaptive fusion; analysis only)
-  rank-ffn                 residual score on fuse-global from a per-candidate MLP (+ pool mean), no attention
-  rank-att                 residual score from candidate attention (384 x 2, 8 heads, dropout 0.15)
-  rank-att-<a>only         the same on backbone a alone, residual on its own score (is the second backbone needed?)
-  rank-att-grade           rank-att ordered by its expected grade sum_g g P(g) instead of the residual score
-Loss: 0.5 grade cross-entropy (judged rows) + 0.4 LambdaRank (|delta nDCG@10|-weighted pairwise logistic) +
-0.1 binary BCE (grade >= 2), each per query. Residual and grade outputs start at zero (step 0 = fuse-global).
-Seeds 13-17, steps 0/100/300/500, lr 3e-4; per row the step with the best seed-averaged DL21 nDCG@10 (ties:
-earlier). Test metrics are averaged over seeds per query; paired bootstrap vs frozen-<a> and vs fuse-global.
+Rows: each reranker, fixed fusions and learned residual heads. Fit DL22/23, select DL21, test DL19/20 (nDCG@10).
 """
 
 from __future__ import annotations

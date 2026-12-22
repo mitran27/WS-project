@@ -1,22 +1,6 @@
-"""Round-2 distillation experiment (reply.md, round 2): a frozen *count student* trained on the API teachers' count
-distributions, used as a count prior on the dense decision rule.
+"""Count students trained on the API teachers' count distributions, used as a count prior.
 
-Students (all predict a 10-way count distribution, bin 9 = "9 or more", for a pool's top-32 window):
-  g0-<arm>   score-only MLP: 32 standardised raw scores + 32 validity bits -> 64 GELU -> 10      (4,810 parameters)
-  g2-<arm>   candidate attention on frozen pair vectors: [h_i, z(r_i)] -> 64, one 4-head block (FFN 256), masked
-             mean + log valid length -> 10
-Arms (identical pools, updates, batches and seeds; only the target differs):
-  teacher    the Jev/Gemini 50/50 mixture where both answered on identical windows (soft cross-entropy = forward KL)
-  labels     one-hot capped judged count on the same window (human labels only)
-  shuffled   the teacher targets permuted across pools (does query pairing matter?)
-Training: qtrain (MS MARCO train queries), AdamW 1e-3, decay 0.01, 64 pools per batch, 1,000 updates, seeds 13-15.
-The one training query whose normalised text matches calib is excluded from every arm.
-
-Use as a count prior (answer 3 of the review): for a pool, S = student's capped expectation, R = the reference's
-capped expectation on the same 32 rows; logit' = shift3 logit + w * [log1p(S) - log1p(R)] on every valid row, with w
-fitted from 0 on DL22/23 (the heads' three human losses, years weighted equally, + 0.001 w^2). w = 0 is the reference.
-Selection on DL21 (count MAE strictly below shift3's and the offset guards); test DL19/20, never used before.
-Output work/student/<backbone>/{results.json, tables.md}.
+Arms: teacher, labels and shuffled targets. Output work/student/<backbone>/{results.json, tables.md}.
 """
 
 from __future__ import annotations
@@ -39,7 +23,7 @@ WIN = 32
 ARMS = ("teacher", "labels", "shuffled")
 
 
-# ----------------------------------------------------------------------------------------------------- data
+# ---- data
 class Windows:
     """Top-32 windows of one split as compact tensors: vectors (float16), standardised score, validity, capped count."""
 
@@ -132,7 +116,7 @@ def eval_windows(cfg: Config, tag: str, s: D.Split, r_mu: float, r_sd: float, ve
     return x
 
 
-# ----------------------------------------------------------------------------------------------------- models
+# ---- models
 class G0(nn.Module):
     def __init__(self) -> None:
         super().__init__()
@@ -196,7 +180,7 @@ def predict(m: nn.Module, x: dict, bs: int = 256) -> torch.Tensor:
     return torch.cat([torch.softmax(m({k: v[i:i + bs] for k, v in x.items()}), 1) for i in range(0, n, bs)])
 
 
-# ----------------------------------------------------------------------------------------------------- prior
+# ---- prior
 def capped_mean(dist: torch.Tensor) -> torch.Tensor:
     return D.tail(dist).sum(1)
 
@@ -224,7 +208,7 @@ def fit_w(ref: dict, terms: dict, splits: dict) -> float:
     return float(w.detach())
 
 
-# ----------------------------------------------------------------------------------------------------- driver
+# ---- driver
 def run(cfg: Config, tag: str, kinds: tuple = ("g0", "g2"), train_split: str = "qtrain") -> dict:
     out = cfg.work / "student" / tag
     out.mkdir(parents=True, exist_ok=True)
@@ -275,14 +259,14 @@ def run(cfg: Config, tag: str, kinds: tuple = ("g0", "g2"), train_split: str = "
             seeds[row] = per_seed
             info[row] = {"w": ws, "seldev_teacher_mse": None}
             log(f"{row}: prior weights {', '.join(f'{x:+.3f}' for x in ws)}")
-    # imitation on seldev (diagnostic): mean squared error of the 9 tail probabilities vs the teacher mixture
+    # imitation on seldev: squared error vs the teacher mixture
     sd_t = teacher_windows(cfg, D.GUARD)
     idx = [i for i, q in enumerate(splits[D.GUARD].qids) if q in sd_t]
     tgt = D.tail(torch.from_numpy(np.stack([sd_t[splits[D.GUARD].qids[i]][1] for i in idx])))
     for row in info:
         dd = torch.load(out / f"student_v3apiwin_{train_split}_{row}.pt")
         info[row]["seldev_teacher_mse"] = float(np.mean([float(((D.tail(x[D.GUARD][idx]) - tgt) ** 2).mean()) for x in dd]))
-    # ------------------------------------------------------------- selection (DL21) and test (DL19/20)
+    # ---- selection (DL21) and test (DL19/20)
     M = ("count_ae", "pass_brier", "ans_brier", "f1")
     per = {row: {k: D.seed_metrics([p[k] for p in pl], splits[k]) for k in D.TEST + (D.SELECT, D.GUARD)}
            for row, pl in seeds.items()}

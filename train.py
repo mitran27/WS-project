@@ -2,7 +2,7 @@
 
 DecisionRanker (Part II):
   python train.py phase1        Phase 1: heads trained on MS MARCO (labels, distillation, RLCD)      CPU/GPU
-  python train.py teachers      LLM decision teachers on the training pools (OpenRouter key; paid)   API
+  python train.py teachers      LLM decision teachers on the training pools (API key; paid)   API
                                 (the answers are cached in work/teachers/<jev|gemini>/<split>.npz; later
                                 steps read only those files, so a rebuild replays them without new calls)
   python train.py dense         Phase 2: heads on dense TREC DL 2022-23 labels, selected on DL 2021  CPU

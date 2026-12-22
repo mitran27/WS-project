@@ -41,8 +41,7 @@ QUERIES_PER_STEP = 64
 SIGMA, K_SAMPLES, KL_W = 0.15, 4, 0.1
 EVAL_SPLITS = ("seldev", "calib", "val", "dev", "dl19", "dl20")
 THRESH = {"dl19": 2, "dl20": 2}
-# Training sample: qtrain (12k train58 queries, the default) or qtrain58 (all ~58k train58 queries, same 32 pairs per
-# query; the data-size ablation). Non-default samples write to work/q/<backbone>+<sample>.
+# Training sample: qtrain (12k queries, default) or qtrain58 (all ~58k)
 TRAIN = __import__("os").environ.get("RERANK_Q_TRAIN", "qtrain")
 if __import__("os").environ.get("RERANK_Q_SMOKE"):          # CPU preflight: tiny runs, same code path
     SEEDS, LRS, EVAL_EVERY, QUERIES_PER_STEP = (13, 14), (1e-3,), 20, 16
@@ -53,7 +52,7 @@ def qdir(cfg: Config, tag: str) -> Path:
     return cfg.work / "q" / (tag if TRAIN == "qtrain" else f"{tag}+{TRAIN}")
 
 
-# ---------------------------------------------------------------- forward over pools
+# ---- forward over pools
 @torch.no_grad()
 def head_outputs(head: QHead, cache: Cache, pools, device, bs: int = 128) -> dict:
     """Pool outputs on a pool's top-WINDOW rows by raw score (the head never trains on more than 32 candidates, and on
@@ -149,7 +148,7 @@ def _nan_probe(head: QHead, batch: dict, out: dict, hurdle: bool, teacher: bool)
     return info
 
 
-# ---------------------------------------------------------------- one training run
+# ---- one training run
 def run(head: QHead, train: Cache, seldev: Cache, device, mode: str, lr: float, seed: int, steps: int,
         extra: dict | None = None, ref: QHead | None = None, log=print, calib: Cache | None = None,
         select: bool = True, after0: bool = False) -> dict:
@@ -233,7 +232,7 @@ def run(head: QHead, train: Cache, seldev: Cache, device, mode: str, lr: float, 
             **({"seldev_mrr10": best["key"][2]} if ranker else {})}
 
 
-# ---------------------------------------------------------------- init, export
+# ---- init, export
 def global_platt(train: Cache) -> tuple[float, float]:
     y = (train.grades >= 1).astype(float)
     return decide.fit_platt_raw(train.r, y)
@@ -299,7 +298,7 @@ def load_caches(cfg: Config, tag: str, device) -> dict:
     return caches
 
 
-# ---------------------------------------------------------------- stages
+# ---- stages
 def stage_labels(cfg: Config, tag: str, device, variants=("attn_hurdle", "attn_indep", "ffn_hurdle", "ffn_indep", "attn_indep_dec", "attn_indep_dec_xl", "attn_rank_rcr", "attn_hurdle_b2",
                                                          "attn_hurdle_score", "attn_rank", "attn_anchor_dec")) -> dict:
     caches = load_caches(cfg, tag, device)
@@ -501,15 +500,7 @@ XL = "attn_indep_dec_xl"        # width 512, 2 blocks: taught by Laya on stacked
 
 
 def _dec_distillation(cfg: Config, tag: str, device, caches: dict, report: dict, extra: dict | None) -> None:
-    """Calibration teaching for the decision head: continue each labels-attn_indep_dec seed with a teacher, against the
-    same steps without one (cont_dec, the matched control):
-      distill_dec  the eligible Laya teachers' decision behaviour: answer or abstain, how many passages are relevant,
-                   where to cut the ranked list (losses.behaviour_loss; no passage-level relevance targets)
-      distill_rr   the same behaviour taught by the other screened rerankers (their calibrated probabilities, averaged)
-    The final architecture's head (FINAL, the anchored decision head) gets the same teachers and control on every backbone
-    (folders distill_dec-anc-s*, distill_rr-anc-s*, cont_dec-anc-s*); on a stacked backbone the width-512 head (XL) is
-    also taught by Laya (distill_dec-xl-s*, cont_dec-xl-s*). The rerankers stay the backbones; a student never
-    learns from its own reranker(s)."""
+    """Continue each decision head with a teacher (distill_dec: Laya, distill_rr: rerankers) or without one (cont_dec)."""
     from decisionranker.heads import stack
     from decisionranker.teachers import teachers as T
     tr = caches["qtrain"]

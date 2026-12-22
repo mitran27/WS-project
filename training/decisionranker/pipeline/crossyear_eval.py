@@ -1,17 +1,5 @@
-"""Evaluate the cross-year development study (CPU). Reads the GPU outputs of crossyear.py; never loads DL19/20.
+"""Evaluate the cross-year study on CPU against the training-year offset, with the pre-registered rule.
 
-Folds: adapt on DL22 -> score DL23, adapt on DL23 -> score DL22. Every baseline is fitted on the training year only:
-  Platt     the sparse-label MS MARCO calibration A r + B (no TREC fit)
-  offset_T  A r + B + one offset (per-query averaged BCE on judged passages of the training year)
-  platt2_T  alpha (A r + B) + beta, both fitted the same way
-Metrics are per query, averaged over seeds 13-15 (as in the paper), then over the 158 held-out queries of both folds.
-Variants computed from the saved probabilities: the 3-seed ensemble (mean probability) and the half-strength residual
-sigmoid(off_T + 0.5 (logit p - off_T)).
-
-Pre-registered rule (fixed before the outputs were read; the primary checkpoint is step 100, the paper's step):
-an arm counts as an improvement only if it beats offset_T on count MAE in BOTH directions and keeps the protocol's
-guards on the pooled held-out queries: F1 >= offset_T - 0.005, passage Brier <= 1.02 x offset_T,
-answerability Brier <= offset_T + 0.005. Every arm is reported whatever the outcome.
 Run from the repo root:  PYTHONPATH=inference:training:baseline python -m decisionranker.pipeline.crossyear_eval
 """
 import json
@@ -127,7 +115,7 @@ def main():
     for name in ("offset_T", f"L-log@{PRIMARY}", f"L-abs@{PRIMARY}", f"L-cnt@{PRIMARY}"):
         dec[name + " + expected F1"] = {"f1": rows[name]["f1"], "mean_k": rows[name]["k"],
                                         "vs_fixed10": boot({ev: per[name][ev]["f1"] - fixed[ev]["fixed 10"] for ev in fixed})}
-    # robustness of the one passing arm: fresh seeds 16-18 (run after the main outputs were read), arm vs its control
+    # robustness: fresh seeds 16-18, arm vs its control
     rob = {}
     for arm in ("L-log", "M-log"):
         for seeds in ((16, 17, 18), (13, 14, 15, 16, 17, 18)):

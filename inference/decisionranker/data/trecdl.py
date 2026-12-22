@@ -1,19 +1,7 @@
-"""TREC DL 2021-2023 passage task (MS MARCO v2): dense human judgments for the decision head (nextplan L1).
+"""TREC DL 2021-2023 passage task: dense human judgments for the decision head.
 
-Splits dl21 / dl22 / dl23: the official top-100 reranking candidates of every query NIST judged, with grades from
-the passage qrels (DL22/23 qrels propagate judgments to near-duplicates: `neardupes.txt` keeps the duplicate classes that name a
-candidate, so training can keep one representative per class). Relevant = grade >= 2, as for DL19/20.
-
-    work/trecdl/<split>/queries.tsv    qid <tab> query          (judged queries only)
-    work/trecdl/<split>/qrels.tsv      TREC qrels as published
-    work/trecdl/<split>/passages.tsv   pid <tab> text           (candidates only; private, stays on scratch)
-    work/trecdl/neardupes.txt          NIST near-duplicate lines that name a candidate (as published)
-    work/candidates/<split>.tsv        candidate file, official top-100 order, grade or -1
-
-Passage text comes from msmarco_v2_passage.tar (70 gzipped jsonl files; a pid msmarco_passage_XX_OFFSET is the line
-at byte OFFSET of file XX), so nothing of the 20 GB corpus is stored. With a URL the tar is read by HTTP range requests:
-its member list first, then the members in parallel, each stopped at its last needed line and saved to
-work/trecdl/parts/ (private), so an interrupted run resumes per member. Without one it is read as a stream from stdin.
+Writes work/trecdl/<split>/{queries,qrels,passages}.tsv and work/candidates/<split>.tsv (official top 100).
+Relevant = grade >= 2. Passage text is read from msmarco_v2_passage.tar (by HTTP range requests or stdin).
 """
 
 from __future__ import annotations

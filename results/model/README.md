@@ -80,7 +80,7 @@ Latency per query at depth 100:
 |---|---|---|
 | Reranker | Apple M5 CPU, 4 threads | 9.3 s |
 | Head | Apple M5 CPU | 27 ms |
-| Reranker | A100, bfloat16 (cluster measurement) | 168 ms (34 ms at depth 20) |
+| Reranker | A100, bfloat16 | 168 ms (34 ms at depth 20) |
 
 The folder itself reproduces the locked evaluation path on all 53 DL 2021 pools: max |Δp| = 1.2e-7, with identical return counts.
 

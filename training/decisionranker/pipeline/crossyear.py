@@ -1,18 +1,5 @@
-"""Cross-year development study of DecisionRanker variants (after the locked test; DL19/20 are never loaded).
+"""Cross-year study of DecisionRanker variants: adapt on DL22, score DL23, and the reverse (GPU).
 
-Each fold adapts on one TREC DL year and predicts the other: DL22 -> DL23 and DL23 -> DL22. Every arm starts from
-the same MS MARCO-pretrained body for its seed (the worker's own pretraining, checked against the archived states),
-and its calibration anchor is refit on the training year only: off_T = A r + B + offset_T. Arms (pre-registered):
-
-  L-log     labels-pretrained body, the paper's adaptation recipe (reproduction control)
-  L-abs     same, count term |sum p - K| / 10 instead of (log(1 + sum p) - log(1 + K))^2
-  L-cnt     architecture: an extra count readout c = softplus(w [pooled, log n] + b); passage logits are shifted per
-            query so that sum p = c (bisection, no gradient through the shift); loss = passage BCE + ans NLL on the
-            shifted logits + |c - K| / 10
-  M-log     body pretrained on the Jev+Gemini count mixture instead of human counts, paper recipe
-  L-log+21  paper recipe, adaptation data = training year + DL21
-
-Outputs probabilities on dl22, dl23 and dl21 at steps 50, 100 and 300. Evaluation runs on CPU (crossyear_eval.py).
 Run from the repo root:  python -m decisionranker.pipeline.crossyear [--cpu] [--smoke]
 """
 import argparse

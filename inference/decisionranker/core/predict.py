@@ -1,37 +1,8 @@
-"""LayaRanker-Q as a usable model: one query + its candidate passages -> ranking, calibrated probabilities, decisions.
+"""LayaRanker-Q as a usable model: one query and its candidates -> ranking, probabilities and decisions.
 
-A model folder ("bundle", written by `python main.py qbundle`) holds everything inference needs:
-    head.pt            the trained head (state dict, variant, input width)
-    model.json         the frozen reranker's config (kind, checkpoint, revision, max length), the head's meta and
-                       training stats, and the decision window
-    calibration.json   fitted on the head's calib export (MS MARCO dev queries no model trained on): the two intercepts
-                       (delta_b on every passage logit, delta_a on the set logit), a temperature on each logit when it
-                       lowers the seldev Brier (two-parameter recalibration), the probability threshold with the best
-                       mean F1, and split-conformal cut-offs for 90% / 95% coverage
-
-`LayaRankerQ.load(folder).predict(query, passages, ids, ranking=None, diversity=0.0)` returns one response per query:
-query, model, candidates, trace_id, settings and `core`, six outputs in six formats. Each states how it was trained or
-calibrated and carries its held-out check from the folder's decisions_eval.json:
-  ranking         ranked list: the frozen reranker's order (diversity > 0 re-orders it against near-duplicates)
-  relevance       probability per passage with a Venn-Abers interval: the trained decision head, calibrated on calib
-  answerability   P(any candidate is relevant) and an action: SERVE_DIRECT_ANSWER / SERVE_LIST / ABSTAIN
-  cutoff          how many results to show: the k with the highest expected F1 (k = 0 abstains)
-  guaranteed_set  split-conformal set holding a relevant passage with probability >= 0.90
-  triage          per passage accept / defer to a person / reject (Chow's rule, deferral cost 0.2)
-report() computes these from one set of calibrated probabilities (with a few internal decision models that
-decisions_eval checks); its full dict is internal.
-Each model folder also scores every decision model on held-out queries (decisions_eval.md / .json: TREC DL fully
-judged subpools and zero-relevant pools, MS MARCO dev with the guarantee checks).
-A bundle may hold several heads (`--model <variant>:ens`, every seed): their logits are averaged, the deep-ensemble recipe
-that stays best calibrated under dataset shift (Ovadia et al. 2019). A head trained on a stack of two rerankers
-(decisionranker.heads.stack) gets a folder whose model.json names both; live scoring then runs both rerankers.
-
-Two parameters of predict():
-  ranking    "reranker" (the frozen reranker's order; ranker heads: their adjusted order) or, for a stacked folder,
-             "vote" (equal-weight vote of its two rerankers, calib-standardised); the default is the one with the
-             better seldev MRR@10 (model.json)
-  diversity  lam in [0, 1] (needs passage texts): 0 keeps the ranking, 1 greedily maximises the expected number of
-             distinct relevant passages; every list decision then uses the diversified ranking
+A model folder (`python main.py qbundle`) holds head.pt, model.json and calibration.json.
+`LayaRankerQ.load(folder).predict(query, passages, ids)` returns six outputs: ranking, relevance,
+answerability, cutoff, guaranteed_set and triage.
 """
 
 from __future__ import annotations
@@ -57,7 +28,7 @@ HIT = (0.90, 0.95)                          # smallest k holding this share of P
 SELECTIVE = (0.80, 0.90)                    # answer-with-the-top-passage: guaranteed precision targets
 DELTA = 0.05                                # risk level of the selective-answer bound
 TAU_GRID = tuple(round(0.05 * i, 2) for i in range(4, 20))   # 0.20 .. 0.95, fixed before seeing data
-# Frozen rerankers as trained on Torch (jobs/qcache.sh), so a bundle can be built without --set flags
+# Frozen rerankers used in training
 KNOWN = {
     "ettin-reranker-150m-v1-L512": ("st-crossencoder", "cross-encoder/ettin-reranker-150m-v1", "025501c4e0f9bbeb4c5b198318e0089ff061cc14", 256),
     "ettin-reranker-400m-v1-L512": ("st-crossencoder", "cross-encoder/ettin-reranker-400m-v1", "5dca36282a5d85f368d2544002513a29159b4c9e", 128),
@@ -84,7 +55,7 @@ def _backbone(cfg, tag: str):
     raise ValueError(f"backbone config is {cfg.backbone.tag}, the head was trained on {tag}: pass the matching --set flags")
 
 
-# ---------------------------------------------------------------- calibration upgrades (CPU, from calib pools)
+# ---- calibration upgrades (CPU, from calib pools)
 def _pava(y: np.ndarray, w: np.ndarray) -> np.ndarray:
     """Weighted pool-adjacent-violators: the non-decreasing fit of y (in the given order)."""
     vals, wts, cnt = [], [], []
@@ -164,7 +135,7 @@ def selective_answer(top_p: np.ndarray, top_rel: np.ndarray, targets=SELECTIVE, 
     return out
 
 
-# ---------------------------------------------------------------- bundle
+# ---- bundle
 def _pick(root: Path, model: str) -> list[str]:
     """An exact model folder; a variant (labels-<variant>-s*) or an extension stage (<stage>-s*, e.g. distill_dec: the
     decision head taught calibration by Laya) -> its best seed by the key model selection used; '<name>:ens' -> all of
@@ -510,7 +481,7 @@ def _decisions_md(ev: dict, name: str) -> str:
     return "\n".join(L) + "\n"
 
 
-# ---------------------------------------------------------------- inference
+# ---- inference
 class LayaRankerQ:
     def __init__(self, folder: Path, device: str | torch.device = "cpu", encoder=None) -> None:
         from decisionranker.config import BackboneConfig
@@ -629,7 +600,7 @@ class LayaRankerQ:
         return out
 
 
-# ---------------------------------------------------------------- the response
+# ---- the response
 DEFER = 0.2                         # three-way decision: cost of deferring a passage to a person (an error costs 1)
 LAM_DEFAULT = 0.5                   # lam of the diversified decision when the request leaves diversity at 0
 SHOWN = 20                          # ids listed per ranking (every passage carries its position in each ranking)
@@ -686,7 +657,7 @@ def report(z, set_logit, r, r_eff, ids, hurdle: bool, calib: dict, glog=None, mo
     U = decide.utilities(b[order], a, u)
     k = int(np.argmax(U))
     ps = p[order]
-    # count distribution: P(C=0) = 1 - a; P(C=c) = a * PB_b(c) / u for c >= 1 (exact for both arms; a = u when independent)
+    # count distribution: P(C=0) = 1 - a; P(C=c) = a * PB_b(c) / u
     pmf_b = _prefix_pmfs(b[order])[n]
     cmax = min(n, 10)
     count = [1.0 - a] + [float(a * pmf_b[c] / max(u, 1e-300)) for c in range(1, cmax + 1)]
@@ -712,7 +683,7 @@ def report(z, set_logit, r, r_eff, ids, hurdle: bool, calib: dict, glog=None, mo
         p0, p1 = np.interp(p, g, va["p0"]), np.interp(p, g, va["p1"])
         pva = p1 / (1 - p0 + p1)
 
-    # ---- rankings: the final one, the chosen one before diversification, the reranker's, by probability, others
+    # ---- rankings
     named = {"final": order, "input": np.arange(n), "reranker": decide.ranking(r, ids),
              "probability": decide.ranking(p, ids)}                 # input: the order the candidates came in
     if lam > 0:
@@ -885,7 +856,7 @@ def report(z, set_logit, r, r_eff, ids, hurdle: bool, calib: dict, glog=None, mo
     }
 
 
-# ---------------------------------------------------------------- the core response: six outputs, six formats
+# ---- the core response: six outputs, six formats
 CORE = ("ranking", "relevance", "answerability", "cutoff", "guaranteed_set", "triage")
 
 

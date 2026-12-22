@@ -1,28 +1,12 @@
-"""DecisionRanker, a local answer-engine web page (paper Section 5.8, Appendix E); its demo collection is a fictional help centre.
+"""Local web page for the DecisionRanker answer engine (standard library only; nothing is sent anywhere).
 
     python main.py serve                   # then open http://127.0.0.1:8000
     python main.py serve --port 8080
-    python main.py serve --replay          # no model needed: replays the recorded answers to the 24 labelled questions
-    python main.py serve --record          # (with the model) rewrite those recordings, app/replay.json
+    python main.py serve --replay          # no model needed: replays the 24 recorded answers
+    python main.py serve --record          # (with the model) rewrite app/replay.json
 
-Each question is scored against all 56 articles by the frozen reranker on the CPU (the help centre is small, so there is
-no first stage). The head then turns the scores into calibrated probabilities and the decision. The order stays the
-reranker's, the answer is the top k with the highest expected F1, and k = 0 passes the question to a person. At start-up
-the offset is refitted on the 14 labelled calibration questions, as in the paper; a switch on the page shows the TREC DL
-offset instead. The 24 labelled questions are scored once and cached in work/answer_engine/scores.npz, which took
-about 5 minutes on a fresh clone. A new question takes a few seconds and is kept in memory while the server runs.
-
-A second mode, web passages, answers from BM25's top 100 over the course corpus (data/collection_subset.tsv and its
-index in work/index, loaded on first use; about 10 s a question) with the released TREC DL offset. Web results often
-repeat a passage, so this mode has the diversify switch: off, repeats are flagged; on, each is swapped for the next
-distinct candidate (DecisionRanker's diversify=True; results in results/diversity). The passages are shown on this computer only.
-Three more tabs search public collections, each with its own offset refitted at start-up on 14 labelled queries
-(app/domains.py): Science (SciFact), Health (NFCorpus) and Finance (FiQA), BM25's top 30 each, using the Part I
-indexes; a collection whose files are missing is left out.
-Replay mode serves the same page from app/replay.json: the responses the live model gave to the 24 labelled questions,
-recorded with --record. The page says it is a replay and answers only those questions. It needs neither the weights nor
-the reranker, so the page can be seen on any computer; the paper's screenshots come from the live model.
-Only the standard library serves the page; nothing is sent anywhere.
+Tabs: the help centre (offset refitted at start-up), web passages (BM25 top 100, with the optional
+diversify switch) and the public collections in app/domains.py when their files are present.
 """
 from __future__ import annotations
 
