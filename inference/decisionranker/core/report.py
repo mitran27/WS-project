@@ -792,7 +792,7 @@ def _f(x, nd=4):
 
 
 def tables_md(res: dict, ms: dict) -> str:
-    L = [f"# LayaRanker-Q results · backbone `{res['backbone']}`", "",
+    L = [f"# Phase 1 results (MS MARCO labels) · backbone `{res['backbone']}`", "",
          "Ranking is the frozen reranker's in every decision-head row; attn_rank may reorder and has its own table below (identical runs checked: "
          + ", ".join(f"{s} {'yes' if v else 'NO'}" for s, v in res["ranking_identical"].items()) + ").", "",
          "## Calibration (TREC DL judged pairs, binary grade ≥ 2)", "",
