@@ -1,11 +1,11 @@
-# DecisionRanker: Teaching a Frozen Reranker How Many Results to Return
+# DecisionRanker: A Calibrated Decision Layer for Frozen Rerankers
 
 **Mitran Ramesh Kumar, Sanchusri Kavitha Babu**
 CS-GY 6913 Web Search Engines (Prof. Torsten Suel), NYU Tandon, Fall 2026 · Project 16
 
 [Paper (PDF)](paper/main.pdf) · [Code supplement](paper/SUPPLEMENT.md) · [Where every number comes from](paper/SOURCES.md) · [Model card](results/model/README.md)
 
-A reranker sorts candidates but cannot say how many of them are worth returning. **DecisionRanker** keeps a frozen cross-encoder's ranking and adds a 51.4M-parameter self-attention head that reads all candidates of a query at once. For every query it returns:
+A reranker sorts candidates but makes no decision: it cannot say whether any result answers the query or where the answer list should end. **DecisionRanker** keeps a frozen cross-encoder's ranking and adds a 51.4M-parameter self-attention head that reads all candidates of a query at once. For every query it returns:
 
 - a calibrated probability that each passage is relevant;
 - the probability that any candidate is relevant (answerability);

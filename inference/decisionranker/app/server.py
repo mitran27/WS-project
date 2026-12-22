@@ -233,7 +233,7 @@ class Engine:
         """One search box over every collection: the help centre (all 56 articles) and BM25's top 30 of each public
         collection. Each candidate gets its probability from its own collection's decision (the released head, that
         collection's refitted offset); the merged list keeps the frozen reranker's order (one reranker, comparable
-        scores), and one expected-F1 cutoff over it decides how many results to show (0 = no answer)."""
+        scores), and one expected-F1 cutoff over it decides where the answer list ends (0 = no answer)."""
         import numpy as np
 
         from decisionranker.decision import expected_f1_curve
