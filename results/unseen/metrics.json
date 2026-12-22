@@ -1,0 +1,1269 @@
+{
+ "collections": {
+  "arguana": {
+   "name": "ArguAna",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.3616115937777461,
+     "mrr10": 0.2930238095238095
+    },
+    "reranker": {
+     "ndcg10": 0.630426435796482,
+     "mrr10": 0.5736666666666665
+    },
+    "recall30": 0.8,
+    "trec": {
+     "f1": 0.3548730158730159,
+     "count_mae": 1.0809342515008418,
+     "ece": 0.029289895384705767,
+     "brier": 0.025373464472027544,
+     "answerability_auc": 0.765,
+     "answerability_brier": 0.15593616450295053,
+     "abstain_rate": 0.46,
+     "abstain_precision": 0.30434782608695654,
+     "abstain_recall": 0.7,
+     "aurc": 0.5966131193540286
+    },
+    "refit_v1": {
+     "f1": 0.2883809523809524,
+     "count_mae": 0.6045594302779297,
+     "ece": 0.00978886300839944,
+     "brier": 0.02202670806213759,
+     "answerability_auc": 0.7725,
+     "answerability_brier": 0.24793355426239994,
+     "abstain_rate": 0.72,
+     "abstain_precision": 0.25,
+     "abstain_recall": 0.9,
+     "aurc": 0.5617409062201888
+    },
+    "refit_teacher": {
+     "f1": 0.3211428571428571,
+     "count_mae": 0.5406164309580234,
+     "ece": 0.01570104156889782,
+     "brier": 0.020862950129993178,
+     "answerability_auc": 0.7566666666666667,
+     "answerability_brier": 0.21666740954227368,
+     "abstain_rate": 0.6866666666666666,
+     "abstain_precision": 0.2621848739495798,
+     "abstain_recall": 0.9,
+     "aurc": 0.5523214982701471
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.4267163525031972,
+     "mrr10": 0.3407698412698413
+    },
+    "reranker": {
+     "ndcg10": 0.6084027953280947,
+     "mrr10": 0.5512222222222222
+    },
+    "recall30": 0.82,
+    "trec": {
+     "f1": 0.3965396825396825,
+     "count_mae": 1.5009796941772873,
+     "ece": 0.04661247509652825,
+     "brier": 0.03298468805488013,
+     "answerability_auc": 0.7533875338753387,
+     "answerability_brier": 0.1300477657989045,
+     "abstain_rate": 0.24,
+     "abstain_precision": 0.4166666666666667,
+     "abstain_recall": 0.5555555555555556,
+     "aurc": 0.654762460624861
+    },
+    "refit_v1": {
+     "f1": 0.34409523809523807,
+     "count_mae": 0.7135036666055984,
+     "ece": 0.01323535641303575,
+     "brier": 0.02379513700680513,
+     "answerability_auc": 0.7560975609756098,
+     "answerability_brier": 0.19467542587968276,
+     "abstain_rate": 0.5,
+     "abstain_precision": 0.28,
+     "abstain_recall": 0.7777777777777778,
+     "aurc": 0.5971841440446881
+    },
+    "refit_teacher": {
+     "f1": 0.3056507936507937,
+     "count_mae": 0.6027290797933648,
+     "ece": 0.012516194800617208,
+     "brier": 0.022275051236272766,
+     "answerability_auc": 0.7443541102077688,
+     "answerability_brier": 0.1647878091697669,
+     "abstain_rate": 0.4266666666666667,
+     "abstain_precision": 0.2344877344877345,
+     "abstain_recall": 0.5555555555555556,
+     "aurc": 0.5851644386049891
+    }
+   }
+  },
+  "climate-fever": {
+   "name": "Climate-FEVER",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.1039271415900991,
+     "mrr10": 0.15052380952380953
+    },
+    "reranker": {
+     "ndcg10": 0.23912506821033225,
+     "mrr10": 0.38666666666666666
+    },
+    "recall30": 0.2273333333333333,
+    "trec": {
+     "f1": 0.6661904761904761,
+     "count_mae": 0.4734467006751889,
+     "ece": 0.010193547722853946,
+     "brier": 0.014583376317981699,
+     "answerability_auc": 0.9074675324675324,
+     "answerability_brier": 0.124997394369381,
+     "abstain_rate": 0.5,
+     "abstain_precision": 0.84,
+     "abstain_recall": 0.75,
+     "aurc": 0.5203930204028635
+    },
+    "refit_v1": {
+     "f1": 0.7361904761904762,
+     "count_mae": 0.4273555306550938,
+     "ece": 0.006999500311797003,
+     "brier": 0.013885191053603892,
+     "answerability_auc": 0.9058441558441559,
+     "answerability_brier": 0.12202047437412106,
+     "abstain_rate": 0.6,
+     "abstain_precision": 0.8333333333333334,
+     "abstain_recall": 0.8928571428571429,
+     "aurc": 0.5249382997139967
+    },
+    "refit_teacher": {
+     "f1": 0.6873333333333332,
+     "count_mae": 0.40119646818966603,
+     "ece": 0.007433150935358494,
+     "brier": 0.013705548766014986,
+     "answerability_auc": 0.8966450216450216,
+     "answerability_brier": 0.12968263628585533,
+     "abstain_rate": 0.52,
+     "abstain_precision": 0.8460018993352326,
+     "abstain_recall": 0.7857142857142856,
+     "aurc": 0.49395781953191226
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.10806602007612698,
+     "mrr10": 0.1281904761904762
+    },
+    "reranker": {
+     "ndcg10": 0.24454598338722738,
+     "mrr10": 0.34299999999999997
+    },
+    "recall30": 0.26166666666666666,
+    "trec": {
+     "f1": 0.6726666666666666,
+     "count_mae": 0.43324349197787626,
+     "ece": 0.007748282679979808,
+     "brier": 0.012577418796815147,
+     "answerability_auc": 0.9243156199677939,
+     "answerability_brier": 0.11878737871967023,
+     "abstain_rate": 0.54,
+     "abstain_precision": 0.8148148148148148,
+     "abstain_recall": 0.8148148148148148,
+     "aurc": 0.44842818363122594
+    },
+    "refit_v1": {
+     "f1": 0.738,
+     "count_mae": 0.39229389238980233,
+     "ece": 0.009187043380359545,
+     "brier": 0.012013696789470025,
+     "answerability_auc": 0.9259259259259259,
+     "answerability_brier": 0.11539354392655715,
+     "abstain_rate": 0.6,
+     "abstain_precision": 0.8333333333333334,
+     "abstain_recall": 0.9259259259259259,
+     "aurc": 0.4394692085293786
+    },
+    "refit_teacher": {
+     "f1": 0.7295555555555556,
+     "count_mae": 0.3681037942943431,
+     "ece": 0.007257834522890076,
+     "brier": 0.011736372345789893,
+     "answerability_auc": 0.9216317767042405,
+     "answerability_brier": 0.1183332407449023,
+     "abstain_rate": 0.6066666666666666,
+     "abstain_precision": 0.8243727598566308,
+     "abstain_recall": 0.9259259259259259,
+     "aurc": 0.4464180136688906
+    }
+   }
+  },
+  "dbpedia-entity": {
+   "name": "DBpedia",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.19908754010828184,
+     "mrr10": 0.43733333333333335
+    },
+    "reranker": {
+     "ndcg10": 0.33941992559129325,
+     "mrr10": 0.6873333333333334
+    },
+    "recall30": 0.2662640646213304,
+    "trec": {
+     "f1": 0.29779431056710154,
+     "count_mae": 4.0810167459548765,
+     "ece": 0.1261814211121717,
+     "brier": 0.13196835063143666,
+     "answerability_auc": 0.7696476964769647,
+     "answerability_brier": 0.27542664448174053,
+     "abstain_rate": 0.48,
+     "abstain_precision": 0.25,
+     "abstain_recall": 0.6666666666666666,
+     "aurc": 0.590314683280326
+    },
+    "refit_v1": {
+     "f1": 0.3664180388050374,
+     "count_mae": 3.6049057971354648,
+     "ece": 0.08808695706741475,
+     "brier": 0.11793168046850301,
+     "answerability_auc": 0.7723577235772358,
+     "answerability_brier": 0.20303374584376402,
+     "abstain_rate": 0.34,
+     "abstain_precision": 0.35294117647058826,
+     "abstain_recall": 0.6666666666666666,
+     "aurc": 0.5855193939552461
+    },
+    "refit_teacher": {
+     "f1": 0.40191673400961503,
+     "count_mae": 3.514991125250317,
+     "ece": 0.08723462905061513,
+     "brier": 0.11642383412480493,
+     "answerability_auc": 0.7732610659439928,
+     "answerability_brier": 0.17536162551797008,
+     "abstain_rate": 0.26,
+     "abstain_precision": 0.4615384615384615,
+     "abstain_recall": 0.6666666666666666,
+     "aurc": 0.5775574231576124
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.3250169234308686,
+     "mrr10": 0.5338571428571428
+    },
+    "reranker": {
+     "ndcg10": 0.42832576539010037,
+     "mrr10": 0.7206666666666667
+    },
+    "recall30": 0.34459672729286644,
+    "trec": {
+     "f1": 0.45894212804739126,
+     "count_mae": 2.854570130343235,
+     "ece": 0.09003972093147707,
+     "brier": 0.0971299877142265,
+     "answerability_auc": 0.97,
+     "answerability_brier": 0.159734050518419,
+     "abstain_rate": 0.48,
+     "abstain_precision": 0.4166666666666667,
+     "abstain_recall": 1.0,
+     "aurc": 0.45726228475766845
+    },
+    "refit_v1": {
+     "f1": 0.544315764655918,
+     "count_mae": 2.389534398635603,
+     "ece": 0.06854786556305952,
+     "brier": 0.08855678339301848,
+     "answerability_auc": 0.9675,
+     "answerability_brier": 0.08233935713718608,
+     "abstain_rate": 0.34,
+     "abstain_precision": 0.5294117647058824,
+     "abstain_recall": 0.9,
+     "aurc": 0.4347689701665092
+    },
+    "refit_teacher": {
+     "f1": 0.5676158157462505,
+     "count_mae": 2.2707826898281263,
+     "ece": 0.06395986059662513,
+     "brier": 0.08721709880477309,
+     "answerability_auc": 0.9666666666666667,
+     "answerability_brier": 0.06317496491633207,
+     "abstain_rate": 0.26,
+     "abstain_precision": 0.6923076923076922,
+     "abstain_recall": 0.9,
+     "aurc": 0.40141418746437924
+    }
+   }
+  },
+  "fever": {
+   "name": "FEVER",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.2493937130490398,
+     "mrr10": 0.22722222222222224
+    },
+    "reranker": {
+     "ndcg10": 0.5674032570454723,
+     "mrr10": 0.6
+    },
+    "recall30": 0.5566666666666666,
+    "trec": {
+     "f1": 0.875047619047619,
+     "count_mae": 0.486369397833207,
+     "ece": 0.015412039753892302,
+     "brier": 0.008839463049533241,
+     "answerability_auc": 0.9566666666666667,
+     "answerability_brier": 0.028918241647522717,
+     "abstain_rate": 0.38,
+     "abstain_precision": 1.0,
+     "abstain_recall": 0.95,
+     "aurc": 0.20584053026336652
+    },
+    "refit_v1": {
+     "f1": 0.8866666666666666,
+     "count_mae": 0.20795813731867713,
+     "ece": 0.005127587003567216,
+     "brier": 0.004185606854253603,
+     "answerability_auc": 0.9866666666666667,
+     "answerability_brier": 0.07240375657370338,
+     "abstain_rate": 0.46,
+     "abstain_precision": 0.8260869565217391,
+     "abstain_recall": 0.95,
+     "aurc": 0.13010394387605267
+    },
+    "refit_teacher": {
+     "f1": 0.9533333333333333,
+     "count_mae": 0.17142214110745616,
+     "ece": 0.00508926042614247,
+     "brier": 0.0033795971315417404,
+     "answerability_auc": 0.9944444444444445,
+     "answerability_brier": 0.04894249452873378,
+     "abstain_rate": 0.4266666666666667,
+     "abstain_precision": 0.937950937950938,
+     "abstain_recall": 1.0,
+     "aurc": 0.12431153602847246
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.4475605159274143,
+     "mrr10": 0.4068571428571428
+    },
+    "reranker": {
+     "ndcg10": 0.6943488735738643,
+     "mrr10": 0.7
+    },
+    "recall30": 0.7,
+    "trec": {
+     "f1": 0.8913333333333333,
+     "count_mae": 0.6648018561977951,
+     "ece": 0.022107819693909146,
+     "brier": 0.0124132027043843,
+     "answerability_auc": 1.0,
+     "answerability_brier": 0.011747959547926685,
+     "abstain_rate": 0.3,
+     "abstain_precision": 1.0,
+     "abstain_recall": 1.0,
+     "aurc": 0.1221399143686175
+    },
+    "refit_v1": {
+     "f1": 0.9333333333333332,
+     "count_mae": 0.17855998911236962,
+     "ece": 0.007612396025653582,
+     "brier": 0.0037763995296956013,
+     "answerability_auc": 1.0,
+     "answerability_brier": 0.052203025665341025,
+     "abstain_rate": 0.34,
+     "abstain_precision": 0.8823529411764706,
+     "abstain_recall": 1.0,
+     "aurc": 0.0822507151886913
+    },
+    "refit_teacher": {
+     "f1": 0.9266666666666666,
+     "count_mae": 0.15281280980057352,
+     "ece": 0.0054379610722518215,
+     "brier": 0.003191902228893446,
+     "answerability_auc": 1.0,
+     "answerability_brier": 0.03323081756756927,
+     "abstain_rate": 0.35333333333333333,
+     "abstain_precision": 0.8496732026143792,
+     "abstain_recall": 1.0,
+     "aurc": 0.07106645959757321
+    }
+   }
+  },
+  "fiqa": {
+   "name": "Finance",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.25163988512663893,
+     "mrr10": 0.32252380952380955
+    },
+    "reranker": {
+     "ndcg10": 0.3925637169686845,
+     "mrr10": 0.5167460317460317
+    },
+    "recall30": 0.4071666666666666,
+    "trec": {
+     "f1": 0.4713333333333333,
+     "count_mae": 0.7010428619037767,
+     "ece": 0.01911144121018358,
+     "brier": 0.021449726586317223,
+     "answerability_auc": 0.885,
+     "answerability_brier": 0.2730803993321788,
+     "abstain_rate": 0.9,
+     "abstain_precision": 0.4444444444444444,
+     "abstain_recall": 1.0,
+     "aurc": 0.39343034377750863
+    },
+    "refit_v1": {
+     "f1": 0.659111111111111,
+     "count_mae": 0.6721720426352431,
+     "ece": 0.006303953692670962,
+     "brier": 0.01769085693043589,
+     "answerability_auc": 0.8816666666666667,
+     "answerability_brier": 0.1671378990371039,
+     "abstain_rate": 0.6,
+     "abstain_precision": 0.6333333333333333,
+     "abstain_recall": 0.95,
+     "aurc": 0.386650417675593
+    },
+    "refit_teacher": {
+     "f1": 0.68,
+     "count_mae": 0.628907262896283,
+     "ece": 0.006430995559281577,
+     "brier": 0.016196201043255067,
+     "answerability_auc": 0.8961111111111112,
+     "answerability_brier": 0.13837125739454642,
+     "abstain_rate": 0.5866666666666668,
+     "abstain_precision": 0.6484126984126984,
+     "abstain_recall": 0.9499999999999998,
+     "aurc": 0.35859974525558463
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.23396081256357074,
+     "mrr10": 0.2977222222222223
+    },
+    "reranker": {
+     "ndcg10": 0.3135610959905984,
+     "mrr10": 0.4311666666666667
+    },
+    "recall30": 0.33049999999999996,
+    "trec": {
+     "f1": 0.574,
+     "count_mae": 0.646343563722276,
+     "ece": 0.011516838622980948,
+     "brier": 0.020113773415902307,
+     "answerability_auc": 0.8051529790660226,
+     "answerability_brier": 0.2325486052465702,
+     "abstain_rate": 0.7,
+     "abstain_precision": 0.6,
+     "abstain_recall": 0.9130434782608695,
+     "aurc": 0.5330619891798128
+    },
+    "refit_v1": {
+     "f1": 0.613,
+     "count_mae": 0.8501920623609334,
+     "ece": 0.011673103167052062,
+     "brier": 0.0209995380055578,
+     "answerability_auc": 0.7971014492753623,
+     "answerability_brier": 0.1903223040072283,
+     "abstain_rate": 0.58,
+     "abstain_precision": 0.6551724137931034,
+     "abstain_recall": 0.8260869565217391,
+     "aurc": 0.4891198003222075
+    },
+    "refit_teacher": {
+     "f1": 0.6682222222222222,
+     "count_mae": 0.8019357734622994,
+     "ece": 0.01261524548474361,
+     "brier": 0.019538379198598865,
+     "answerability_auc": 0.8287707997852926,
+     "answerability_brier": 0.16813605151671296,
+     "abstain_rate": 0.52,
+     "abstain_precision": 0.7307692307692307,
+     "abstain_recall": 0.8260869565217391,
+     "aurc": 0.4493449230115296
+    }
+   }
+  },
+  "hotpotqa": {
+   "name": "HotpotQA",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.31437551379978057,
+     "mrr10": 0.4311904761904762
+    },
+    "reranker": {
+     "ndcg10": 0.41820449730660314,
+     "mrr10": 0.594
+    },
+    "recall30": 0.38,
+    "trec": {
+     "f1": 0.838,
+     "count_mae": 0.333854808696504,
+     "ece": 0.0070932590061112775,
+     "brier": 0.0077464306147444015,
+     "answerability_auc": 0.969439728353141,
+     "answerability_brier": 0.060143832224609166,
+     "abstain_rate": 0.36,
+     "abstain_precision": 0.8888888888888888,
+     "abstain_recall": 0.8421052631578947,
+     "aurc": 0.16345155082463173
+    },
+    "refit_v1": {
+     "f1": 0.7226666666666667,
+     "count_mae": 0.35651627618826787,
+     "ece": 0.009566316775436191,
+     "brier": 0.009042737166106029,
+     "answerability_auc": 0.967741935483871,
+     "answerability_brier": 0.1633904460687806,
+     "abstain_rate": 0.62,
+     "abstain_precision": 0.6129032258064516,
+     "abstain_recall": 1.0,
+     "aurc": 0.16445047505643032
+    },
+    "refit_teacher": {
+     "f1": 0.8026666666666666,
+     "count_mae": 0.27500696398818236,
+     "ece": 0.006872322108055276,
+     "brier": 0.006940351734987085,
+     "answerability_auc": 0.966044142614601,
+     "answerability_brier": 0.10501237704941724,
+     "abstain_rate": 0.52,
+     "abstain_precision": 0.6929914529914529,
+     "abstain_recall": 0.9473684210526315,
+     "aurc": 0.15243349715794755
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.2854771815394282,
+     "mrr10": 0.35788888888888887
+    },
+    "reranker": {
+     "ndcg10": 0.4379864307618357,
+     "mrr10": 0.61
+    },
+    "recall30": 0.4,
+    "trec": {
+     "f1": 0.8680000000000001,
+     "count_mae": 0.30751318811830214,
+     "ece": 0.006406619247899985,
+     "brier": 0.007342240638108423,
+     "answerability_auc": 0.9949066213921901,
+     "answerability_brier": 0.028247244167888996,
+     "abstain_rate": 0.4,
+     "abstain_precision": 0.9,
+     "abstain_recall": 0.9473684210526315,
+     "aurc": 0.18464815239594856
+    },
+    "refit_v1": {
+     "f1": 0.7066666666666666,
+     "count_mae": 0.3809270520657932,
+     "ece": 0.011866852852799847,
+     "brier": 0.0099667990030667,
+     "answerability_auc": 0.9949066213921901,
+     "answerability_brier": 0.15896614932510814,
+     "abstain_rate": 0.64,
+     "abstain_precision": 0.59375,
+     "abstain_recall": 1.0,
+     "aurc": 0.17087663751387663
+    },
+    "refit_teacher": {
+     "f1": 0.8253333333333334,
+     "count_mae": 0.29430490263326553,
+     "ece": 0.008677848358585004,
+     "brier": 0.007485123385423824,
+     "answerability_auc": 0.9954725523486134,
+     "answerability_brier": 0.0891760394064649,
+     "abstain_rate": 0.52,
+     "abstain_precision": 0.7307692307692307,
+     "abstain_recall": 1.0,
+     "aurc": 0.16335524362600232
+    }
+   }
+  },
+  "nfcorpus": {
+   "name": "Health",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.30492584567553105,
+     "mrr10": 0.5368333333333333
+    },
+    "reranker": {
+     "ndcg10": 0.33184739355036663,
+     "mrr10": 0.5367777777777778
+    },
+    "recall30": 0.19955070036681039,
+    "trec": {
+     "f1": 0.19333333333333333,
+     "count_mae": 4.18264426226188,
+     "ece": 0.16663750205294606,
+     "brier": 0.16632686581240033,
+     "answerability_auc": 0.8157181571815718,
+     "answerability_brier": 0.6823133851687834,
+     "abstain_rate": 0.98,
+     "abstain_precision": 0.1836734693877551,
+     "abstain_recall": 1.0,
+     "aurc": 0.7131173360850127
+    },
+    "refit_v1": {
+     "f1": 0.4731781551781552,
+     "count_mae": 2.790086911507791,
+     "ece": 0.09469797523680187,
+     "brier": 0.13556664218630507,
+     "answerability_auc": 0.7994579945799458,
+     "answerability_brier": 0.10421886241217244,
+     "abstain_rate": 0.26,
+     "abstain_precision": 0.5384615384615384,
+     "abstain_recall": 0.7777777777777778,
+     "aurc": 0.5065616251037452
+    },
+    "refit_teacher": {
+     "f1": 0.47020745920745916,
+     "count_mae": 2.936182993172119,
+     "ece": 0.09813302119605655,
+     "brier": 0.13910595878247559,
+     "answerability_auc": 0.7859078590785907,
+     "answerability_brier": 0.10387321036460055,
+     "abstain_rate": 0.24666666666666667,
+     "abstain_precision": 0.5683760683760685,
+     "abstain_recall": 0.7777777777777778,
+     "aurc": 0.5100478557537776
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.29220397706004236,
+     "mrr10": 0.46852380952380945
+    },
+    "reranker": {
+     "ndcg10": 0.3259621131889571,
+     "mrr10": 0.5245238095238095
+    },
+    "recall30": 0.14915348135408216,
+    "trec": {
+     "f1": 0.34285714285714286,
+     "count_mae": 3.863157973500871,
+     "ece": 0.17744927684695774,
+     "brier": 0.17680304822527038,
+     "answerability_auc": 0.7886029411764706,
+     "answerability_brier": 0.5586458816049795,
+     "abstain_rate": 0.96,
+     "abstain_precision": 0.3333333333333333,
+     "abstain_recall": 1.0,
+     "aurc": 0.7342491901138672
+    },
+    "refit_v1": {
+     "f1": 0.4602834653269436,
+     "count_mae": 3.037698911740966,
+     "ece": 0.1018299808479403,
+     "brier": 0.13500494951957373,
+     "answerability_auc": 0.7794117647058824,
+     "answerability_brier": 0.19491155692075385,
+     "abstain_rate": 0.3,
+     "abstain_precision": 0.6,
+     "abstain_recall": 0.5625,
+     "aurc": 0.5169734871261876
+    },
+    "refit_teacher": {
+     "f1": 0.4666370006804789,
+     "count_mae": 3.1051363772408656,
+     "ece": 0.09826591316744103,
+     "brier": 0.13570288466405672,
+     "answerability_auc": 0.7886029411764706,
+     "answerability_brier": 0.19240665298770887,
+     "abstain_rate": 0.3,
+     "abstain_precision": 0.6,
+     "abstain_recall": 0.5625,
+     "aurc": 0.5025720909186652
+    }
+   }
+  },
+  "nq": {
+   "name": "NQ",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.11274066070658222,
+     "mrr10": 0.09833333333333334
+    },
+    "reranker": {
+     "ndcg10": 0.3223816729249058,
+     "mrr10": 0.33
+    },
+    "recall30": 0.34,
+    "trec": {
+     "f1": 0.6325425685425685,
+     "count_mae": 1.3454584062504629,
+     "ece": 0.04446608402793145,
+     "brier": 0.02120288813154925,
+     "answerability_auc": 0.9357638888888888,
+     "answerability_brier": 0.17656377409779167,
+     "abstain_rate": 0.42,
+     "abstain_precision": 1.0,
+     "abstain_recall": 0.65625,
+     "aurc": 0.607512413526138
+    },
+    "refit_v1": {
+     "f1": 0.843111111111111,
+     "count_mae": 0.330388641940771,
+     "ece": 0.009733112011481108,
+     "brier": 0.006986093028805215,
+     "answerability_auc": 0.9479166666666666,
+     "answerability_brier": 0.0850160803495198,
+     "abstain_rate": 0.7,
+     "abstain_precision": 0.8857142857142857,
+     "abstain_recall": 0.96875,
+     "aurc": 0.45447512535193174
+    },
+    "refit_teacher": {
+     "f1": 0.831126984126984,
+     "count_mae": 0.292772390367761,
+     "ece": 0.009344171985342355,
+     "brier": 0.006265689661342474,
+     "answerability_auc": 0.960648148148148,
+     "answerability_brier": 0.08369563223657754,
+     "abstain_rate": 0.6733333333333333,
+     "abstain_precision": 0.8912655971479501,
+     "abstain_recall": 0.9375,
+     "aurc": 0.43471785955616515
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.1908300315018366,
+     "mrr10": 0.16399999999999998
+    },
+    "reranker": {
+     "ndcg10": 0.34696746864529343,
+     "mrr10": 0.3522222222222222
+    },
+    "recall30": 0.36,
+    "trec": {
+     "f1": 0.638017316017316,
+     "count_mae": 1.3922021257289448,
+     "ece": 0.04632259037627591,
+     "brier": 0.026056340906183313,
+     "answerability_auc": 0.8692699490662139,
+     "answerability_brier": 0.18942692664716165,
+     "abstain_rate": 0.42,
+     "abstain_precision": 1.0,
+     "abstain_recall": 0.6774193548387096,
+     "aurc": 0.6168352164188984
+    },
+    "refit_v1": {
+     "f1": 0.7343333333333334,
+     "count_mae": 0.4278157954065078,
+     "ece": 0.008324541039579471,
+     "brier": 0.009167195913597015,
+     "answerability_auc": 0.8947368421052632,
+     "answerability_brier": 0.12970920593200655,
+     "abstain_rate": 0.72,
+     "abstain_precision": 0.8055555555555556,
+     "abstain_recall": 0.9354838709677419,
+     "aurc": 0.5432343802754954
+    },
+    "refit_teacher": {
+     "f1": 0.7179365079365079,
+     "count_mae": 0.3902559035281812,
+     "ece": 0.00825222514532672,
+     "brier": 0.008667125007324644,
+     "answerability_auc": 0.8953027730616864,
+     "answerability_brier": 0.12804831220463075,
+     "abstain_rate": 0.6866666666666666,
+     "abstain_precision": 0.815686274509804,
+     "abstain_recall": 0.9032258064516129,
+     "aurc": 0.5478560296073269
+    }
+   }
+  },
+  "quora": {
+   "name": "Quora",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.4004952788687891,
+     "mrr10": 0.39199999999999996
+    },
+    "reranker": {
+     "ndcg10": 0.44425560294345523,
+     "mrr10": 0.46
+    },
+    "recall30": 0.455,
+    "trec": {
+     "f1": 0.6576925296925296,
+     "count_mae": 1.640708470302211,
+     "ece": 0.05250770203448952,
+     "brier": 0.03958708362333134,
+     "answerability_auc": 0.8589743589743589,
+     "answerability_brier": 0.19414826976728564,
+     "abstain_rate": 0.38,
+     "abstain_precision": 0.8947368421052632,
+     "abstain_recall": 0.6538461538461539,
+     "aurc": 0.42094533769922116
+    },
+    "refit_v1": {
+     "f1": 0.7726666666666666,
+     "count_mae": 0.5054808233904982,
+     "ece": 0.010610050371282514,
+     "brier": 0.011986167295382143,
+     "answerability_auc": 0.9118589743589743,
+     "answerability_brier": 0.15115732772708262,
+     "abstain_rate": 0.56,
+     "abstain_precision": 0.8214285714285714,
+     "abstain_recall": 0.8846153846153846,
+     "aurc": 0.35941326344994873
+    },
+    "refit_teacher": {
+     "f1": 0.7906666666666666,
+     "count_mae": 0.473906329198174,
+     "ece": 0.009822266824281946,
+     "brier": 0.011162447607056822,
+     "answerability_auc": 0.9161324786324786,
+     "answerability_brier": 0.13725955828964856,
+     "abstain_rate": 0.5466666666666667,
+     "abstain_precision": 0.8417107583774252,
+     "abstain_recall": 0.8846153846153846,
+     "aurc": 0.35024736464489864
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.48733604248212375,
+     "mrr10": 0.483
+    },
+    "reranker": {
+     "ndcg10": 0.6394365211465954,
+     "mrr10": 0.6416666666666667
+    },
+    "recall30": 0.68,
+    "trec": {
+     "f1": 0.7421688311688311,
+     "count_mae": 1.547839247675033,
+     "ece": 0.04732442938354476,
+     "brier": 0.04086203617434852,
+     "answerability_auc": 0.7961904761904762,
+     "answerability_brier": 0.10594557084787748,
+     "abstain_rate": 0.2,
+     "abstain_precision": 1.0,
+     "abstain_recall": 0.6666666666666666,
+     "aurc": 0.22315707649753663
+    },
+    "refit_v1": {
+     "f1": 0.7196666666666666,
+     "count_mae": 0.7147069143526033,
+     "ece": 0.01610622781271317,
+     "brier": 0.019453646820644786,
+     "answerability_auc": 0.8228571428571428,
+     "answerability_brier": 0.18451551990077367,
+     "abstain_rate": 0.36,
+     "abstain_precision": 0.6111111111111112,
+     "abstain_recall": 0.7333333333333333,
+     "aurc": 0.2014763924677018
+    },
+    "refit_teacher": {
+     "f1": 0.7196666666666666,
+     "count_mae": 0.6877720626134695,
+     "ece": 0.016196417951485284,
+     "brier": 0.018816940443477596,
+     "answerability_auc": 0.834920634920635,
+     "answerability_brier": 0.16782408965531018,
+     "abstain_rate": 0.36000000000000004,
+     "abstain_precision": 0.6111111111111112,
+     "abstain_recall": 0.7333333333333333,
+     "aurc": 0.19423388382123616
+    }
+   }
+  },
+  "scidocs": {
+   "name": "SciDocs",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.158016862842487,
+     "mrr10": 0.25053968253968256
+    },
+    "reranker": {
+     "ndcg10": 0.17801091559088916,
+     "mrr10": 0.29834920634920636
+    },
+    "recall30": 0.273,
+    "trec": {
+     "f1": 0.39,
+     "count_mae": 1.3000979921063458,
+     "ece": 0.043860145172703646,
+     "brier": 0.04398924930944592,
+     "answerability_auc": 0.6706281833616299,
+     "answerability_brier": 0.5424247699169,
+     "abstain_rate": 0.96,
+     "abstain_precision": 0.3958333333333333,
+     "abstain_recall": 1.0,
+     "aurc": 0.8112756496107834
+    },
+    "refit_v1": {
+     "f1": 0.3223376623376623,
+     "count_mae": 1.154987865569976,
+     "ece": 0.04390411482259748,
+     "brier": 0.05154313726430644,
+     "answerability_auc": 0.6825127334465195,
+     "answerability_brier": 0.2613824304293684,
+     "abstain_rate": 0.36,
+     "abstain_precision": 0.5555555555555556,
+     "abstain_recall": 0.5263157894736842,
+     "aurc": 0.7171645617794583
+    },
+    "refit_teacher": {
+     "f1": 0.320083694083694,
+     "count_mae": 1.1039086616077707,
+     "ece": 0.045414185896907065,
+     "brier": 0.050834078130867634,
+     "answerability_auc": 0.6836445953593661,
+     "answerability_brier": 0.25735149956634396,
+     "abstain_rate": 0.36000000000000004,
+     "abstain_precision": 0.5555555555555556,
+     "abstain_recall": 0.5263157894736842,
+     "aurc": 0.728239825675547
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.1719447375327914,
+     "mrr10": 0.28267460317460313
+    },
+    "reranker": {
+     "ndcg10": 0.20098821126092567,
+     "mrr10": 0.3816587301587302
+    },
+    "recall30": 0.25733333333333336,
+    "trec": {
+     "f1": 0.268,
+     "count_mae": 1.161893194628762,
+     "ece": 0.04103610724263982,
+     "brier": 0.04055697608957719,
+     "answerability_auc": 0.683991683991684,
+     "answerability_brier": 0.6298217204310488,
+     "abstain_rate": 0.96,
+     "abstain_precision": 0.2708333333333333,
+     "abstain_recall": 1.0,
+     "aurc": 0.7532412786767112
+    },
+    "refit_v1": {
+     "f1": 0.3342222222222222,
+     "count_mae": 1.1289856835680958,
+     "ece": 0.03546640783227104,
+     "brier": 0.04234898197435023,
+     "answerability_auc": 0.659043659043659,
+     "answerability_brier": 0.2287983261657481,
+     "abstain_rate": 0.32,
+     "abstain_precision": 0.375,
+     "abstain_recall": 0.46153846153846156,
+     "aurc": 0.6617319667938389
+    },
+    "refit_teacher": {
+     "f1": 0.3262222222222222,
+     "count_mae": 1.1025771588417852,
+     "ece": 0.03321488741750855,
+     "brier": 0.041880518507212916,
+     "answerability_auc": 0.672903672903673,
+     "answerability_brier": 0.22933211496709682,
+     "abstain_rate": 0.34,
+     "abstain_precision": 0.35294117647058826,
+     "abstain_recall": 0.4615384615384615,
+     "aurc": 0.6451707328622381
+    }
+   }
+  },
+  "scifact": {
+   "name": "Science",
+   "validation": {
+    "bm25": {
+     "ndcg10": 0.6358691134113726,
+     "mrr10": 0.6007142857142856
+    },
+    "reranker": {
+     "ndcg10": 0.7345266422683983,
+     "mrr10": 0.716
+    },
+    "recall30": 0.861,
+    "trec": {
+     "f1": 0.3866666666666667,
+     "count_mae": 0.8733739893774218,
+     "ece": 0.028890024416253237,
+     "brier": 0.026995615629949777,
+     "answerability_auc": 0.9772727272727273,
+     "answerability_brier": 0.5177866554765991,
+     "abstain_rate": 0.72,
+     "abstain_precision": 0.16666666666666666,
+     "abstain_recall": 1.0,
+     "aurc": 0.15902535637012852
+    },
+    "refit_v1": {
+     "f1": 0.5393333333333333,
+     "count_mae": 0.6493336961258594,
+     "ece": 0.021048151223703127,
+     "brier": 0.021983724852129138,
+     "answerability_auc": 0.9772727272727273,
+     "answerability_brier": 0.3435541262806211,
+     "abstain_rate": 0.52,
+     "abstain_precision": 0.23076923076923078,
+     "abstain_recall": 1.0,
+     "aurc": 0.15588951064342196
+    },
+    "refit_teacher": {
+     "f1": 0.5428888888888889,
+     "count_mae": 0.6247313940603615,
+     "ece": 0.021691368350635957,
+     "brier": 0.021925937164592457,
+     "answerability_auc": 0.9797979797979798,
+     "answerability_brier": 0.338695718817353,
+     "abstain_rate": 0.5133333333333333,
+     "abstain_precision": 0.23384615384615384,
+     "abstain_recall": 1.0,
+     "aurc": 0.15686188124644365
+    }
+   },
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.7117321703418545,
+     "mrr10": 0.6862222222222222
+    },
+    "reranker": {
+     "ndcg10": 0.7072692383523314,
+     "mrr10": 0.6756666666666667
+    },
+    "recall30": 0.88,
+    "trec": {
+     "f1": 0.2533333333333333,
+     "count_mae": 0.755232497364985,
+     "ece": 0.025917233686379264,
+     "brier": 0.02485139353722131,
+     "answerability_auc": 0.9128787878787878,
+     "answerability_brier": 0.6480379947572403,
+     "abstain_rate": 0.84,
+     "abstain_precision": 0.14285714285714285,
+     "abstain_recall": 1.0,
+     "aurc": 0.23926110527773325
+    },
+    "refit_v1": {
+     "f1": 0.4233333333333333,
+     "count_mae": 0.5738423404228855,
+     "ece": 0.02102316062164232,
+     "brier": 0.02126454949413263,
+     "answerability_auc": 0.9128787878787878,
+     "answerability_brier": 0.42796825918612597,
+     "abstain_rate": 0.62,
+     "abstain_precision": 0.1935483870967742,
+     "abstain_recall": 1.0,
+     "aurc": 0.2273285699907218
+    },
+    "refit_teacher": {
+     "f1": 0.4233333333333333,
+     "count_mae": 0.5625870958947917,
+     "ece": 0.020641505538871046,
+     "brier": 0.021074075455137408,
+     "answerability_auc": 0.914141414141414,
+     "answerability_brier": 0.42062410147506113,
+     "abstain_rate": 0.62,
+     "abstain_precision": 0.19354838709677416,
+     "abstain_recall": 1.0,
+     "aurc": 0.2273969003531698
+    }
+   }
+  },
+  "trec-covid": {
+   "name": "TREC-COVID",
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.5619196590843244,
+     "mrr10": 0.7901234567901234
+    },
+    "reranker": {
+     "ndcg10": 0.6666516041140321,
+     "mrr10": 0.9444444444444444
+    },
+    "recall30": 0.03998309745231862,
+    "trec": {
+     "f1": 0.24034102580428782,
+     "count_mae": 13.420014498711726,
+     "ece": 0.44733381662372407,
+     "brier": 0.42046795059936043,
+     "answerability_auc": null,
+     "answerability_brier": 0.23723167289200792,
+     "abstain_rate": 0.4166666666666667,
+     "abstain_precision": 0.0,
+     "abstain_recall": 0.0,
+     "aurc": 0.5652661831108073
+    },
+    "refit_v1": {
+     "f1": 0.5316062964971615,
+     "count_mae": 4.640752420820821,
+     "ece": 0.1594612092391845,
+     "brier": 0.21037905111046784,
+     "answerability_auc": null,
+     "answerability_brier": 1.1801649462205347e-05,
+     "abstain_rate": 0.0,
+     "abstain_precision": 0.0,
+     "abstain_recall": 0.0,
+     "aurc": 0.41466942866415973
+    },
+    "refit_teacher": {
+     "f1": 0.5335507484593741,
+     "count_mae": 4.576640714722263,
+     "ece": 0.16034680043374788,
+     "brier": 0.21196595069427268,
+     "answerability_auc": null,
+     "answerability_brier": 5.60376765778639e-07,
+     "abstain_rate": 0.0,
+     "abstain_precision": 0.0,
+     "abstain_recall": 0.0,
+     "aurc": 0.4106885652693378
+    }
+   }
+  },
+  "webis-touche2020": {
+   "name": "Touch\u00e9-2020",
+   "heldout": {
+    "bm25": {
+     "ndcg10": 0.36031517828731296,
+     "mrr10": 0.6114965986394557
+    },
+    "reranker": {
+     "ndcg10": 0.32560121461494074,
+     "mrr10": 0.5551133786848073
+    },
+    "recall30": 0.4019506456609513,
+    "trec": {
+     "f1": 0.12294498218867968,
+     "count_mae": 4.930912689476858,
+     "ece": 0.17722746184855884,
+     "brier": 0.1951891755952166,
+     "answerability_auc": 0.38235294117647056,
+     "answerability_brier": 0.20589529664302783,
+     "abstain_rate": 0.4,
+     "abstain_precision": 0.0,
+     "abstain_recall": 0.0,
+     "aurc": 0.7847560829768884
+    },
+    "refit_v1": {
+     "f1": 0.28633902512053766,
+     "count_mae": 3.1831628918466968,
+     "ece": 0.14074180180304866,
+     "brier": 0.19159093595613785,
+     "answerability_auc": 0.4411764705882353,
+     "answerability_brier": 0.10588656028875874,
+     "abstain_rate": 0.11428571428571428,
+     "abstain_precision": 0.0,
+     "abstain_recall": 0.0,
+     "aurc": 0.6177044243330132
+    },
+    "refit_teacher": {
+     "f1": 0.28710570319814016,
+     "count_mae": 3.067441063336575,
+     "ece": 0.13806002702893413,
+     "brier": 0.19049380217123668,
+     "answerability_auc": 0.38235294117647056,
+     "answerability_brier": 0.09026922547166662,
+     "abstain_rate": 0.11428571428571428,
+     "abstain_precision": 0.0,
+     "abstain_recall": 0.0,
+     "aurc": 0.6014902026845617
+    }
+   }
+  }
+ },
+ "pooled": {
+  "validation": {
+   "queries": 550,
+   "bm25": {
+    "ndcg10": 0.2810984680869408,
+    "mrr10": 0.340021645021645
+   },
+   "reranker": {
+    "ndcg10": 0.418015011654262,
+    "mrr10": 0.5181399711399711
+   },
+   "recall30": 0.43327103924134613,
+   "trec": {
+    "f1": 0.5239521684769677,
+    "count_mae": 1.499904353351156,
+    "ece": 0.035800735548316365,
+    "brier": 0.044406916927584354,
+    "answerability_auc": 0.7579201101928374,
+    "answerability_brier": 0.2756126846350675,
+    "abstain_rate": 0.5945454545454546,
+    "abstain_precision": 0.4923547400611621,
+    "abstain_recall": 0.8131313131313131,
+    "aurc": 0.42376470338324607
+   },
+   "refit_v1": {
+    "f1": 0.6009146218588944,
+    "count_mae": 1.0276131957041428,
+    "ece": 0.021005089654210937,
+    "brier": 0.03607275181205357,
+    "answerability_auc": 0.8558023415977961,
+    "answerability_brier": 0.17465897303260336,
+    "abstain_rate": 0.5218181818181818,
+    "abstain_precision": 0.6062717770034843,
+    "abstain_recall": 0.8787878787878788,
+    "aurc": 0.39976177091989773
+   },
+   "refit_teacher": {
+    "f1": 0.6183060561326816,
+    "count_mae": 0.9966947418905555,
+    "ece": 0.019261699807158004,
+    "brier": 0.03546410692179271,
+    "answerability_auc": 0.8620676461585552,
+    "answerability_brier": 0.15771940178121094,
+    "abstain_rate": 0.4854545454545454,
+    "abstain_precision": 0.6367791399006715,
+    "abstain_recall": 0.8585858585858586,
+    "aurc": 0.3795217957085735
+   }
+  },
+  "heldout": {
+   "queries": 621,
+   "bm25": {
+    "ndcg10": 0.34924698424324374,
+    "mrr10": 0.4143834828617437
+   },
+   "reranker": {
+    "ndcg10": 0.455370732867825,
+    "mrr10": 0.5636371188303555
+   },
+   "recall30": 0.4423030185809407,
+   "trec": {
+    "f1": 0.5124770901831609,
+    "count_mae": 2.273899056774687,
+    "ece": 0.06149322966530333,
+    "brier": 0.0727483301678461,
+    "answerability_auc": 0.7827919662782048,
+    "answerability_brier": 0.25184578183736334,
+    "abstain_rate": 0.533011272141707,
+    "abstain_precision": 0.4743202416918429,
+    "abstain_recall": 0.8486486486486486,
+    "aurc": 0.4154264128170962
+   },
+   "refit_v1": {
+    "f1": 0.5744318739690811,
+    "count_mae": 1.3170383634416132,
+    "ece": 0.03221236084311674,
+    "brier": 0.052332757903346454,
+    "answerability_auc": 0.8588643689561121,
+    "answerability_brier": 0.16376262185477097,
+    "abstain_rate": 0.43478260869565216,
+    "abstain_precision": 0.5740740740740741,
+    "abstain_recall": 0.8378378378378378,
+    "aurc": 0.3949662667643045
+   },
+   "refit_teacher": {
+    "f1": 0.584699730204789,
+    "count_mae": 1.2706431325979628,
+    "ece": 0.030489590162457225,
+    "brier": 0.051628229287793904,
+    "answerability_auc": 0.8662327465079759,
+    "answerability_brier": 0.14800829757753575,
+    "abstain_rate": 0.4084809447128288,
+    "abstain_precision": 0.5992383723361984,
+    "abstain_recall": 0.8216216216216217,
+    "aurc": 0.36984557176224686
+   }
+  }
+ }
+}

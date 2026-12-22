@@ -23,7 +23,7 @@ Every pipeline stage behind the paper:
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parent / d) for d in ("inference", "training", "baseline")]
 
 SHORTCUTS = {"ask": ["qfinal", "ask"], "evaluate": ["qfinal", "calib"], "check": ["qfinal", "check"],
              "build": ["qfinal", "build"]}

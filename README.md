@@ -3,7 +3,7 @@
 **Mitran Ramesh Kumar, Sanchusri Kavitha Babu**
 CS-GY 6913 Web Search Engines (Prof. Torsten Suel), NYU Tandon, Fall 2026 · Project 16
 
-[Paper (PDF)](paper/main.pdf) · [Where every number comes from](paper/SOURCES.md) · [Model card](paper/results/model/README.md)
+[Paper (PDF)](paper/main.pdf) · [Code supplement](paper/SUPPLEMENT.md) · [Where every number comes from](paper/SOURCES.md) · [Model card](results/model/README.md)
 
 A reranker sorts candidates but cannot say how many of them are worth returning. **DecisionRanker** keeps a frozen cross-encoder's ranking and adds a 51.4M-parameter self-attention head that reads all candidates of a query at once. For every query it returns:
 
@@ -32,41 +32,44 @@ The project has two parts:
 | Platt + one TREC DL offset | **8.79** | **0.507** | **0.131** | 0.023 | **0.067** |
 | **DecisionRanker** (seeds 13–15) | 9.05 | 0.499 | 0.134 | **0.022** | 0.091 |
 
-DecisionRanker turns the reranker into calibrated decisions. Against the reranker's MS MARCO calibration it cuts count error by 5.3 relevant passages per query [3.7, 6.9] and raises the F1 of the returned set by 0.18 [0.13, 0.24]. Its per-query return length beats the best fixed length of the training years by +0.034 F1 [0.010, 0.058], and ordering queries by its expected-F1 gain lowers the area under the risk–coverage curve from 0.496 to 0.356 ([paired contrasts](paper/results/tables/vs_platt.md), [risk–coverage](paper/results/tables/risk_coverage.md), [figure](paper/figs/risk_coverage.png)). Dense TREC labels do most of this: on the test years the trained head is level with the one-parameter offset alone (MAE +0.26 [−0.38, +0.90]), and across the development years the offset's expected-F1 cutoff beats always returning ten by +0.063 [0.019, 0.109]. Answerability orders queries worse than chance on the test years, where only 2 of 97 pools are empty.
+DecisionRanker turns the reranker into calibrated decisions. Against the reranker's MS MARCO calibration it cuts count error by 5.3 relevant passages per query [3.7, 6.9] and raises the F1 of the returned set by 0.18 [0.13, 0.24]. Its per-query return length beats the best fixed length of the training years by +0.034 F1 [0.010, 0.058], and ordering queries by its expected-F1 gain lowers the area under the risk–coverage curve from 0.496 to 0.356 ([paired contrasts](results/tables/vs_platt.md), [risk–coverage](results/tables/risk_coverage.md), [figure](paper/figs/risk_coverage.png)). Dense TREC labels do most of this: on the test years the trained head is level with the one-parameter offset alone (MAE +0.26 [−0.38, +0.90]), and across the development years the offset's expected-F1 cutoff beats always returning ten by +0.063 [0.019, 0.109]. Answerability orders queries worse than chance on the test years, where only 2 of 97 pools are empty.
 
-**After the test: a cross-year development study** (DL22 → DL23 and back; DL19/20 never loaded; arms and rule fixed before the run). Of five variants, only one passed: the same head with its body pretrained on the LLM teachers' count distributions instead of human counts. It lowered count MAE by 1.48 [0.65, 2.35] against a year-fitted offset within the prespecified F1 tolerance, and three fresh seeds repeated the result. A second, larger study then held out each of DL21, DL22 and DL23 in turn (seven pre-registered bodies, five seeds each). Every learned head lowered count MAE against the offset, by 0.82 to 0.91 passages per query. Teacher pretraining did not lower it further than label pretraining, but only the teacher-pretrained heads stayed within the prespecified F1 and answerability tolerances. 3.7× more teacher data (58k pools) added nothing measurable. The selected recipe is packaged as a development model, **DecisionRanker v2** (`checkpoints/decisionranker-v2`, not locked-tested). It needs fresh judged queries to confirm (paper, Section 5.7 and Appendix G; tables: [two years](paper/results/tables/crossyear.md), [three years](paper/results/tables/teacher58.md)).
+**After the test: a cross-year development study** (DL22 → DL23 and back; DL19/20 never loaded; arms and rule fixed before the run). Of five variants, only one passed: the same head with its body pretrained on the LLM teachers' count distributions instead of human counts. It lowered count MAE by 1.48 [0.65, 2.35] against a year-fitted offset within the prespecified F1 tolerance, and three fresh seeds repeated the result. A second, larger study then held out each of DL21, DL22 and DL23 in turn (seven pre-registered bodies, five seeds each). Every learned head lowered count MAE against the offset, by 0.82 to 0.91 passages per query. Teacher pretraining did not lower it further than label pretraining, but only the teacher-pretrained heads stayed within the prespecified F1 and answerability tolerances. 3.7× more teacher data (58k pools) added nothing measurable. The selected recipe is packaged as a development model, **DecisionRanker v2** (`checkpoints/decisionranker-v2`, not locked-tested). It needs fresh judged queries to confirm (paper, Section 5.7 and Appendix B; tables: [two years](results/tables/crossyear.md), [three years](results/tables/teacher58.md)).
 
-**After the test: diversity** (DL21–23, plan fixed before the run). 44.5% of the lists the v2 recipe returns hold two passages of one NIST near-duplicate class. A learned diversity head that refills the list at the same length added 0.114 distinct relevant classes per query [0.057, 0.180] but lost 0.006 F1 and 0.006 nDCG@10, beyond the guards, and did no better than replacing repeats found by text similarity, which already separates the classes almost perfectly (AUC 1.00); even NIST's own classes give the same trade-off. So DecisionRanker keeps its list by default and flags repeats, and the `diversify` switch applies the replace rule for applications that want distinct answers: +0.11 distinct relevant answers per query for −0.004 F1 ([results](paper/results/diversity/results.md), [plan](paper/results/diversity/plan.md); a repository study, not in the paper).
+**After the test: diversity** (DL21–23, plan fixed before the run). 44.5% of the lists the v2 recipe returns hold two passages of one NIST near-duplicate class. A learned diversity head that refills the list at the same length added 0.114 distinct relevant classes per query [0.057, 0.180] but lost 0.006 F1 and 0.006 nDCG@10, beyond the guards, and did no better than replacing repeats found by text similarity, which already separates the classes almost perfectly (AUC 1.00); even NIST's own classes give the same trade-off. So DecisionRanker keeps its list by default and flags repeats, and the `diversify` switch applies the replace rule for applications that want distinct answers: +0.11 distinct relevant answers per query for −0.004 F1 ([results](results/diversity/results.md), [plan](results/diversity/plan.md); a repository study, not in the paper).
 
 **Part I.** In domain, cross-encoders win (best vs. best: +0.031 MRR@10 on MS MARCO dev, +0.036 nDCG@10 on full-collection TREC DL). They also lead on BEIR and NevIR negation. Broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Models trained only on MS MARCO transfer worst, for both architectures.
 
-Two controls with our own ModernBERT encoders separate architecture from supervision ([matched](src/baseline/comparisons/12-matched-supervision/RESULTS.md), [distilled](src/baseline/comparisons/13-distillation/RESULTS.md)):
+Two controls with our own ModernBERT encoders separate architecture from supervision ([matched](baseline/baseline/comparisons/12-matched-supervision/RESULTS.md), [distilled](baseline/baseline/comparisons/13-distillation/RESULTS.md)):
 
 - **Identical supervision.** Retrained with the same batches, negatives and loss, the cross-encoder still leads by +0.089 MRR@10 on dev [0.072, 0.106] and +0.060 nDCG@10 on TREC DL. The gap is an effect of the architecture.
-- **Distillation from Ettin-400m.** Distilling the reranker on 58k MS MARCO queries lifts both architectures: +0.034 (cross) and +0.056 (bi) MRR@10 over the label-trained models. The distilled ModernBERT-large cross-encoder reaches 0.645 MRR@10 and 0.737 nDCG@10, level with the best published reranker (0.636, 0.743). It has the highest BEIR (5) mean of any model in the study, above its own teacher (0.545 vs. 0.519, [per collection](paper/results/tables/distillation_beir.md)), but did not inherit the teacher's strength on BRIGHT and FreshStack.
+- **Distillation from Ettin-400m.** Distilling the reranker on 58k MS MARCO queries lifts both architectures: +0.034 (cross) and +0.056 (bi) MRR@10 over the label-trained models. The distilled ModernBERT-large cross-encoder reaches 0.645 MRR@10 and 0.737 nDCG@10, level with the best published reranker (0.636, 0.743). It has the highest BEIR (5) mean of any model in the study, above its own teacher (0.545 vs. 0.519, [per collection](results/tables/distillation_beir.md)), but did not inherit the teacher's strength on BRIGHT and FreshStack.
 
-<p align="center"><img src="paper/results/model/reliability_dl19_dl20.png" width="820" alt="Reliability of DecisionRanker's probabilities on TREC DL 2019+2020"></p>
+<p align="center"><img src="results/model/reliability_dl19_dl20.png" width="820" alt="Reliability of DecisionRanker's probabilities on TREC DL 2019+2020"></p>
 
 ## Repository layout
 
+Four code folders. Each is a path root (`PYTHONPATH=inference:training:baseline`; `main.py` and `train.py` set it themselves).
+
 ```text
-part1_encoders/         Part I entry point: run.py (comparisons, report) and README
-part2_training/         Part II entry point: reproduce.py (training steps), check_weights.py (rebuilt = released = HF)
-part3_application/      Part III entry point: run.py (weights from Hugging Face, answer engine, --serve, --replay), screenshots.py
-main.py                 use the model, build data and features, run Part I    (python main.py -h)
-train.py                every training step, in the paper's order              (python train.py)
-paper/                  the paper (main.pdf, main.tex) and paper/results/, the files behind its numbers
-src/decisionranker/     Part II, our components
-  model.py              DecisionRanker: frozen reranker + head + calibration + decision
-  decision.py           exact expected F1 of every prefix (Poisson-binomial)
-  heads/                decision heads: Phase 1 (MS MARCO), Phase 2 (dense TREC DL), learned ranking
-  teachers/             LLM decision teachers (OpenRouter) and reranker teachers
-  students/             count students distilled from the teachers
-  core/                 feature cache, Platt calibration, evaluation reports, latency
-  pipeline/             GPU training of the final head, validation, the locked test, the cross-year study
-  data/ eval/ models/   BM25, query splits, TREC DL 2021–23, metrics, backbones
-  configs/pilot.toml    data paths and defaults
-src/baseline/           Part I: bi- vs cross-encoders (one folder per comparison under comparisons/)
+baseline/               Part I: bi- vs cross-encoders
+  run.py, README.md       entry point (comparisons, report)
+  baseline/               the Part I package (one folder per comparison under comparisons/)
+training/               Part II training
+  reproduce.py            every training step; check_weights.py (rebuilt = released = HF)
+  decisionranker/train/       trainer, losses, calibration fitting
+  decisionranker/teachers/    LLM decision teachers (OpenRouter) and reranker teachers
+  decisionranker/students/    count students distilled from the teachers
+  decisionranker/pipeline/    GPU training of the final head, validation, the locked test, cross-year study
+inference/              the model and the application
+  run.py, screenshots.py  entry point (weights from Hugging Face, answer engine, --serve, --replay)
+  decisionranker/model.py     DecisionRanker: frozen reranker + head + calibration + decision
+  decisionranker/decision.py  exact expected F1 of every prefix (Poisson-binomial)
+  decisionranker/app/         the search page (one box over four collections)
+  decisionranker/heads/ core/ data/ eval/ models/ configs/   heads, features, BM25, splits, metrics, backbones
+results/                every number in the paper: scripts and their JSON/Markdown outputs
+paper/                  main.tex, main.pdf, figs/, SOURCES.md (number -> file), SUPPLEMENT.md
+main.py, train.py       use the model / run every training step  (python main.py -h, python train.py)
 ```
 
 ## Setup
@@ -75,7 +78,7 @@ src/baseline/           Part I: bi- vs cross-encoders (one folder per comparison
 uv sync --extra baseline          # Python 3.12; or: pip install -e ".[baseline]"
 ```
 
-The data is not included. Put the course data in `data/`, at the paths in `src/decisionranker/configs/pilot.toml`:
+The data is not included. Put the course data in `data/`, at the paths in `inference/decisionranker/configs/pilot.toml`:
 
 - the 1M-passage MS MARCO subset;
 - its queries and qrels;
@@ -100,7 +103,7 @@ python main.py ask --json "how many moons does neptune have"
 ```
 
 ```python
-from decisionranker.model import DecisionRanker             # with src/ on the path
+from decisionranker.model import DecisionRanker             # with inference/ and training/ on the path
 m = DecisionRanker.load("checkpoints/decisionranker")
 out = m.predict(query, passages, ids)                        # ranking, p_relevant, answerability, return_count
 ```
@@ -109,18 +112,18 @@ It runs on a CPU. On an Apple M5, a query with 100 candidates takes about 9 s, o
 
 ### Example application: a support answer engine
 
-`src/decisionranker/app` puts DecisionRanker in front of a fictional help centre that we wrote (56 articles for an e-bike maker). The return count decides each page:
+`inference/decisionranker/app` puts DecisionRanker in front of a fictional help centre that we wrote (56 articles for an e-bike maker). The return count decides each page:
 - k = 0 hands the question to a person;
 - k = 1 shows the one article as the answer;
 - k ≥ 2 shows the top k articles and keeps the rest for the support team.
 
-Only the offset is refitted, with `recalibrate` on 14 labelled questions. On 10 held-out questions this raised the F1 of the returned set from 0.71 to 0.82, and it also produced one wrong answer to an unanswerable question (paper, Section 5.8 and Appendix E). `python part3_application/run.py` (CPU, about 3 minutes the first time) downloads the weights if needed, scores the help centre and checks all 20 held-out decisions against `paper/results/answer_engine/outputs.json`.
+Only the offset is refitted, with `recalibrate` on 14 labelled questions. On 10 held-out questions this raised the F1 of the returned set from 0.71 to 0.82, and it also produced one wrong answer to an unanswerable question (paper, Section 5.8 and [code supplement](paper/SUPPLEMENT.md)). `python inference/run.py` (CPU, about 3 minutes the first time) downloads the weights if needed, scores the help centre and checks all 20 held-out decisions against `results/answer_engine/outputs.json`.
 
 To try it in a browser, run `python main.py serve` and open http://127.0.0.1:8000. The page answers any question live on the CPU, in about 3 s on an Apple M5, and has a switch that shows the TREC DL offset instead of the help-centre one. A second mode, web passages, answers from BM25's top 100 over the course corpus (about 10 s a question; it needs the corpus and its index) and shows the diversify switch, since web results repeat often.
 
-A third mode, `python main.py serve --replay`, serves the live model's recorded answers to the 24 labelled questions (`src/decisionranker/app/replay.json`), so the page runs on any computer without the weights; it says on the page that it is a replay. The paper's screenshots are of the live model (`python part3_application/screenshots.py`).
+A third mode, `python main.py serve --replay`, serves the live model's recorded answers to the 24 labelled questions (`inference/decisionranker/app/replay.json`), so the page runs on any computer without the weights; it says on the page that it is a replay. The paper's screenshots are of the live model (`python inference/screenshots.py`).
 
-<p align="center"><img src="paper/figs/app-list.png" width="820" alt="The support answer engine running DecisionRanker live: three articles returned, the rest below the line for the support team"></p>
+<p align="center"><img src="paper/figs/app-bike.png" width="820" alt="The answer engine running DecisionRanker live on a held-out help-centre question: one article returned, the rest below the cutoff"></p>
 
 ## Training and reproducing the paper
 
@@ -139,7 +142,7 @@ python train.py matched; python train.py distill                               #
 python main.py baseline report                                                 # Part I: every results table
 ```
 
-Appendix C of the paper lists every command. `paper/SOURCES.md` maps every number in the paper to its file. The locked test's hashes name the files as they were at commit `6893d6f`, before the code moved into `src/`. Check that commit out to verify them.
+The [code supplement](paper/SUPPLEMENT.md) lists the DL21 model selection results, encoder identifiers, examples and reproduction instructions. `paper/SOURCES.md` maps every number in the paper to its file. The locked test's hashes name the files as they were at commit `6893d6f`, before the code moved into its current folders. Check that commit out to verify them.
 
 ## Use of AI tools
 

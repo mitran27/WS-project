@@ -1,1 +1,0 @@
-"""Candidate-aware passage reranking."""

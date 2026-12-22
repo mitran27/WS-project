@@ -29,7 +29,7 @@ import runpy
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parent / d) for d in ("inference", "training", "baseline")]
 
 BACKBONE = "ettin-reranker-400m-v1-L512"
 

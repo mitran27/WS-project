@@ -30,7 +30,7 @@
 \maketitle
 
 \begin{abstract}
-Project~16 compares transformer cross-encoders and bi-encoders and asks how well encoders trained on MS~MARCO transfer. In Part~I, eleven published encoders, ColBERTv2 and our own encoders rerank identical candidates in domain and on BEIR, BRIGHT, FreshStack and NevIR. Cross-encoders lead in domain and on BEIR and negation, while broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Trained by us on identical batches with the same loss, a ModernBERT cross-encoder still leads its bi-encoder twin by $+0.089$ MRR@10, so the gap is architectural; distilled from Ettin-400m, our large cross-encoder (one seed) matches the best published reranker in domain. Part~II asks whether a frozen reranker can also decide \emph{how many} results to return, including none. \dranker{} adds a 51M-parameter attention head over all candidates and a calibration fitted on dense TREC labels, and returns calibrated probabilities, answerability and the expected-F1-optimal list length. In one locked test on TREC DL 2019--20, run after partial test exposure, it raises the F1 of the returned set from 0.32 to 0.50 and cuts count error from 14.4 to 9.1 against the reranker's own calibration; most of this gain comes from the dense-label calibration, which the head contains (head vs.\ one-parameter offset: F1 $-0.008$ [$-0.022$, $+0.005$]). The decisions transfer: on 13 unseen BEIR collections (621 held-out questions), refitting one offset on 14 labelled questions beats the best fixed list length by $+0.165$ F1 [0.123, 0.207], the candidate-aware head significantly lowers count error, and a head pretrained on LLM decision teachers transfers best. The released model runs a search engine over four collections on a laptop CPU.
+Project~16 compares transformer cross-encoders and bi-encoders and asks how well encoders trained on MS~MARCO transfer. In Part~I, eleven published encoders, ColBERTv2 and our own encoders rerank identical candidates in domain and on BEIR, BRIGHT, FreshStack and NevIR. Cross-encoders lead in domain and on BEIR and negation, while broadly trained bi-encoders tie or win on BRIGHT and FreshStack. Trained by us on identical batches with the same loss, a ModernBERT cross-encoder still leads its bi-encoder twin by $+0.089$ MRR@10, so the gap is architectural; distilled from Ettin-400m, our large cross-encoder (one seed) matches the best published reranker in domain. Part~II asks whether a frozen reranker can also decide \emph{how many} results to return, including none. \dranker{} adds a 51M-parameter attention head over all candidates and a calibration fitted on dense TREC labels, and returns calibrated probabilities, answerability and the expected-F1-optimal list length. In one locked test on TREC DL 2019--20, run after partial test exposure, it raises the F1 of the returned set from 0.32 to 0.50 and cuts count error from 14.4 to 9.1 against the reranker's own calibration; most of this gain comes from the dense-label calibration, which the head contains (head vs.\ one-parameter offset: F1 $-0.008$ [$-0.022$, $+0.005$]). The decisions transfer: on 13 unseen BEIR collections (621 held-out questions), refitting one offset on 14 labelled questions beats the best fixed list length by $+0.167$ F1 [0.125, 0.210], the candidate-aware head significantly lowers count error and raises F1, and a head pretrained on LLM decision teachers lowers count error most. The released model runs a search engine over four collections on a laptop CPU.
 \end{abstract}
 
 % =====================================================================================================
@@ -46,7 +46,7 @@ Project~16 asks us to compare transformer cross-encoders and bi-encoders on stan
 \item \dranker{}, a candidate-aware head on a frozen reranker that keeps the ranking and outputs calibrated probabilities, answerability, an expected relevant count and a return count including abstention (Section~\ref{sec:care}).
 \item Evidence that these decisions are good, and where the gain comes from: on the locked test, F1 of the returned set 0.50 vs.\ 0.32 and count error 9.1 vs.\ 14.4 against the reranker's own calibration, $+0.034$ F1 [0.010, 0.058] over the best fixed length of the training years; on the test the learned head is not significantly different from the dense-label offset (Section~\ref{sec:results}).
 \item LLM decision teachers (Jev and Gemini Decision) used for distillation: they teach small count students significantly better counts, and heads pretrained on their counts lower count error across three held-out years while staying within prespecified F1 and answerability tolerances (Section~\ref{sec:teachers}).
-\item Transfer to 13 unseen BEIR collections: one refitted offset beats the best fixed length by $+0.165$ F1, the head lowers count error, and teacher pretraining makes it transfer best; the released model and a CPU search engine over four collections (Section~\ref{sec:app}).
+\item Transfer to 13 unseen BEIR collections: one refitted offset beats the best fixed length by $+0.167$ F1, the head lowers count error, and teacher pretraining lowers it most; the released model and a CPU search engine over four collections (Section~\ref{sec:app}).
 \end{itemize}
 Our proposal called the Part~II system \emph{LayaRanker-Q}; we renamed it because Laya ended up as a teacher rather than the backbone.
 
@@ -62,7 +62,7 @@ Our proposal called the Part~II system \emph{LayaRanker-Q}; we renamed it becaus
 \section{Data and Evaluation}
 \label{sec:data}
 
-\paragraph{Collections.} The course corpus is a 1M-passage subset of MS~MARCO with a BM25 index (k1 = 1.2, b = 0.75). From MS~MARCO training queries whose judged positive is in the corpus we draw disjoint samples: \emph{qtrain} (12{,}000 queries; 32 candidates each, namely every judged positive in the BM25 top 100 plus distractors sampled uniformly from it, in BM25 order; 11{,}991 pools are usable) and \emph{calib} (1{,}000 queries; calibration). From the dev queries, excluding the course's 1{,}000 reported dev queries and any text match, we draw \emph{seldev} (1{,}000 queries; model selection). TREC DL 2019 and 2020~\citep{craswell2019trecdl,craswell2020trecdl} (43 and 54 judged queries) use the official lists over the full collections only in Table~\ref{tab:part1}'s TREC DL columns, and BM25 top-100 pools over the course corpus everywhere else (Part~II, Tables~\ref{tab:own} and~\ref{tab:supervision}, the typo test and Appendix~\ref{app:depth}). TREC DL 2021--2023~\citep{craswell2021trecdl,craswell2022trecdl,craswell2023trecdl} (53, 76 and 82 judged queries) use the official top-100 candidates on MS~MARCO v2. Part~I's transfer collections are listed in Section~\ref{sec:part1}.
+\paragraph{Collections.} The course corpus is a 1M-passage subset of MS~MARCO with a BM25 index (k1 = 1.2, b = 0.75). From MS~MARCO training queries whose judged positive is in the corpus we draw disjoint samples: \emph{qtrain} (12{,}000 queries; 32 candidates each, namely every judged positive in the BM25 top 100 plus distractors sampled uniformly from it, in BM25 order; 11{,}991 pools are usable) and \emph{calib} (1{,}000 queries; calibration). From the dev queries, excluding the course's 1{,}000 reported dev queries and any text match, we draw \emph{seldev} (1{,}000 queries; model selection). TREC DL 2019 and 2020~\citep{craswell2019trecdl,craswell2020trecdl} (43 and 54 judged queries) use the official lists over the full collections only in Table~\ref{tab:part1}'s TREC DL columns, and BM25 top-100 pools over the course corpus everywhere else (Part~II, Tables~\ref{tab:own} and~\ref{tab:supervision}, the typo test and Table~\ref{tab:depth}). TREC DL 2021--2023~\citep{craswell2021trecdl,craswell2022trecdl,craswell2023trecdl} (53, 76 and 82 judged queries) use the official top-100 candidates on MS~MARCO v2. Part~I's transfer collections are listed in Section~\ref{sec:part1}.
 
 \paragraph{Label density.} MS~MARCO judges about one passage per query; TREC DL judges pools deeply. The two differ by an order of magnitude (Table~\ref{tab:density}), and this gap drives most of Part~II.
 
@@ -81,7 +81,7 @@ Queries with none & 21\% & 17\% & 4\% & 15\% & 4\% & 2\% & 2\% \\
 \end{tabular}
 \end{table}
 
-\paragraph{Metrics.} Ranking: MRR@10, nDCG@10, Recall@100. Decisions (Part~II), all on TREC DL with relevant = grade $\geq 2$: passage Brier score on judged pairs (query-averaged), ECE over judged passages (10 equal-width bins), answerability Brier, count MAE (the absolute error of $\sum_i p_i$ against the \emph{judged} relevant count in the top 100, which treats unjudged passages as not relevant, while passage Brier uses judged pairs only), and F1 at the chosen return count $k \leq 10$, with $k=0$ scoring 1 exactly when the pool has no relevant passage. Recall divides by all judged relevant passages of the query; count MAE and returned-set F1 count only those inside the candidate pool. Judging depth differs by year: 67\% of the top-100 candidates are judged in DL19/20, but only 50\% in DL22 and 37\% in DL23, so judged counts are a looser lower bound in the training years than in the test years. Answerability here means that the pool holds at least one relevant passage, not that the returned passages are sufficient to answer the question.
+\paragraph{Metrics.} Ranking: MRR@10, nDCG@10, Recall@100. Decisions on TREC DL (relevant = grade $\geq 2$): passage Brier score on judged pairs (query-averaged), ECE over judged passages (10 equal-width bins), answerability Brier, count MAE (the absolute error of $\sum_i p_i$ against the \emph{judged} relevant count in the top 100, which treats unjudged passages as not relevant, while passage Brier uses judged pairs only), and F1 at the chosen return count $k \leq 10$, with $k=0$ scoring 1 exactly when the pool has no relevant passage. Recall divides by all judged relevant passages of the query; count MAE and returned-set F1 count only those inside the candidate pool. Judging depth differs by year: 67\% of the top-100 candidates are judged in DL19/20, but only 50\% in DL22 and 37\% in DL23, so judged counts are a looser lower bound in the training years than in the test years. Answerability here means that the pool holds at least one relevant passage, not that the returned passages are sufficient to answer the question.
 
 \paragraph{Statistics.} We pair every comparison by query~\citep{efron1993bootstrap}. Part~I reports 95\% percentile intervals from 2{,}000 bootstrap resamples of queries. Part~II uses 10{,}000 resamples (stratified by year when DL19 and DL20 are pooled), two-sided paired sign-flip tests, and Holm's correction within each pre-declared family~\citep{holm1979}. Two analyses differ: the BEIR comparisons of the distilled encoders resample queries within each collection 10{,}000 times, and the risk--coverage intervals use 2{,}000 resamples. Trained models run three or five seeds, averaged per query before comparison, except the distilled ModernBERT-large encoders and the Qwen3 encoders, which ran one seed (13); their intervals cover query sampling only.
 
@@ -93,7 +93,7 @@ Part~I answers the course question directly. Every model reranks exactly the sam
 
 \subsection{Setup}
 
-\paragraph{Encoders.} We use eleven published models, each from the authors' released weights at a pinned revision (Appendix~\ref{app:encoders}). Five are bi-encoders: msmarco-minilm-bi~\citep{reimers2019sbert}, BGE-small and BGE-base~\citep{xiao2024cpack}, E5-base~\citep{wang2022e5} and Qwen3-Embedding-0.6B~\citep{zhang2025qwen3emb}. Six are cross-encoders: TinyBERT-L2~\citep{jiao2020tinybert} and MiniLM-L6/L12~\citep{wang2020minilm}, BGE-reranker-base~\citep{xiao2024cpack}, GTE-reranker-ModernBERT~\citep{warner2024modernbert} and Qwen3-Reranker-0.6B~\citep{zhang2025qwen3emb}. Sizes range from 4M to 596M parameters. Both architectures include models trained only on MS~MARCO and models trained on broad multi-source data, which is what the robustness analysis compares. ColBERTv2~\citep{santhanam2022colbertv2} adds a third, late-interaction architecture. Each model's scores match its official loader (Spearman 1.000 on TREC DL pairs; the Qwen3 models within $2.4\cdot10^{-7}$ and $2\cdot10^{-5}$ of their reference code). On TREC DL 2019 our pipeline reproduces the model-card nDCG@10 of three cross-encoders to within 0.73 points (69.84 vs.\ 69.84, 73.57 vs.\ 74.30 and 74.29 vs.\ 74.31).
+\paragraph{Encoders.} We use eleven published models, each from the authors' released weights at a pinned revision (see \texttt{baseline/baseline/encoders.py}). Five are bi-encoders: msmarco-minilm-bi~\citep{reimers2019sbert}, BGE-small and BGE-base~\citep{xiao2024cpack}, E5-base~\citep{wang2022e5} and Qwen3-Embedding-0.6B~\citep{zhang2025qwen3emb}. Six are cross-encoders: TinyBERT-L2~\citep{jiao2020tinybert} and MiniLM-L6/L12~\citep{wang2020minilm}, BGE-reranker-base~\citep{xiao2024cpack}, GTE-reranker-ModernBERT~\citep{warner2024modernbert} and Qwen3-Reranker-0.6B~\citep{zhang2025qwen3emb}. Sizes range from 4M to 596M parameters. Both architectures include models trained only on MS~MARCO and models trained on broad multi-source data, which is what the robustness analysis compares. ColBERTv2~\citep{santhanam2022colbertv2} adds a third, late-interaction architecture. Each model's scores match its official loader (Spearman 1.000 on TREC DL pairs; the Qwen3 models within $2.4\cdot10^{-7}$ and $2\cdot10^{-5}$ of their reference code). On TREC DL 2019 our pipeline reproduces the model-card nDCG@10 of three cross-encoders to within 0.73 points (69.84 vs.\ 69.84, 73.57 vs.\ 74.30 and 74.29 vs.\ 74.31).
 
 \paragraph{Our own encoders.} To compare the architectures on a shared backbone, we trained a bi-encoder and a cross-encoder on ModernBERT-base (149M, full fine-tuning, three seeds) and on the decoder LLM Qwen3-0.6B (LoRA rank 16), all on the 15{,}761 MS~MARCO training queries of the course subset with BM25 hard negatives, and chose checkpoints on the same 200 validation queries. Each architecture keeps its usual recipe: the bi-encoder uses InfoNCE over in-batch and hard negatives, the cross-encoder a listwise softmax over the positive and 15 (Qwen3: 7) hard negatives. Section~\ref{sec:supervision} adds 20 further ModernBERT runs that remove the remaining differences in supervision.
 
@@ -182,7 +182,7 @@ With backbone and training queries fixed, the cross-encoder beats the bi-encoder
 \label{sec:supervision}
 Table~\ref{tab:own} leaves two doubts: the two recipes differ in batches, negatives and loss, and our models had far weaker supervision than the published ones. Two pre-registered studies with 20 more ModernBERT runs remove them (Appendix~\ref{app:supervision}). \textbf{Matched supervision:} trained on the same 8 queries per step, each with the same eight passages (one positive, seven BM25 negatives), with the same listwise loss, the cross-encoder still leads by $+0.088$ to $+0.089$ MRR@10 on dev [0.072, 0.106] and $+0.060$ nDCG@10 on TREC DL [0.034, 0.085], and the out-of-domain pattern holds, so the gap is an effect of the architecture. \textbf{Distillation:} trained to match Ettin-400m on 58{,}199 MS~MARCO queries, both architectures improve in every column ($+0.034$ MRR@10 cross, $+0.056$ bi), and the ModernBERT-large cross-encoder (seed 13 only) matches the best published rerankers in domain (0.645 MRR@10 vs.\ 0.636; 0.737 nDCG@10 vs.\ 0.743) and has the highest mean over the five complete BEIR collections of any model in the study, above its own teacher (0.545 vs.\ 0.519, $+0.027$ [0.016, 0.038]). It did not inherit the teacher's strength on BRIGHT and FreshStack. Better supervision, not a change of architecture, closed the gap to the published models.
 
-\paragraph{From ranking to decisions.} A reranker can only order the passages it receives: in a post hoc replay on the 97 DL19/20 queries, 8 BM25 pools held no judged relevant passage in their first 20 candidates and 6 of these did by depth 100, while median reranking time doubled from 50 to 100 candidates (Appendix~\ref{app:depth}). Part~II fixes the depth at 100 and asks how many passages to show.
+\paragraph{From ranking to decisions.} A reranker can only order the passages it receives: in a post hoc replay on the 97 DL19/20 queries, 8 BM25 pools held no judged relevant passage in their first 20 candidates and 6 of these did by depth 100, while median reranking time doubled from 50 to 100 candidates (Table~\ref{tab:depth}). Part~II fixes the depth at 100 and asks how many passages to show.
 
 % =====================================================================================================
 \section{Part II: \dranker{}}
@@ -240,7 +240,7 @@ The proposal's plan trained the head on MS~MARCO: the 12{,}000 \emph{qtrain} poo
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{Every Part~II variant we tried, the evidence that decided it, and what we did with it. Phase~1 rows: trained on MS~MARCO, tested post hoc on DL19+20 (paired 95\% CIs). Phase~2 rows: DL21 count MAE under the fixed selection rule (offset 9.393; guards on passage, answerability and \emph{seldev} Brier). Development rows: leave one year out over DL21--23, after the locked test. Appendix~\ref{app:dl21} lists every Phase~2 row.}
+\caption{Every Part~II variant we tried, the evidence that decided it, and what we did with it. Phase~1 rows: trained on MS~MARCO, tested post hoc on DL19+20 (paired 95\% CIs). Phase~2 rows: DL21 count MAE under the fixed selection rule (offset 9.393; guards on passage, answerability and \emph{seldev} Brier). Development rows: leave one year out over DL21--23, after the locked test. Full DL21 results accompany the code.}
 \label{tab:tried}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}p{5.4cm}p{6.6cm}p{2.9cm}@{}}
@@ -281,7 +281,7 @@ We therefore trained on dense judgments with a strict split: TREC DL 2022+2023 (
 
 Every head minimises, per pool, the binary cross-entropy on judged passages, the squared error between $\log(1+\sum_i p_i)$ and $\log(1+K)$ for the judged count $K$, and the negative log-likelihood of answerability, computed in log space for stability. \dranker{}'s head is first pretrained on the 11{,}991 eligible \emph{qtrain} pools to classify the capped count of judged positives (0 to 9+; 750 AdamW updates of 32 pools), after which that classifier is discarded. On DL22/23 the zero-initialised outputs train alone for 50 steps (learning rate $3\cdot10^{-5}$, batches of 8 pools), then the rest of the head joins at $3\cdot10^{-6}$ while the outputs keep $3\cdot10^{-5}$; checkpoints at steps 50, 100 and 300.
 
-\paragraph{Selection rule.} Fixed before the candidates were scored: a row is eligible if its DL21 passage Brier is at most $1.02\times$ the offset's, its answerability Brier at most the offset's $+0.005$, and its \emph{seldev} weak-label Brier at most $1.02\times$ the offset's; the winner has the lowest eligible DL21 count MAE, strictly below both offset and shift3, averaged over seeds 13--15. We scored dense attention heads (widths 256 and 512, with and without teacher targets), the 1024-wide pretrained heads (labels, teacher mixture, no pretraining) and the count students of Section~\ref{sec:teachers}. Appendix~\ref{app:dl21} lists every candidate.
+\paragraph{Selection rule.} Fixed before the candidates were scored: a row is eligible if its DL21 passage Brier is at most $1.02\times$ the offset's, its answerability Brier at most the offset's $+0.005$, and its \emph{seldev} weak-label Brier at most $1.02\times$ the offset's; the winner has the lowest eligible DL21 count MAE, strictly below both offset and shift3, averaged over seeds 13--15. We scored dense attention heads (widths 256 and 512, with and without teacher targets), the 1024-wide pretrained heads (labels, teacher mixture, no pretraining) and the count students of Section~\ref{sec:teachers}. See \texttt{paper/SUPPLEMENT.md} for the full comparison.
 
 \paragraph{Outcome.} The 1024-wide head pretrained on MS~MARCO counts and adapted for 100 steps had the lowest eligible DL21 count MAE (8.583 vs.\ 9.393 for offset); at step 300 its MAE was lower still (8.203) but its passage Brier broke the guard. This model is \dranker{}. (Its step-100 weights were recovered by replaying the run exactly.) We then froze the comparisons and the handling of unavailable models in a manifest of SHA-256 hashes and ran one reporting pass on DL19+20.
 
@@ -329,7 +329,7 @@ Table~\ref{tab:locked} gives the locked test. The primary question has a null an
 \label{fig:rel}
 \end{figure}
 
-\paragraph{Selective answering.} Ordering queries by \dranker{}'s answer margin (the expected-F1 gain of answering over abstaining) lowers the area under the risk--coverage curve from 0.496 for Platt to 0.356 ($-0.140$ [$-0.192$, $-0.095$]; Appendix~\ref{app:riskcov}).
+\paragraph{Selective answering.} Ordering queries by \dranker{}'s answer margin (the expected-F1 gain of answering over abstaining) lowers the area under the risk--coverage curve from 0.496 for Platt to 0.356 ($-0.140$ [$-0.192$, $-0.095$]; Figure~\ref{fig:riskcov}).
 
 \subsection{LLM decision teachers}
 \label{sec:teachers}
@@ -338,7 +338,7 @@ The 158 dense training queries are the bottleneck, so we distilled decision beha
 
 \paragraph{Count students.} A 64-wide attention student (G2) trained on the teachers' mixed count distribution imitates it closely (\emph{seldev} squared error 0.028, against 0.227 when trained on labels and 0.120 on shuffled teacher targets). Fed into the logits, its count lowers test count error by 1.46 [0.85, 2.07] against the same student trained on labels (Holm $p<0.001$). Students approach, but do not pass, the dense-label calibration; used directly as extra targets for the dense heads, the teachers made no measurable difference.
 
-\paragraph{Teacher pretraining across years.} After the locked test we compared head variants on the development years only, with arms and a pass rule fixed in advance and DL19/20 never loaded (Appendix~\ref{app:dev}). Left-one-year-out over DL21--23 (211 held-out queries, five seeds), all seven learned heads lower count error against the year-fitted offset in each held-out year; pooled over the 211 queries the reduction is 0.82 to 0.91 passages per query, unevenly spread (selected head: 0.19 on DL21, 1.09 on DL22, 1.20 on DL23). Only the heads pretrained on the teachers' counts also stay within the prespecified tolerances on F1 and answerability: every head pretrained on human MS~MARCO counts loses 0.005--0.009 F1 and fails them, while the selected teacher-pretrained head (Jev, 58k pools) scores F1 0.446 against the offset's 0.449 and answerability Brier 0.072 against 0.070. More teacher data (58k pools) added nothing measurable. The winning recipe (Jev's counts) is released as a development model, \dranker{}~v2; it is not locked-tested and needs fresh judged queries to confirm.
+\paragraph{Teacher pretraining across years.} After the locked test we compared head variants on the development years only, with arms and a pass rule fixed in advance and DL19/20 never loaded (Table~\ref{tab:teacher58}). Left-one-year-out over DL21--23 (211 held-out queries, five seeds), all seven learned heads lower count error against the year-fitted offset in each held-out year; pooled over the 211 queries the reduction is 0.82 to 0.91 passages per query, unevenly spread (selected head: 0.19 on DL21, 1.09 on DL22, 1.20 on DL23). Only the heads pretrained on the teachers' counts also stay within the prespecified tolerances on F1 and answerability: every head pretrained on human MS~MARCO counts loses 0.005--0.009 F1 and fails them, while the selected teacher-pretrained head (Jev, 58k pools) scores F1 0.446 against the offset's 0.449 and answerability Brier 0.072 against 0.070. More teacher data (58k pools) added nothing measurable. The winning recipe (Jev's counts) is released as a development model, \dranker{}~v2; it is not locked-tested and needs fresh judged queries to confirm.
 
 \subsection{\dranker{} as an application}
 \label{sec:app}
@@ -346,14 +346,14 @@ The 158 dense training queries are the bottleneck, so we distilled decision beha
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.56\linewidth,trim=0 130 0 0,clip]{figs/app-list.png}
-\caption{The search page running the released model live on a laptop CPU (\texttt{python main.py serve}): three articles returned, all labelled relevant (F1 0.86). Side panel: decision signals and the expected F1 of every length.}
+\includegraphics[width=0.46\linewidth]{figs/app-bike.png}
+\caption{The search page running the released model live on a laptop CPU (\texttt{python main.py serve}) on a held-out help-centre question: the one article labelled relevant is returned (F1 1.0). Figure~\ref{fig:app-more} shows the other collections.}
 \label{fig:app}
 \end{figure}
 
-\paragraph{Transfer to 13 unseen collections.} The head was trained only on web search. We tested it post hoc on all 13 public BEIR collections: \dranker{} reranks the BM25 top 30, the offset $c$ is refitted on 14 labelled questions per collection, 50 further questions choose the adaptation method, and up to 50 held-out questions are reported (621 in all; Table~\ref{tab:unseen}, Appendix~\ref{app:engine}). Validation chose the plain offset refit over a refitted slope and over falling back to a fixed length. On the held-out questions it beats the best fixed length chosen on the same 14 questions by $+0.165$ F1 [0.123, 0.207] and the unadapted TREC offset by $+0.056$ [0.025, 0.087], reaching 0.93 on FEVER and 0.71--0.74 on Climate-FEVER, NQ, Quora and HotpotQA. The candidate-aware head transfers: without it count error rises by 0.049 [0.028, 0.071]. Among our trained heads, validation chose the one pretrained on the Jev and Gemini Decision teachers; it raises held-out F1 to 0.584 ($+0.016$ [0.003, 0.029] over v1) and lowers count error by 0.046 [0.022, 0.070], while the head pretrained on MS~MARCO's sparse labels transfers worst. Labelling 64 questions instead of 14 adds $+0.024$ F1 [0.008, 0.040].
+\paragraph{Transfer to 13 unseen collections.} We tested the web-trained head post hoc on the 13 BEIR collections in Part~I. \dranker{} reranks the BM25 top 30, the offset $c$ is refitted on 14 labelled questions per collection, 11 collections supply 50 validation questions each, and up to 50 held-out questions are reported (621 in all; Table~\ref{tab:unseen}, Appendix~\ref{app:engine}). Validation chose the plain offset refit over a refitted slope and over falling back to a fixed length. On the held-out questions it beats the best fixed length chosen on the same 14 questions by $+0.167$ F1 [0.125, 0.210] and the unadapted TREC offset by $+0.062$ [0.031, 0.093], reaching 0.93 on FEVER and 0.71--0.74 on Climate-FEVER, NQ, Quora and HotpotQA. The candidate-aware head transfers: without it count error rises by 0.049 [0.029, 0.072] and F1 falls by 0.009 [0.001, 0.016]. Among our trained heads, validation chose the one pretrained on the Jev and Gemini Decision teachers; it lowers count error by 0.046 [0.023, 0.070] against v1 (F1 $+0.010$, not significant), while the head pretrained on MS~MARCO's sparse labels transfers worst. Labelling 64 questions instead of 14 adds $+0.019$ F1 [0.003, 0.035]. Reranking the top 100, chosen on validation, adds 0.039 nDCG@10 and 0.026 F1 (Table~\ref{tab:unseenmetrics}).
 
-\paragraph{A search engine over four collections.} The application is one search box over a fictional e-bike help centre we wrote (56 articles, 14 labelled calibration questions, 10 held-out) and the three BEIR collections. Each candidate's probability uses its own collection's offset, and one expected-F1 cutoff over the merged list decides the page: $k=0$ hands the question to a person, $k=1$ shows one answer, and $k\geq2$ shows the top $k$ in the reranker's order (Figure~\ref{fig:app}). On the help centre, refitting the offset (2.51 to 4.81) raised held-out F1 from 0.71 to 0.82, answering all eight answerable questions but also one of the two unanswerable ones. Ten questions are far too few to measure anything; the example shows the trade-off the offset controls.
+\paragraph{A search engine over four collections.} The application is one search box over a fictional e-bike help centre we wrote (56 articles, 14 labelled calibration questions, 10 held-out) and SciFact, NFCorpus and FiQA. Each candidate's probability uses its own collection's offset, and one expected-F1 cutoff over the merged list decides the page: $k=0$ hands the question to a person, $k=1$ shows one answer, and $k\geq2$ shows the top $k$ in the reranker's order (Figure~\ref{fig:app}). On the help centre, refitting the offset (2.51 to 4.81) raised held-out F1 from 0.71 to 0.82, answering all eight answerable questions but also one of the two unanswerable ones. Ten questions are far too few to measure anything; the example shows the trade-off the offset controls.
 
 % =====================================================================================================
 \section{Discussion}
@@ -371,7 +371,7 @@ The 158 dense training queries are the bottleneck, so we distilled decision beha
 \section{Conclusion}
 \textbf{RQ1:} cross-encoders are the better rerankers in domain ($+0.031$ MRR@10 best vs.\ best among published models). \textbf{RQ2:} their lead shrinks or reverses out of domain: broadly trained bi-encoders tie or win on BRIGHT and FreshStack, while cross-encoders keep BEIR and negation. \textbf{RQ3:} in our sample, training data predicted transfer and typo robustness better than architecture did; models trained only on MS~MARCO transfer worst. \textbf{RQ4:} trained by us with identical batches and loss, the cross-encoder still leads by $+0.089$ MRR@10, so the in-domain gap is architectural in this controlled setting, and supervision, not architecture, separated our encoders from the published ones.
 
-\dranker{} turns a frozen cross-encoder into a calibrated decision model that keeps the ranking and decides how many results to return, including none. On held-out TREC years its decisions are far better than the reranker's own calibration (F1 0.50 vs.\ 0.32, count error 9.1 vs.\ 14.4, calibration error 0.09 vs.\ 0.21), and its per-query length beats the best fixed length of the training years ($+0.034$ F1). It transfers: on 13 unseen BEIR collections, refitting one offset on 14 labelled questions beats the best fixed length by $+0.165$ F1, and the candidate-aware head, best when pretrained on LLM teachers, lowers count error. It runs in a working search engine on a CPU. The main lesson is practical: decision probabilities must be fitted on labels as dense as the deployment's.
+\dranker{} turns a frozen cross-encoder into a calibrated decision model that keeps the ranking and decides how many results to return, including none. On held-out TREC years its decisions are far better than the reranker's own calibration (F1 0.50 vs.\ 0.32, count error 9.1 vs.\ 14.4, calibration error 0.09 vs.\ 0.21), and its per-query length beats the best fixed length of the training years ($+0.034$ F1). It transfers: on 13 unseen BEIR collections, refitting one offset on 14 labelled questions beats the best fixed length by $+0.167$ F1, and the candidate-aware head, best when pretrained on LLM teachers, lowers count error. It runs in a working search engine on a CPU. The main lesson is practical: decision probabilities must be fitted on labels as dense as the deployment's.
 
 \paragraph{Future work.} First, test \dranker{}~v2 against v1 and the offset on fresh, fully judged queries, including empty pools, so that abstention can be measured. Then: label many more pools densely with the LLM teachers; predict from the first 20 scores when scoring deeper pays off; and distil Ettin-400m on BRIGHT- and FreshStack-like queries.
 
@@ -384,7 +384,7 @@ Both authors wrote the proposal, chose the research questions and the evaluation
 \end{itemize}
 
 \section*{Use of AI Tools}
-As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project: to write and debug most of the code (data pipelines, training, evaluation, the \dranker{} package), to run and monitor experiments on Kaggle, the NYU cluster and rented GPUs, to analyse results, and to draft this report, which we then reviewed and edited. A second LLM agent reviewed our experimental protocol in four written rounds and later this report; we adopted its selection rule, guards and test-exposure wording, and its candidate-depth replay (Appendix~\ref{app:depth}), which we re-ran and checked. All design decisions, the choice of what to run and what to report, and the final text were ours, and every number in this report was produced by our code on the stated data.
+As the course syllabus requires, we disclose that we used Claude Code (Anthropic) throughout the project: to write and debug most of the code (data pipelines, training, evaluation, the \dranker{} package), to run and monitor experiments on Kaggle, the NYU cluster and rented GPUs, to analyse results, and to draft this report, which we then reviewed and edited. A second LLM agent reviewed our experimental protocol in four written rounds and later this report; we adopted its selection rule, guards and test-exposure wording, and its candidate-depth replay (Table~\ref{tab:depth}), which we re-ran and checked. It also helped condense the appendices. All design decisions, the choice of what to run and what to report, and the final text were ours, and every number in this report was produced by our code on the stated data.
 
 {\small
 \setlength{\bibsep}{1.5pt plus 0.3ex}
@@ -394,233 +394,48 @@ As the course syllabus requires, we disclose that we used Claude Code (Anthropic
 
 \clearpage
 \appendix
-\section{Phase 2 candidates on DL21}
-\label{app:dl21}
-Every candidate under the selection rule of Section~\ref{sec:dense} (seeds 13--15). Guards: passage Brier $\le 0.1494$, answerability Brier $\le 0.0437$, \emph{seldev} weak-label Brier $\le 1.02\times$ the offset's. A head kept at step 0 equals the offset, because its outputs start at zero; ``teacher mix'' is the equal mixture of Jev and Gemini.
-
-\begin{center}\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{6.3cm}ccccl@{}}
-\toprule
-Candidate & Step & DL21 MAE & Pass.\ Brier & Ans.\ Brier & Eligible \\
-\midrule
-Platt (MS~MARCO \emph{calib}) & -- & 12.469 & 0.2226 & 0.0850 & no \\
-\textbf{Offset} (reference) & -- & 9.393 & 0.1465 & 0.0387 & reference \\
-Shift3 & -- & 8.964 & 0.1501 & 0.0417 & no \\
-Score-statistics shift (GLM) & -- & 10.188 & 0.1834 & 0.0378 & no \\
-\midrule
-Seven CPU heads$^a$ & 0 & 9.393 & 0.1465 & 0.0387 & = offset \\
-Attention 512$\times$2, labels & 300 & 8.637 & 0.1484 & 0.0379 & yes \\
-Attention 512$\times$3, labels + Gemini & 300 & 8.696 & 0.1492 & 0.0379 & yes \\
-Attention 512$\times$3 on GPU, twelve rows$^b$ & 100--500 & 8.75--9.88 & 0.150--0.171 & & no \\
-\midrule
-1024$\times$4, no pretraining & 50 & 8.829 & 0.1478 & 0.0386 & yes \\
-1024$\times$4, no pretraining & 100 & 8.866 & 0.1508 & & no \\
-1024$\times$4, no pretraining & 300 & 8.749 & 0.1542 & & no \\
-1024$\times$4, pretrained on labels & 50 & 8.812 & 0.1464 & 0.0398 & yes \\
-1024$\times$4, labels (\textbf{\dranker{}}) & \textbf{100} & \textbf{8.583} & 0.1449 & 0.0391 & \textbf{selected} \\
-1024$\times$4, pretrained on labels & 300 & 8.203 & 0.1513 & 0.0374 & no \\
-1024$\times$4, pretrained on teacher mix & 50--300 & 8.72--9.19 & 0.151--0.158 & & no \\
-\midrule
-G2 / G0 students, teacher mix$^c$ & -- & 8.844 / 8.936 & & & yes \\
-G2 / G0 students, labels & -- & 9.735 / 9.649 & & & no \\
-G2 / G0 students, shuffled teacher & -- & 10.381 / 10.363 & & & no \\
-\bottomrule
-\end{tabular}
-
-\smallskip
-\begin{minipage}{0.95\linewidth}\scriptsize
-$^a$ FFN; attention 256$\times$2; attention 512$\times$3 on labels, Jev, the teacher mix (two variants) and without the count loss.
-$^b$ Labels, Jev, Gemini or the teacher mix as targets; checkpoints 100, 300, 500.
-$^c$ Single-teacher students (Jev 8.836, Gemini 8.946) and a 256-wide student (8.875) were also eligible; none beat 8.583.
-\end{minipage}
-\end{center}
-
-\section{Separating architecture from supervision}
+\section{Ranking and selective answering}
 \label{app:supervision}
-Table~\ref{tab:own} leaves two doubts: the two recipes differ in batches, negatives and loss, and our models had far weaker supervision than the published ones. Two further studies address them (Table~\ref{tab:supervision}). Both were specified before they ran and select checkpoints only on the same 200 validation queries. They add 20 ModernBERT runs, trained on rented GPUs in 25--35 minutes each (matched, one H100) and 50--100 minutes each (distilled, A100s). These runs and the three-year study of Appendix~\ref{app:dev} cost about \$42 of rented GPU time.
+
+We selected checkpoints on the same 200 validation queries. Matched runs shared batches
+and loss at two learning rates. Distillation used Ettin-400m~\citep{ettinreranker} scores on 16 of
+32 candidates per query for 58{,}199 MS~MARCO queries.
 
 \begin{table}[H]
 \centering\small
-\caption{Our ModernBERT encoders under three kinds of supervision. Base models: mean over seeds 13--15; large: seed 13. Values marked $^\ast$ are seed 13 only (the other seeds of Table~\ref{tab:own} were scored only in domain and on BEIR). Best published: the best model of that architecture in Part~I on each column. DL19+20 uses the course subset, so it is not comparable with Table~\ref{tab:part1}'s full-collection column.}
+\caption{ModernBERT results. Base models average seeds 13--15 except where marked $^\ast$
+(seed 13 only). Large models use seed 13. DL19/20 uses the course subset and BEIR uses
+the five complete collections. Published baselines are the best in each column by architecture.}
 \label{tab:supervision}
-\footnotesize\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lcccccc}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc@{}}
 \toprule
  & Dev & DL19+20 & BEIR (5) & BRIGHT & FreshStack & NevIR \\
 Model & MRR@10 & nDCG@10 & nDCG@10 & nDCG@10 & $\alpha$-nDCG@10 & pairwise \\
 \midrule
-\multicolumn{7}{l}{\emph{Own recipes (Table~\ref{tab:own}), base}} \\
-\quad bi & 0.515 & 0.636 & 0.415 & 0.107$^\ast$ & 0.182$^\ast$ & 0.104$^\ast$ \\
-\quad cross & 0.593 & 0.685 & 0.484 & 0.098$^\ast$ & 0.107$^\ast$ & 0.272$^\ast$ \\
-\multicolumn{7}{l}{\emph{Matched labels, lr $3\cdot10^{-5}$, base}} \\
-\quad bi & 0.514 & 0.629 & 0.425 & 0.120 & 0.179 & 0.098 \\
-\quad cross & 0.603 & 0.689 & 0.440 & 0.081 & 0.103 & 0.273 \\
-\multicolumn{7}{l}{\emph{Matched labels, lr $5\cdot10^{-5}$, base}} \\
-\quad bi & 0.512 & 0.621 & 0.416 & 0.116 & 0.177 & 0.112 \\
-\quad cross & 0.600 & 0.680 & 0.501 & 0.105 & 0.119 & 0.252 \\
-\multicolumn{7}{l}{\emph{Distilled from Ettin-400m}} \\
-\quad base bi & 0.571 & 0.674 & 0.442 & 0.119 & 0.203 & 0.130 \\
-\quad base cross & 0.627 & 0.717 & 0.526 & 0.122 & 0.112 & 0.299 \\
-\quad large bi & 0.590 & 0.685 & 0.457 & 0.124 & 0.217 & 0.141 \\
-\quad large cross & \textbf{0.645} & 0.737 & \textbf{0.545} & 0.144 & 0.153 & 0.401 \\
+Original bi & 0.515 & 0.636 & 0.415 & 0.107$^\ast$ & 0.182$^\ast$ & 0.104$^\ast$ \\
+Original cross & 0.593 & 0.685 & 0.484 & 0.098$^\ast$ & 0.107$^\ast$ & 0.272$^\ast$ \\
+Bi, matched ($3\cdot10^{-5}$) & 0.514 & 0.629 & 0.425 & 0.120 & 0.179 & 0.098 \\
+Cross, matched ($3\cdot10^{-5}$) & 0.603 & 0.689 & 0.440 & 0.081 & 0.103 & 0.273 \\
+Bi, matched ($5\cdot10^{-5}$) & 0.512 & 0.621 & 0.416 & 0.116 & 0.177 & 0.112 \\
+Cross, matched ($5\cdot10^{-5}$) & 0.600 & 0.680 & 0.501 & 0.105 & 0.119 & 0.252 \\
+Base bi, distilled & 0.571 & 0.674 & 0.442 & 0.119 & 0.203 & 0.130 \\
+Base cross, distilled & 0.627 & 0.717 & 0.526 & 0.122 & 0.112 & 0.299 \\
+Large bi, distilled & 0.590 & 0.685 & 0.457 & 0.124 & 0.217 & 0.141 \\
+Large cross, distilled & \textbf{0.645} & 0.737 & \textbf{0.545} & 0.144 & 0.153 & 0.401 \\
 \midrule
-Teacher: Ettin-400m & 0.656 & 0.743 & 0.519 & 0.179 & 0.268 & 0.446 \\
+Ettin-400m (teacher) & 0.656 & 0.743 & 0.519 & 0.179 & 0.268 & 0.446 \\
 Best published bi & 0.604 & 0.707 & 0.514 & 0.170 & 0.289 & 0.189 \\
 Best published cross & 0.636 & \textbf{0.743} & 0.525 & 0.169 & 0.244 & 0.471 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
-
-\paragraph{Matched supervision.} Both ModernBERT-base models see the same 8 queries per step, each with one judged positive and seven BM25 negatives, and minimise the same listwise softmax cross-entropy (the bi-encoder scores by cosine$/0.05$, with no in-batch negatives). Steps, schedule and checkpoint choice are shared; both original learning rates, three seeds each. The gap does not shrink: cross minus bi is $+0.088$ to $+0.089$ MRR@10 on dev ([0.072, 0.106] at $3\cdot10^{-5}$) and $+0.060$ nDCG@10 on TREC DL [0.034, 0.085], against $+0.078$ and $+0.049$ under the original recipes. The bi-encoder stays ahead on FreshStack and BRIGHT, the cross-encoder keeps NevIR, and only the BEIR gap depends on the learning rate. The differences in Table~\ref{tab:own} are effects of the architecture, not of the recipes.
-
-\paragraph{Distillation.} Students match the softmax of Ettin-400m (the \dranker{} backbone) over 16 of its 32 cached BM25 candidates for 58{,}199 MS~MARCO queries (3.7 times our labelled queries), with the same KL loss for both architectures, one pass, as ModernBERT-base (three seeds) and -large (one seed). Distillation lifts both architectures in every column: the base cross-encoder gains $+0.034$ MRR@10 [0.024, 0.043], the bi-encoder $+0.056$ [0.043, 0.068]. The large cross-encoder matches the best published rerankers in domain (0.645 vs.\ 0.636 MRR@10, $+0.010$ [$-0.003$, $+0.024$]) and has the highest BEIR mean in the study, above its teacher ($+0.027$ [0.016, 0.038]). On BRIGHT, FreshStack and NevIR the students stay behind their teacher and the published models: distillation on MS~MARCO queries passed on in-domain ranking, not reasoning-heavy or technical strength. The architecture pattern survives, except that the distilled cross-encoders edge ahead on BRIGHT. What closed the in-domain gap was supervision and model size, not architecture.
-
-\section{Reproducing the results}
-\label{app:repro}
-The code is in three parts, each with a README and an entry script that calls the shared code in \texttt{src/}: \texttt{part1\_encoders} (Part~I, code in \texttt{src/baseline}), \texttt{part2\_training} (Part~II, code in \texttt{src/decisionranker}) and \texttt{part3\_application} (the released model and the answer engine). Every number in the paper is mapped to its result file in \texttt{paper/SOURCES.md}. Reproduction has three levels, with different requirements.
-
-\paragraph{1. Inspect and replay (no model, no GPU, minutes).} The saved result tables under \texttt{paper/results/} back every number. The answer engine replays the live model's recorded answers to its 24 labelled questions:
-Run \texttt{python part3\_application/run.py --replay} (page on localhost:8000) and \texttt{python part1\_encoders/run.py} (the 13 comparisons and their result files).
-
-\paragraph{2. Run the released model (CPU, internet for the weights).} The head (206\,MB) comes from Hugging Face and the frozen Ettin-400m from its pinned revision. \texttt{run.py} scores the help centre and compares the selected list length $k$ and the F1 of all ten held-out questions under both offsets with the recorded outputs; ``20/20'' means these 20 decisions agree, not that 20 answers are correct. Commands: \texttt{run.py} (check), \texttt{run.py --serve} (live page); \texttt{main.py index} then \texttt{main.py ask "..."} additionally need the course corpus.
-
-\paragraph{3. Retrain (data, GPUs, caches).} Retraining needs the course's 1M-passage MS~MARCO subset with its queries and qrels, the official MS~MARCO training files and TREC DL 2019--2023 qrels and candidate lists (the MS~MARCO v2 release), the Part~I collections (BEIR, BRIGHT, FreshStack, NevIR, downloaded at pinned revisions by \texttt{main.py baseline fetch}), the published model weights, and GPUs for the encoding and head-training steps (we used T4s, A100s and an H100). The teachers' outputs (Jev, Gemini, Laya and the screened rerankers) are cached under \texttt{work/teachers/}, which holds or derives from MS~MARCO text and is therefore not distributed. \texttt{reproduce.py check} reports which caches are missing, and \texttt{reproduce.py all} stops with the command that rebuilds each: Jev and Gemini through the paid OpenRouter API (\texttt{train.py teachers}; our full collection cost \$19.83), Laya on a GPU, the rerankers on a CPU. \texttt{check\_weights.py} then confirms that the rebuilt head equals the released one and the Hugging Face copy, tensor for tensor. The full command sequence (\texttt{main.py} \texttt{splits}, \texttt{retrieve}, \texttt{trecdl}, \texttt{encode}; then \texttt{reproduce.py} \texttt{all}; for Part~I \texttt{train.py} \texttt{encoders}, \texttt{matched}, \texttt{distill}) is in the top-level \texttt{README.md} and \texttt{python train.py --help}.
-
-The locked-test manifest (\texttt{paper/results/locked\_test/manifest.json}) hashes the code as of commit \texttt{6893d6f}, before the repository was reorganised. The released model also offers an off-by-default \texttt{diversify} switch that swaps returned near-duplicates for the next distinct candidate (\texttt{paper/results/diversity}).
-
-\section{Encoders}
-\label{app:encoders}
-All published models load from the Hugging Face Hub at the revisions pinned in \texttt{src/baseline/\allowbreak encoders.py}.
-
-\begin{table}[!htb]
-\centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.9}
-\begin{tabular}{llrl}
-\toprule
-Key & Model & Params (M) & Training data \\
-\midrule
-\multicolumn{4}{l}{\emph{Bi-encoders}} \\
-msmarco-minilm-bi & sentence-transformers/msmarco-MiniLM-L6-cos-v5 & 23 & MS~MARCO only \\
-bge-small & BAAI/bge-small-en-v1.5 & 33 & broad \\
-bge-base & BAAI/bge-base-en-v1.5 & 109 & broad \\
-e5-base & intfloat/e5-base-v2 & 109 & broad \\
-qwen3-embedding-0.6b & Qwen/Qwen3-Embedding-0.6B & 596 & broad \\
-\midrule
-\multicolumn{4}{l}{\emph{Cross-encoders}} \\
-tinybert-ce & cross-encoder/ms-marco-TinyBERT-L2-v2 & 4 & MS~MARCO only \\
-minilm-l6-ce & cross-encoder/ms-marco-MiniLM-L6-v2 & 23 & MS~MARCO only \\
-minilm-l12-ce & cross-encoder/ms-marco-MiniLM-L12-v2 & 33 & MS~MARCO only \\
-bge-reranker-base & BAAI/bge-reranker-base & 278 & broad \\
-gte-reranker-modernbert & Alibaba-NLP/gte-reranker-modernbert-base & 149 & broad \\
-qwen3-reranker-0.6b & Qwen/Qwen3-Reranker-0.6B & 596 & broad \\
-\midrule
-\multicolumn{4}{l}{\emph{Late interaction}} \\
-colbertv2 & colbert-ir/colbertv2.0 & 110 & MS~MARCO only \\
-\midrule
-\multicolumn{4}{l}{\emph{Part~II backbone (cross-encoder)}} \\
-ettin-reranker-400m & cross-encoder/ettin-reranker-400m-v1 & $\approx$400 & model card~\citep{ettinreranker} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{The search engine and unseen collections}
-\label{app:engine}
-
-\begin{table}[!htb]
-\centering
-\scriptsize
-\caption{Thirteen unseen BEIR collections (post hoc), held-out questions, sorted by \dranker{}'s F1. BM25 top 30; offset $c$ refitted on 14 calibration questions; the method was chosen on 50 other validation questions (none for TREC-COVID and Touch\'e). ``Fixed'': the length $k$ best on the calibration questions. ``Teacher head'': the head pretrained on Jev and Gemini Decision (mean of three seeds), chosen on validation among our trained heads. ``Ceiling'': the best length per question in hindsight, same ranking. An empty return on a pool with no relevant document scores F1 1.}
-\label{tab:unseen}
-\begin{tabular}{lrrrrrrrr}
-\toprule
-& Rel.\ per & Empty & & \multicolumn{5}{c}{F1 of the returned set} \\
-Collection & pool & pools & $c$ & TREC $c$ & \dranker{} & Fixed ($k$) & Teacher head & Ceiling \\
-\midrule
-FEVER & 0.76 & 15/50 & $-0.83$ & 0.891 & 0.933 & 0.680 (1) & 0.927 & 0.989 \\
-Climate-FEVER & 0.60 & 27/50 & 2.25 & 0.673 & 0.738 & 0.247 (2) & 0.730 & 0.898 \\
-NQ & 0.40 & 31/50 & 0.57 & 0.638 & 0.734 & 0.237 (2) & 0.718 & 0.973 \\
-Quora & 0.96 & 15/50 & $-1.57$ & 0.742 & 0.720 & 0.553 (1) & 0.720 & 0.952 \\
-HotpotQA & 0.80 & 19/50 & 0.13 & 0.868 & 0.707 & 0.540 (1) & 0.825 & 0.975 \\
-FiQA & 0.78 & 23/50 & 3.64 & 0.574 & 0.613 & 0.324 (2) & 0.668 & 0.909 \\
-DBpedia & 3.76 & 10/50 & 3.76 & 0.459 & 0.544 & 0.328 (8) & 0.568 & 0.786 \\
-TREC-COVID & 15.97 & 0/36 & 8.22 & 0.240 & 0.532 & 0.524 (10) & 0.534 & 0.579 \\
-NFCorpus & 3.96 & 16/50 & 9.16 & 0.343 & 0.460 & 0.380 (5) & 0.467 & 0.756 \\
-SciFact & 0.92 & 6/50 & 5.22 & 0.253 & 0.423 & 0.587 (1) & 0.423 & 0.820 \\
-SciDocs & 1.24 & 13/50 & 7.79 & 0.268 & 0.334 & 0.176 (6) & 0.326 & 0.639 \\
-Touch\'e-2020 & 6.43 & 1/35 & 4.55 & 0.123 & 0.286 & 0.309 (7) & 0.287 & 0.441 \\
-ArguAna & 0.82 & 9/50 & 1.45 & 0.402 & 0.272 & 0.373 (2) & 0.301 & 0.756 \\
-\midrule
-All 621 & & 185 & & 0.513 & 0.569 & 0.404 & 0.584 & 0.820 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph{Unseen collections.} The collections were not used in any training or selection before this study. Three query sets per collection were drawn with seed 13: 14 calibration questions (BEIR's train or dev split where it has one), 50 validation and up to 50 held-out test questions, disjoint. The frozen reranker scored all pools on a Kaggle T4; its scores match our CPU scores to $5\cdot10^{-5}$. Validation chose among five adaptation methods (Table: \dranker{} is the selected plain offset refit; a refitted slope scored 0.547 held-out, falling back to a fixed length 0.486), and then among our trained heads. Choosing the length per question pays off most where the number of relevant documents varies or is often zero (NQ, Climate-FEVER, FiQA); a fixed length wins where nearly every question has one answer (SciFact) or where ``relevant'' means a counter-argument or a cited paper (ArguAna, Touch\'e). Count error falls from 1.36 without the head to 1.31 with v1 and 1.27 with the teacher head. A second round fitted the offset for F1 directly (held-out 0.586, $+0.017$ [$-0.008$, $+0.040$]) and with more labels (64 questions: 0.592, $+0.024$ [0.008, 0.040]). Scripts: \texttt{paper/results/unseen/} (\texttt{adapt.py}, \texttt{adapt2.py}, \texttt{head\_compare.py}).
-
-\paragraph{The search engine.} Figures~\ref{fig:app}--\ref{fig:handoff} are screenshots of the live page (\texttt{python main.py serve}); every number is an output of the released model on a CPU. Answerability, the expected count, the per-article probabilities and the expected-F1 curve go to the support team and the logs. We chose the three questions after seeing the outputs; the text reports all ten. On the held-out questions, the TREC DL offset under-answered: it returned one article for the battery question, for which our labels mark four, and none for two questions that one article answers. The refitted offset answered one unanswerable question (``how do I connect the bike to my Garmin watch'') with the two app-pairing articles ($p=0.50$ and $0.46$). This is the failure a deployment must watch: answerability estimates the chance that at least one article is relevant, not that the displayed articles answer the question, so a cost-based hand-off threshold would first have to be validated against judgments of answer sufficiency.
-
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=0.74\linewidth,trim=0 130 0 0,clip]{figs/app-single.png}
-\caption{A single answer ($k=1$): one article explains the error code.}
-\label{fig:single}
-\end{figure}
-
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=0.74\linewidth,trim=0 130 0 0,clip]{figs/app-handoff.png}
-\caption{A hand-off ($k=0$, answerability 0.002): the question goes to a person; the closest articles are shown to the support team only.}
-\label{fig:handoff}
-\end{figure}
-
-\section{Selective answering}
-\label{app:riskcov}
-Our proposal promised a risk--coverage plot. Queries are answered in decreasing order of the answer margin (expected-F1 gain of answering over abstaining), each with its model's best non-empty prefix; risk is one minus the mean F1 of the queries answered so far. This is post hoc and selects nothing. The area under the curve (AURC; lower is better) is 0.356 for \dranker{} against 0.496 for Platt ($-0.140$ [$-0.192$, $-0.095$]), and 0.349 for the offset. Answering only the more confident half of the queries lowers \dranker{}'s risk from 0.494 to 0.353. The answer margin is the signal to threshold: answerability alone has almost nothing to rank on these years, because only 2 of the 97 test pools are empty.
-
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=0.52\linewidth]{figs/risk_coverage.pdf}
-\caption{Risk--coverage on DL19+DL20 (\dranker{}: seeds 13--15 averaged). Dots mark where each model's own rule stops answering; the dashed line orders the head's answers by realised F1.}
-\label{fig:riskcov}
-\end{figure}
-
-\section{Teacher pretraining across years}
-\label{app:dev}
-\begin{table}[H]
-\centering\small
-\caption{Teacher-data scale-up, leave one year out (train on two of DL21/22/23, score the third; 211 held-out queries; seeds 13--17 averaged per query; step 100; DL19/20 never loaded). $\Delta$MAE is paired against the offset fitted on the training years, with year-stratified bootstrap intervals.}
-\label{tab:teacher58}
-\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{llccccccccc}
-\toprule
- & & \multicolumn{4}{c}{MAE} & & & Pass. & Ans. & \\
-Body & Targets, pools & DL21 & DL22 & DL23 & All & $\Delta$MAE [95\% CI] & F1 & Brier & Brier & Fails \\
-\midrule
-Offset & -- & 9.39 & 5.46 & 5.69 & 6.54 & -- & 0.449 & 0.1219 & 0.070 & -- \\
-\midrule
-L12 (paper) & human, 12k & 8.57 & 4.45 & 4.87 & 5.64 & $-0.89$ [$-1.47$, $-0.34$] & 0.441 & 0.1210 & 0.078 & F1, ans. \\
-L38 & human, 38k & 8.61 & 4.53 & 4.91 & 5.70 & $-0.84$ [$-1.34$, $-0.35$] & 0.440 & 0.1210 & 0.079 & F1, ans. \\
-L58 & human, 58k & 8.67 & 4.56 & 4.88 & 5.72 & $-0.82$ [$-1.32$, $-0.34$] & 0.444 & 0.1211 & 0.080 & F1, ans. \\
-M12 & teachers, 12k & 9.24 & 4.36 & 4.53 & 5.65 & $-0.89$ [$-1.74$, $-0.06$] & 0.448 & 0.1237 & 0.071 & none \\
-M12x & teachers, 12k, longer & 9.18 & 4.37 & 4.53 & 5.64 & $-0.90$ [$-1.68$, $-0.14$] & 0.446 & 0.1231 & 0.072 & none \\
-M38 & teachers, 38k & 9.20 & 4.36 & 4.50 & 5.63 & $-0.91$ [$-1.72$, $-0.12$] & 0.447 & 0.1232 & 0.072 & none \\
-J58 (v2) & Jev, 58k & 9.20 & 4.37 & 4.48 & \textbf{5.63} & $\mathbf{-0.91}$ [$-1.74$, $-0.11$] & 0.446 & 0.1233 & 0.072 & none \\
-\bottomrule
-\end{tabular}
-\end{table}
-Run after the locked test; DL19/20 never loaded. Seven head bodies were fixed before training (Table~\ref{tab:teacher58}): pretrained on human counts or on the teachers' count distributions, on 12k, 38k or 58k MS~MARCO pools (M12x: the 12k teacher body trained as long as the 38k one). Each was pretrained with five seeds and adapted with the paper's recipe in three folds (train on two of DL21--23, score the third). The rule, fixed in advance: at step 100, beat the year-fitted offset on count MAE in all three folds and stay within the guards on pooled held-out queries (F1 at most 0.005 lower, passage Brier at most 2\% higher, answerability Brier at most 0.005 higher). An earlier two-year version agreed: only the teacher-pretrained head passed ($-1.48$ MAE [$-2.35$, $-0.65$]).
-
-
-
-All seven learned heads lower count error against the offset in each held-out year; pooled over the 211 queries the reduction is 0.82--0.91 passages per query, much smaller on DL21 than on DL22/23 (Table~\ref{tab:teacher58}). Teacher pretraining does not lower it further (M12 $-$ L12: $+0.01$ [$-0.35$, $+0.36$]); what it buys is the guards: every label-pretrained body loses 0.005--0.009 F1 and 0.008--0.010 answerability Brier against the offset, every teacher-pretrained body keeps both. More teacher data adds nothing measurable (J58 $-$ M12: $-0.02$ [$-0.08$, $+0.04$]). The selected recipe, adapted on all three years, is \dranker{}~v2 (Section~\ref{sec:teachers}). The 35 pretrainings and 140 adaptations took 78 minutes on an H100.
-
-\section{Candidate depth}
-\label{app:depth}
-A cascade decides twice: how many candidates $N$ reach the expensive reranker, and how many results $k$ reach the reader, the distinction the course lectures draw between query processing and search architecture. Part~II studies $k$ at $N = 100$. This post hoc replay, which fits and selects nothing, takes the first $N$ BM25 passages of the course collection and orders them by the saved Ettin-400m scores, on the 1{,}000 MS~MARCO dev queries and the 97 DL19/20 queries (Table~\ref{tab:depth}; script and output in \texttt{paper/results/depth/}).
 
 \begin{table}[H]
 \centering\small
-\caption{BM25 candidate depth and the frozen reranker. Empty: pools with no judged relevant passage (grade $\geq 2$). Time: Ettin-400m alone on an A100, 40 DL19 queries, BM25 and the head excluded.}
+\caption{Post hoc replay of BM25 depth $N$ using cached Ettin scores. Empty pools contain
+no passage judged at grade 2 or higher. Times cover reranking alone on 40 DL19 queries
+on an A100.}
 \label{tab:depth}
 \begin{tabular}{rcccccc}
 \toprule
@@ -635,6 +450,142 @@ $N$ & MRR@10 & Recall@$N$ & Empty & nDCG@10 & median & p95 \\
 \end{tabular}
 \end{table}
 
-Six of the eight pools that are empty at depth 20 gain a judged relevant passage by depth 100; judgments are incomplete, so an empty pool does not prove that the collection lacks an answer. From 50 to 100 candidates, nDCG@10 rises by 0.034 [0.020, 0.050] (2{,}000 paired resamples, stratified by year) and MRR@10 on dev by 0.023 [0.014, 0.033], while median reranking time doubles. The replay measures ranking only; a head calibrated at $N = 100$ would need its own evaluation on shallower pools. Choosing a short list $k$ saves no reranking, because the head reads every scored candidate before it cuts; only a smaller $N$ saves time.
+\noindent Increasing depth from 50 to 100 raised nDCG@10 by 0.034 [0.020, 0.050] on 97 DL19/20
+queries and MRR@10 by 0.023 [0.014, 0.033] on 1{,}000 dev queries.
 
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.48\linewidth}
+\includegraphics[width=\linewidth]{figs/risk_coverage.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}
+\caption{Selective answering on DL19/20. We order queries by the expected F1 gain from
+answering over abstaining. Risk is one minus mean F1 among answered queries.
+For \dranker{}, risk falls from 0.494 at full coverage to 0.353 at half coverage.
+Dots mark each policy's own cutoff. The dashed curve uses hindsight.}
+\label{fig:riskcov}
+\end{minipage}
+\end{figure}
+
+\clearpage
+\section{Transfer across collections and years}
+\label{app:engine}
+
+We calibrated on 14 queries per collection. All except TREC-COVID and Touch\'e supplied
+50 more queries each for method and head selection.
+
+\begin{table}[H]
+\centering\small
+\caption{Post hoc BEIR transfer on BM25 pools of up to 30 documents (relevant if grade
+$\geq 1$). The teacher head uses Jev and Gemini and averages three seeds.
+The oracle chooses the best prefix in hindsight.}
+\label{tab:unseen}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+& Rel.\ per & Empty & & \multicolumn{5}{c}{F1 of the returned set} \\
+Collection & pool & pools & $c$ & TREC $c$ & v1 & Fixed ($k$) & Teacher & Oracle \\
+\midrule
+FEVER & 0.76 & 15/50 & $-0.83$ & 0.891 & 0.933 & 0.680 (1) & 0.927 & 0.989 \\
+Climate-FEVER & 0.60 & 27/50 & 2.25 & 0.673 & 0.738 & 0.247 (2) & 0.730 & 0.898 \\
+NQ & 0.40 & 31/50 & 0.57 & 0.638 & 0.734 & 0.237 (2) & 0.718 & 0.973 \\
+Quora & 0.96 & 15/50 & $-1.57$ & 0.742 & 0.720 & 0.553 (1) & 0.720 & 0.952 \\
+HotpotQA & 0.80 & 19/50 & 0.13 & 0.868 & 0.707 & 0.540 (1) & 0.825 & 0.975 \\
+FiQA & 0.78 & 23/50 & 3.64 & 0.574 & 0.613 & 0.324 (2) & 0.668 & 0.909 \\
+DBpedia & 3.76 & 10/50 & 3.76 & 0.459 & 0.544 & 0.328 (8) & 0.568 & 0.786 \\
+TREC-COVID & 15.97 & 0/36 & 8.22 & 0.240 & 0.532 & 0.524 (10) & 0.534 & 0.579 \\
+NFCorpus & 3.96 & 16/50 & 9.16 & 0.343 & 0.460 & 0.380 (5) & 0.467 & 0.756 \\
+SciFact & 0.92 & 6/50 & 5.22 & 0.253 & 0.423 & 0.587 (1) & 0.423 & 0.820 \\
+ArguAna & 0.82 & 9/50 & 1.58 & 0.397 & 0.344 & 0.413 (2) & 0.306 & 0.791 \\
+SciDocs & 1.24 & 13/50 & 7.79 & 0.268 & 0.334 & 0.176 (6) & 0.326 & 0.639 \\
+Touch\'e-2020 & 6.43 & 1/35 & 4.55 & 0.123 & 0.286 & 0.309 (7) & 0.287 & 0.441 \\
+\midrule
+All 621 & & 185 & & 0.512 & 0.574 & 0.407 & 0.585 & 0.822 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{The 621 held-out questions of Table~\ref{tab:unseen} on more metrics. Ranking: BM25 vs.\ the frozen
+reranker; decisions: no adaptation, refitted offset (v1), and the teacher head. Depth 100 reranks the top 100
+(F1 then counts every judged-relevant document in it). LOCO fine-tunes the head on the other 12 collections;
+validation F1 fell (0.620 to 0.609), so it is not adopted.}
+\label{tab:unseenmetrics}
+\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccccc@{}}
+\toprule
+ & nDCG@10 & MRR@10 & F1 & Count err. & ECE & Ans.\ AUC & Abstain P/R & AURC \\
+\midrule
+BM25 top 30 & 0.349 & 0.414 & -- & -- & -- & -- & -- & -- \\
+TREC offset & 0.455 & 0.564 & 0.512 & 2.27 & 0.061 & 0.783 & 0.47/0.85 & 0.415 \\
+Refit offset, v1 & 0.455 & 0.564 & 0.574 & 1.32 & 0.032 & 0.859 & 0.57/0.84 & 0.395 \\
+Teacher head & 0.455 & 0.564 & 0.585 & 1.27 & 0.030 & 0.866 & 0.60/0.82 & 0.370 \\
+\midrule
+Depth 30, v1/teacher & 0.455 & 0.564 & 0.487/0.496 & & & & & \\
+Depth 100 (selected) & 0.494 & 0.603 & 0.492/0.513 & & & & & \\
+LOCO (not adopted) & & & 0.605 & 1.21 & & & & \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\noindent An empty return earns F1 of one when there are no judged positives. Fixed lengths
+($k=1$ to 10) led v1 on SciFact, Touch\'e and ArguAna. The results depend on the cached
+pools. Restricted BM25 indexes omitted query terms. As in BEIR's evaluator, a candidate with the
+query's own id is removed; this affects only ArguAna, where 45 of 50 test pools contained the query argument.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/app-science.png}\\[2pt]
+{\footnotesize (a) Science (SciFact): one paper returned.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/app-health.png}\\[2pt]
+{\footnotesize (b) Health (NFCorpus): three articles returned.}
+\end{minipage}\\[6pt]
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/app-finance.png}\\[2pt]
+{\footnotesize (c) Finance (FiQA): one answer returned.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/app-noanswer.png}\\[2pt]
+{\footnotesize (d) Help centre: no article answers, so none is shown.}
+\end{minipage}
+\caption{The page of Figure~\ref{fig:app} on held-out questions from the other collections, chosen to show
+each kind of decision; each decision shown is exactly right (F1 1.0). Average held-out F1 per collection
+is in Table~\ref{tab:unseen}.}
+\label{fig:app-more}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Post-test development on DL21--23. Each fold fits two years and scores the third
+(211 queries, seeds 13--17, step 100). $\Delta$MAE compares each head with its fold's offset.}
+\label{tab:teacher58}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccccccccc}
+\toprule
+ & & \multicolumn{4}{c}{MAE} & & & Pass. & Ans. & \\
+Body & Targets, pools & DL21 & DL22 & DL23 & All & $\Delta$MAE [95\% CI] & F1 & Brier & Brier & Fails \\
+\midrule
+Offset & -- & 9.39 & 5.46 & 5.69 & 6.54 & -- & 0.449 & 0.1219 & 0.070 & -- \\
+\midrule
+L12 & human, 12k & 8.57 & 4.45 & 4.87 & 5.64 & $-0.89$ [$-1.47$, $-0.34$] & 0.441 & 0.1210 & 0.078 & F1, ans. \\
+L38 & human, 38k & 8.61 & 4.53 & 4.91 & 5.70 & $-0.84$ [$-1.34$, $-0.35$] & 0.440 & 0.1210 & 0.079 & F1, ans. \\
+L58 & human, 58k & 8.67 & 4.56 & 4.88 & 5.72 & $-0.82$ [$-1.32$, $-0.34$] & 0.444 & 0.1211 & 0.080 & F1, ans. \\
+M12 & mix, 12k & 9.24 & 4.36 & 4.53 & 5.65 & $-0.89$ [$-1.74$, $-0.06$] & 0.448 & 0.1237 & 0.071 & none \\
+M12x & mix, 12k (long) & 9.18 & 4.37 & 4.53 & 5.64 & $-0.90$ [$-1.68$, $-0.14$] & 0.446 & 0.1231 & 0.072 & none \\
+M38 & mix, 38k & 9.20 & 4.36 & 4.50 & 5.63 & $-0.91$ [$-1.72$, $-0.12$] & 0.447 & 0.1232 & 0.072 & none \\
+J58 (v2) & Jev, 58k & 9.20 & 4.37 & 4.48 & \textbf{5.63} & $\mathbf{-0.91}$ [$-1.74$, $-0.11$] & 0.446 & 0.1233 & 0.072 & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Heads had to lower MAE in all three folds. Allowed pooled losses were 0.005 F1,
+2\% passage Brier and 0.005 answerability Brier relative to the offset.
+
+\medskip
+\noindent\small\textbf{Code supplement.} See \texttt{paper/SUPPLEMENT.md} for DL21 selection, model IDs,
+replay instructions and data requirements. \texttt{paper/SOURCES.md} links results to files.
 \end{document}
